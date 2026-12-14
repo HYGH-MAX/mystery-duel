@@ -314,6 +314,19 @@ body{
   box-shadow:0 0 8px rgba(246,232,192,.95)}
 .ws-en{top:0;height:13px;background:linear-gradient(180deg,#f0a49b,#bf5148);
   box-shadow:0 0 8px rgba(240,164,155,.95)}
+
+#utip{position:fixed;z-index:60;pointer-events:none;opacity:0;transform:translateY(6px);
+  transition:opacity .12s ease,transform .12s ease;width:268px;padding:11px 13px 12px;
+  background:linear-gradient(180deg,rgba(19,16,28,.98),rgba(9,8,15,.99));
+  border:1px solid rgba(201,168,106,.42);box-shadow:0 14px 40px rgba(0,0,0,.66);border-radius:2px}
+#utip.on{opacity:1;transform:translateY(0)}
+#utip .tn{font-family:'Noto Serif SC',serif;font-size:15px;color:#eee3c8;letter-spacing:.06em}
+#utip .tn em{font-style:normal;font-size:10.5px;color:#c9a86a;margin-left:8px;letter-spacing:.1em}
+#utip .tp{font-size:10.5px;color:#7d7590;margin-top:3px;letter-spacing:.08em}
+#utip .td{font-size:11.5px;color:#a9a1b6;line-height:1.65;margin-top:7px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.1)}
+#utip .ts{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:11px;color:#8f879e}
+#utip .ts b{color:#ded4bc;font-weight:400;font-variant-numeric:tabular-nums}
+#utip .tl{margin-top:7px;font-size:10.5px;color:#d9a35b}
 </style>
 </head>
 <body>
@@ -1934,6 +1947,12 @@ const RANKS = [
   {tier:1, name:'序列 1', title:'天使之王',income:18.0, hp:4900, reward:1300, note:'天使之王，距离神座只差一步。'},
   {tier:0, name:'序列 0', title:'真神',   income:20.0, hp:5400, reward:1600, note:'真神。祂的注视本身就是审判。'}
 ];
+// 每个段位升到下一段位所需胜场（序列 0 为顶点，不再升段）
+const RANK_NEED = [2,2,3,3,4,4,5,5,6,0];
+function rankIndexOf(save){
+  const i = (save && typeof save.rank === 'number') ? save.rank : 0;
+  return Math.max(0, Math.min(9, i));
+}
 
 /* =======================================================================
    存档
@@ -1950,12 +1969,18 @@ function writeStore(o){
 }
 function loadSaves(){
   const o = readStore();
-  return Array.isArray(o.slots) ? o.slots : [null,null,null];
+  const arr = Array.isArray(o.slots) ? o.slots : [null,null,null];
+  arr.forEach(sl=>{
+    if(!sl) return;
+    if(typeof sl.rank !== 'number' || sl.rank < 0) sl.rank = 0;
+    if(typeof sl.rankPts !== 'number') sl.rankPts = 0;
+  });
+  return arr;
 }
 function saveAll(slots){ writeStore({slots}); }
 function newSave(pathId){
   return {
-    pathId, gold: 600, known: {[pathId]:[9]}, story: 0, rank: -1,
+    pathId, gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
     transitions: 0, wins: 0, losses: 0, created: Date.now()
   };
 }
@@ -2908,25 +2933,69 @@ function storyHtml(){
 
 function rankHtml(){
   const s = curSave();
-  let rows='';
-  RANKS.forEach((r,i)=>{
-    const unlocked = i <= s.rank+1;
-    const cleared = i <= s.rank;
-    const p = PATH_BY_ID[s.pathId];
-    rows += `<div class="lv ${unlocked?'':'lock'}" ${unlocked?'data-act="playRank" data-i="'+i+'"':''}>
-      <div class="no">${r.tier===0?'0':r.tier}</div>
-      <div class="body">
-        <div class="t">${r.name} · ${r.title}<em>${r.note}</em></div>
-        <div class="d">敌方序列上限：${'序列 '+r.tier} 及以下 · 对手途径：${p.name}</div>
-      </div>
-      <div class="tag ${cleared?'ok':''}">${cleared?'已通过':(unlocked?'可挑战':'未解锁')}</div>
-      <div class="rw">${fmt(r.reward)}<small>金币</small></div>
-    </div>`;
-  });
-  return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
-    <div class="head"><div><h2>人机对抗</h2><p>由低到高十个段位 · 胜利晋级并获全额金币 · 失败获 1/10</p></div>
+  const idx = rankIndexOf(s);
+  const r = RANKS[idx];
+  const p = PATH_BY_ID[s.pathId];
+  const need = RANK_NEED[idx];
+  const pts = Math.min(s.rankPts||0, need||0);
+  const nxt = idx < 9 ? RANKS[idx+1] : null;
+  const stars = need ? Array.from({length:need},(_,i)=> i<pts ? '●' : '○').join(' ') : '—';
+  const total = (s.wins||0) + (s.losses||0);
+  const rate = total ? Math.round((s.wins||0)/total*100) : 0;
+
+  return `<section class="screen on" style="justify-content:center;padding-top:6px">
+    <div class="head" style="width:min(1020px,94vw)"><div>
+      <h2>人机对抗</h2>
+      <p>没有关卡 · 对手强度跟着你的段位走 · 攒够胜场才升段</p></div>
       <div class="acts"><button class="btn small ghost" data-act="toHub">返回</button></div></div>
-    <div class="levels scroll" style="max-height:72vh;overflow-y:auto">${rows}</div>
+
+    <div style="width:min(1020px,94vw);display:flex;gap:16px;align-items:stretch">
+      <div class="lv" style="flex:1;display:block;padding:20px 24px">
+        <div style="font-size:10.5px;letter-spacing:.26em;color:#6d6678">当前段位</div>
+        <div style="display:flex;align-items:flex-end;gap:14px;margin-top:8px">
+          <div style="font-family:'Noto Serif SC',serif;font-size:52px;line-height:.9;color:#e9dfc6">${r.tier}</div>
+          <div style="padding-bottom:4px">
+            <div style="font-family:'Noto Serif SC',serif;font-size:19px;letter-spacing:.1em;color:${p.color}">${r.name} · ${r.title}</div>
+            <div style="font-size:11.5px;color:#847d90;margin-top:5px">${r.note}</div>
+          </div>
+        </div>
+        <div style="margin-top:20px;font-size:10.5px;letter-spacing:.2em;color:#6d6678">升段进度</div>
+        <div style="font-size:15px;letter-spacing:.34em;color:#f0d79a;margin-top:7px">${stars}</div>
+        <div style="font-size:11.5px;color:#847d90;margin-top:6px;line-height:1.6">
+          ${need ? `本段位 ${pts}/${need} 星 · 再赢 <b style="color:#f0d79a;font-weight:400">${need-pts}</b> 局升到 ${nxt.name} · ${nxt.title}` : '已至最高段位，继续对战只为金币'}
+        </div>
+        <div style="font-size:11px;color:#6d6678;margin-top:10px">胜 +1 星，败 -1 星（最低 0 星，不降段）</div>
+      </div>
+
+      <div class="lv" style="flex:0 0 336px;display:block;padding:20px 24px">
+        <div style="font-size:10.5px;letter-spacing:.26em;color:#6d6678">本场对手</div>
+        <div style="font-family:'Noto Serif SC',serif;font-size:16px;color:#ded4bc;margin-top:8px">镜像 · ${r.title}</div>
+        <div style="font-size:11.5px;color:#847d90;line-height:1.9;margin-top:8px">
+          同途径：${p.name}<br>
+          敌方序列上限：序列 ${r.tier} 及以下<br>
+          敌方收入：${r.income.toFixed(1)} / 秒<br>
+          基地生命：${fmt(r.hp)}
+        </div>
+        <div style="font-size:11.5px;color:#847d90;line-height:1.9;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.1)">
+          胜利奖励：<b style="color:#f0d79a;font-weight:400">${fmt(r.reward)}</b> 金币<br>
+          失败奖励：<b style="color:#d9a35b;font-weight:400">${fmt(Math.round(r.reward*0.1))}</b> 金币
+        </div>
+        <div style="font-size:11px;color:#6d6678;margin-top:10px">战绩 ${s.wins||0} 胜 ${s.losses||0} 负 · 胜率 ${rate}%</div>
+      </div>
+    </div>
+
+    <div style="width:min(1020px,94vw);display:flex;gap:5px;margin-top:14px">
+      ${RANKS.map((x,i)=>{
+        const on = i===idx, done = i<idx;
+        return `<div style="flex:1;text-align:center;padding:7px 0 6px;border:1px solid ${on?'rgba(201,168,106,.55)':'rgba(255,255,255,.07)'};
+          background:${on?'rgba(201,168,106,.10)':'rgba(255,255,255,.012)'}">
+          <div style="font-family:'Noto Serif SC',serif;font-size:14px;line-height:1;color:${on?'#f0d79a':(done?'#8f8674':'#5b5466')}">${x.tier}</div>
+          <div style="font-size:9.5px;margin-top:4px;letter-spacing:.04em;color:${on?'#b9a887':'#544e5d'}">${x.title}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <button class="btn" data-act="playRank" style="margin-top:20px;min-width:240px">开 始 对 战</button>
   </section>`;
 }
 
@@ -3105,6 +3174,69 @@ function fitCanvas(){
   state.cw = r.width; state.ch = r.height; state.dpr = dpr;
 }
 
+/* =======================================================================
+   底栏兵种悬浮介绍
+   ======================================================================= */
+let TIP_EL = null;
+const ARCH_TXT = {melee:'近战', tank:'重装', ranged:'远程', mage:'秘法', support:'辅助', assassin:'刺客', fly:'飞行'};
+
+function tipNode(){
+  if(!TIP_EL){
+    TIP_EL = document.createElement('div');
+    TIP_EL.id = 'utip';
+    document.body.appendChild(TIP_EL);
+  }
+  return TIP_EL;
+}
+
+function tipHTML(pathId, seq, unlocked, cost){
+  const st = unitStats(pathId, seq);
+  const p = PATH_BY_ID[pathId];
+  const lockTip = unlocked ? '' :
+    `<div class="tl">未解锁 · 存档内花 ${fmt(unlockCost(seq))} 金币永久解锁；对局中可租用（${fmt(cost)}，造价 ×1.6）</div>`;
+  return `<div class="tn" style="color:${p.color}">${st.name}<em>序列 ${seq}</em></div>
+    <div class="tp">${p.name} · ${p.god} · ${ARCH_TXT[st.arch]||st.archLabel}</div>
+    <div class="td">${st.desc}</div>
+    <div class="ts">
+      <span>生命 <b>${fmt(st.hp)}</b></span>
+      <span>攻击 <b>${st.atk.toFixed(0)}</b></span>
+      <span>射程 <b>${fmt(st.range)}</b></span>
+      <span>造价 <b>${fmt(cost)}</b></span>
+    </div>
+    ${lockTip}`;
+}
+
+function placeTip(x, y){
+  const tip = tipNode();
+  const w = tip.offsetWidth || 268, h = tip.offsetHeight || 130;
+  let left = x - w/2;
+  left = Math.max(10, Math.min(window.innerWidth - w - 10, left));
+  let top = y - h - 12;
+  if(top < 10) top = Math.min(window.innerHeight - h - 10, y + 22);
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+}
+
+function bindDockTips(b){
+  const wrap = $('#ucards');
+  if(!wrap) return;
+  wrap.querySelectorAll('.ucard').forEach(card=>{
+    const pid = card.dataset.path, seq = +card.dataset.seq;
+    if(!pid || isNaN(seq)) return;
+    card.addEventListener('mouseenter', ()=>{
+      const unlocked = b ? b.cfg.isUnlocked(pid, seq) : true;
+      const cost = b ? b.costOf('left', pid, seq) : 0;
+      const tip = tipNode();
+      tip.innerHTML = tipHTML(pid, seq, unlocked, cost);
+      const r = card.getBoundingClientRect();
+      placeTip(r.left + r.width/2, r.top);
+      tip.classList.add('on');
+    });
+    card.addEventListener('mouseleave', ()=>{ if(TIP_EL) TIP_EL.classList.remove('on'); });
+  });
+  wrap.addEventListener('mouseleave', ()=>{ if(TIP_EL) TIP_EL.classList.remove('on'); });
+}
+
 function paintDock(){
   const cards = document.querySelectorAll('#ucards .ucard');
   for(const card of cards){
@@ -3164,6 +3296,7 @@ function renderDock(b){
   }
 
   paintDock();
+  bindDockTips(b);
 }
 
 
@@ -4116,15 +4249,23 @@ function startStory(idx){
   c.aiPace = 1.45 - idx*0.07;
   startBattle(c);
 }
-function startRank(idx){
+function startRank(){
+  const s = curSave();
+  const idx = rankIndexOf(s);
   const r = RANKS[idx];
+  const need = RANK_NEED[idx] || 1;
+  const pts = Math.min(s.rankPts||0, need);
   const c = baseCfg();
   c.mode='rank'; c.stage=idx; c.title = r.name+' · '+r.title;
-  c.enemyPath = c.pathId; c.enemyTier = r.tier; c.enemyIncome = r.income;
-  c.baseHp = r.hp; c.reward = r.reward;
+  c.enemyPath = c.pathId;
+  c.enemyTier = r.tier;
+  // 同段位内也随星数小幅增强：越接近升段，对手越硬
+  c.enemyIncome = r.income + pts*0.45;
+  c.baseHp = r.hp + pts*70;
+  c.reward = r.reward + pts*40;
   c.enemyName = '镜像 · '+r.title;
-  c.aiSmart = 0.45 + (9-r.tier)*0.045;
-  c.aiPace = 1.30 - (9-r.tier)*0.06;
+  c.aiSmart = Math.min(0.92, 0.45 + (9-r.tier)*0.045 + pts*0.02);
+  c.aiPace = Math.max(0.92, 1.30 - (9-r.tier)*0.06 + pts*0.02);
   startBattle(c);
 }
 
@@ -4138,12 +4279,31 @@ window.onBattleEnd = function(win, b){
     s.gold += reward;
     if(win){
       if(cfg.mode==='story'){ if(cfg.stage+1 > s.story) { s.story = cfg.stage+1; first = true; } }
-      if(cfg.mode==='rank'){ if(cfg.stage > s.rank) { s.rank = cfg.stage; first = true; } }
+      if(cfg.mode==='rank'){
+        const ri = rankIndexOf(s);
+        const rn = RANK_NEED[ri];
+        if(rn){
+          s.rankPts = (s.rankPts||0) + 1;
+          if(s.rankPts >= rn){ s.rank = Math.min(9, ri+1); s.rankPts = 0; first = true; }
+        } else { s.rankPts = 0; }
+      }
       s.wins++;
-    } else s.losses++;
+    } else {
+      s.losses++;
+      if(cfg.mode==='rank') s.rankPts = Math.max(0, (s.rankPts||0) - 1);
+    }
     saveAll(state.slots);
   }
   win ? SFX.win() : SFX.lose();
+  let tipMsg = '';
+  if(first){
+    if(cfg.mode==='rank'){
+      const nr = RANKS[rankIndexOf(s)];
+      tipMsg = '<div class="mini-tip" style="text-align:center;margin-top:8px;color:#7fbd8f">晋升成功 · ' + nr.name + ' · ' + nr.title + '</div>';
+    } else {
+      tipMsg = '<div class="mini-tip" style="text-align:center;margin-top:8px;color:#7fbd8f">首次通关，后续关卡已解锁</div>';
+    }
+  }
   const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
   openModal(`<h2 class="${win?'win':'lose'}">${win?'胜  利':'失  败'}</h2>
     <div class="sub">${cfg.title}</div>
@@ -4151,8 +4311,8 @@ window.onBattleEnd = function(win, b){
     <div class="statline"><span>击杀</span><b>${b.kills.left} / ${b.kills.right}</b></div>
     <div class="statline"><span>造成伤害</span><b>${fmt(b.dealt.left)}</b></div>
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
-    <div class="rew"><span>金币奖励${win?'':'（失败：该关奖励的 1/10）'}</span><b>+${fmt(reward)}</b></div>
-    ${first?'<div class="mini-tip" style="text-align:center;margin-top:8px;color:#7fbd8f">首次通关，后续关卡已解锁</div>':''}
+    <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':'（失败：该关奖励的 1/10）')}</span><b>+${fmt(reward)}</b></div>
+    ${tipMsg}
     <div class="acts">
       <button class="btn ghost" data-act="toHub">返 回</button>
       <button class="btn" data-act="retry">再 战</button>
@@ -4164,6 +4324,7 @@ window.onBattleEnd = function(win, b){
    弹窗
    ======================================================================= */
 function openModal(html){
+  if(TIP_EL) TIP_EL.classList.remove('on');
   const m = $('#mask');
   m.innerHTML = `<div class="modal">${html}</div>`;
   m.classList.add('on');
@@ -4267,7 +4428,7 @@ function onAct(ev){
   else if(act==='transfer'){ SFX.click(); openTransfer(); }
   else if(act==='doTransfer'){ doTransfer(t.dataset.id); }
   else if(act==='playStory'){ startStory(+t.dataset.i); }
-  else if(act==='playRank'){ startRank(+t.dataset.i); }
+  else if(act==='playRank'){ startRank(); }
   else if(act==='sponsor'){ SFX.click(); openModal(sponsorHtml()); }
   else if(act==='openRepo'){ SFX.click(); try{ window.open(REPO_URL,'_blank'); }catch(e){} }
   else if(act==='zoomQr'){
