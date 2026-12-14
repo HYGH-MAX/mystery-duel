@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.6.0</title>
+<title>诡秘对抗赛 v1.7.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -741,6 +741,109 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
   backdrop-filter:blur(3px)}
 .btn.big:hover{background:linear-gradient(180deg,rgba(64,54,92,.98),rgba(24,20,38,.99))!important}
 .menu-row .btn{background:rgba(10,8,18,.86)!important;backdrop-filter:blur(3px)}
+
+
+/* ==================== v1.7.0 · 内容层 ==================== */
+
+/* ---- 成就吐司 ---- */
+#achStack{position:fixed;right:20px;bottom:20px;z-index:9000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.acht{display:flex;align-items:center;gap:11px;min-width:262px;max-width:330px;padding:11px 15px;
+  border:1px solid rgba(201,168,106,.55);border-radius:3px;
+  background:linear-gradient(135deg,rgba(36,30,46,.98),rgba(12,10,18,.985));
+  box-shadow:0 14px 36px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);
+  animation:achtIn .5s cubic-bezier(.16,.9,.24,1) both}
+.acht.out{animation:achtOut .45s ease forwards}
+@keyframes achtIn{from{opacity:0;transform:translateX(38px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes achtOut{to{opacity:0;transform:translateX(30px)}}
+.acht .ai{flex:0 0 auto;width:36px;height:36px;display:grid;place-items:center;
+  border:1px solid rgba(201,168,106,.45);color:#f0d79a;font-size:15px;
+  background:radial-gradient(circle at 50% 38%,rgba(201,168,106,.22),transparent 70%)}
+.acht .at{font-size:9.5px;letter-spacing:.26em;color:#8b8168}
+.acht .an{font-family:var(--ui-serif);font-size:15px;letter-spacing:.12em;color:#f2e6c8;margin-top:3px}
+.acht .ad{font-size:10.5px;color:#8b8494;margin-top:2px}
+
+/* ---- 星级 ---- */
+.stars{font-size:12.5px;letter-spacing:2.5px;color:#f0d79a;white-space:nowrap}
+.stars i{color:#403a49;font-style:normal}
+.lvstars{flex:0 0 auto;width:66px;text-align:center;padding-right:2px}
+
+/* ---- 成就 / 档案页 ---- */
+.ach-wrap{width:min(1120px,95vw);display:flex;gap:16px;justify-content:center;align-items:flex-start}
+.ach-side{flex:0 0 272px;display:block!important;padding:18px 20px}
+.ach-side .as-h{font-size:10px;letter-spacing:.26em;color:#6d6678}
+.ach-side .as-big{font-family:var(--ui-serif);font-size:40px;line-height:1;color:#e9dfc6;margin-top:6px}
+.ach-side .as-big small{font-size:11px;letter-spacing:.16em;color:#7d7689;margin-left:6px}
+.kv2{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:#8b8494;
+  padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+.kv2 b{color:#ded4bc;font-weight:400}
+.ach-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start;
+  max-height:calc(100vh - 168px);overflow-y:auto;padding-right:6px}
+.ach-card{display:flex;align-items:center;gap:12px;min-height:64px;padding:11px 14px;border-radius:2px;
+  border:1px solid rgba(201,168,106,.26);background:linear-gradient(140deg,rgba(201,168,106,.09),rgba(255,255,255,.012))}
+.ach-card.lk{border-color:rgba(255,255,255,.07);background:rgba(255,255,255,.012)}
+.ach-card .ac-i{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;font-size:15px;
+  color:#f0d79a;border:1px solid rgba(201,168,106,.4);background:rgba(201,168,106,.06)}
+.ach-card.lk .ac-i{color:#4d4757;border-color:rgba(255,255,255,.08);background:transparent}
+.ach-card .ac-n{font-family:var(--ui-serif);font-size:13.5px;letter-spacing:.1em;color:#f2e6c8;display:flex;align-items:center;gap:8px}
+.ach-card .ac-n em{font-style:normal;font-size:9.5px;letter-spacing:.1em;color:#6d6678;border:1px solid rgba(255,255,255,.1);padding:1px 5px}
+.ach-card.lk .ac-n{color:#8b8494}
+.ach-card .ac-d{font-size:10.5px;color:#847d90;margin-top:4px;line-height:1.5}
+.ach-card .ac-s{margin-left:auto;color:#7fbd8f;font-size:13px}
+
+/* ---- 新兵种揭示 ---- */
+.reveal{position:relative;text-align:center;padding-top:2px}
+.rv-tag{font-size:9.5px;letter-spacing:.34em;color:#c9a86a}
+.rv-art{display:block;margin:6px auto 2px;width:min(38vh,236px);height:auto;
+  filter:drop-shadow(0 16px 34px rgba(0,0,0,.7)) drop-shadow(0 0 22px rgba(201,168,106,.28))}
+.rv-glow{position:absolute;left:50%;top:52%;width:340px;height:340px;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(201,168,106,.20),transparent 66%);pointer-events:none}
+.reveal h2{margin-top:2px!important}
+.rv-skill{font-size:12px;color:#e4c98f;line-height:1.7;margin:9px auto 4px;max-width:420px}
+.rv-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px auto 4px;max-width:440px}
+.rv-grid span{font-size:9.5px;letter-spacing:.1em;color:#6d6678;border:1px solid rgba(255,255,255,.07);padding:6px 2px}
+.rv-grid span b{display:block;font-family:var(--ui-serif);font-size:13px;color:#ded4bc;margin-top:3px;font-weight:400}
+
+/* ---- 玩法说明 ---- */
+.help-wrap{width:min(1040px,94vw)}
+.help-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.help-card{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.016);padding:15px 18px;border-radius:2px}
+.help-card h4{font-family:var(--ui-serif);font-size:13.5px;letter-spacing:.14em;color:#e4d7b6;margin:0 0 9px;font-weight:400}
+.help-card p,.help-card li{font-size:11.5px;color:#9b93a4;line-height:1.85}
+.help-card b{color:#ded4bc;font-weight:400}
+.help-card ul{margin:0;padding-left:16px}
+.keycap{display:inline-block;min-width:17px;text-align:center;padding:1px 5px;margin:0 2px;
+  border:1px solid rgba(255,255,255,.16);border-radius:2px;font-size:10px;color:#ded4bc;background:rgba(255,255,255,.04)}
+
+/* ---- 结算：星级与成就 ---- */
+.ach-get{margin-top:10px;padding:8px 12px;text-align:center;font-size:11px;letter-spacing:.1em;
+  color:#f0d79a;border:1px dashed rgba(201,168,106,.4);background:rgba(201,168,106,.07)}
+
+/* ---- 主菜单四宫格 ---- */
+.menu-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}
+
+/* 矮屏：成就卡片收窄，一屏放下 */
+@media (max-height:820px){
+  .ach-card{min-height:52px;padding:8px 12px}
+  .ach-grid{gap:6px}
+  .ach-card .ac-d{font-size:10px;margin-top:2px}
+  .ach-card .ac-i{width:31px;height:31px;font-size:13px}
+  .ach-card .ac-n{font-size:12.5px}
+  .ach-side .as-big{font-size:32px}
+}
+
+/* ---- 顶部血条：提高可读性 ---- */
+.hpbar{height:13px!important;flex:0 0 13px!important;border:1px solid rgba(201,168,106,.22)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.42))!important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.65)!important}
+.hpfill{box-shadow:inset 0 -4px 7px rgba(0,0,0,.28)!important}
+.hpfill.hi{background:linear-gradient(90deg,#2f6b46,#57a874 58%,#9fe0b2)!important;
+  box-shadow:0 0 12px rgba(87,168,116,.35),inset 0 -4px 7px rgba(0,0,0,.25)!important}
+.hpfill{background:linear-gradient(90deg,#7e3431,#c0504d 58%,#e88a7f)!important;
+  box-shadow:0 0 12px rgba(192,80,77,.32),inset 0 -4px 7px rgba(0,0,0,.25)!important}
+.hpbar:after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 17px,rgba(0,0,0,.36) 17px 18px)}
+.hside .hptxt{font-size:11px!important;color:#c3b9cb!important}
+.hside .hpbar{align-self:stretch!important;width:100%!important}
 
 </style>
 </head>
@@ -2389,6 +2492,12 @@ function loadSaves(){
     if(!sl) return;
     if(typeof sl.rank !== 'number' || sl.rank < 0) sl.rank = 0;
     if(typeof sl.rankPts !== 'number') sl.rankPts = 0;
+    if(typeof sl.kills !== 'number') sl.kills = 0;
+    if(typeof sl.goldEarned !== 'number') sl.goldEarned = 0;
+    if(typeof sl.streak !== 'number') sl.streak = 0;
+    if(typeof sl.best !== 'number') sl.best = 0;
+    if(!sl.stars || typeof sl.stars !== 'object') sl.stars = {};
+    if(!Array.isArray(sl.ach)) sl.ach = [];
   });
   return arr;
 }
@@ -2396,7 +2505,8 @@ function saveAll(slots){ writeStore({slots}); }
 function newSave(pathId){
   return {
     pathId, gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
-    transitions: 0, wins: 0, losses: 0, created: Date.now()
+    transitions: 0, wins: 0, losses: 0, created: Date.now(),
+    kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: []
   };
 }
 function unlockedOf(save, pathId){
@@ -3020,7 +3130,7 @@ class Battle {
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.fillStyle = '#050409';
     ctx.fillRect(0,0,cw,ch);
-    const shake = this.camShake;
+    const shake = (OPTS && OPTS.shake === 0) ? 0 : this.camShake;
     const jx = (Math.random()-.5)*shake, jy = (Math.random()-.5)*shake;
     const cam = Math.max(0, Math.min(W - VW, Math.round(this.camX)));
     ctx.setTransform(dpr*scale,0,0,dpr*scale, dpr*(ox+jx), dpr*(oy+jy));
@@ -3063,6 +3173,17 @@ class Battle {
     ctx.fillStyle=rg; ctx.fillRect(W-70,280,70,240);
 
     ctx.restore();
+
+    // 低血警示（屏幕空间）
+    const hpRatio = this.hp.left / this.hpMax.left;
+    if(hpRatio < 0.28 && !this.over){
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const puls = 0.55 + 0.45*Math.sin(this.t*4.2);
+      const vg = ctx.createRadialGradient(cw*0.5, ch*0.5, Math.min(cw,ch)*0.26, cw*0.5, ch*0.5, Math.max(cw,ch)*0.62);
+      vg.addColorStop(0,'rgba(150,30,30,0)');
+      vg.addColorStop(1,'rgba(160,26,26,'+(0.42*puls*(1-hpRatio/0.28)).toFixed(3)+')');
+      ctx.fillStyle = vg; ctx.fillRect(0,0,cw,ch);
+    }
   }
 
   drawBase(ctx, side){ scnDrawBase(ctx, this, side); }
@@ -3072,6 +3193,7 @@ class Battle {
   drawFx(ctx, f){
     const k = f.life/f.max;
     ctx.save();
+    if(f.t==='dmg' && OPTS && OPTS.dmg === 0){ ctx.restore(); return; }
     if(f.t==='dmg' || f.t==='text'){
       ctx.globalAlpha = Math.min(1, k*1.8);
       ctx.fillStyle = f.color || '#fff';
@@ -3148,6 +3270,8 @@ function render(){
     case 'story': app.innerHTML = storyHtml(); break;
     case 'rank': app.innerHTML = rankHtml(); break;
     case 'codex': app.innerHTML = codexHtml(); paintCodex(); preloadSprites([state.codexPath]); break;
+    case 'ach': app.innerHTML = achHtml(); break;
+    case 'help': app.innerHTML = helpHtml(); break;
     default: app.innerHTML = menuHtml(); paintMenuBg();
   }
 }
@@ -3219,6 +3343,8 @@ function menuHtml(){
         </button>
         <div class="menu-row">
           <button class="btn ghost" data-act="toCodex">途 径 图 鉴</button>
+          <button class="btn ghost" data-act="toAch">成 就 档 案</button>
+          <button class="btn ghost" data-act="toHelp">玩 法 说 明</button>
           <button class="btn ghost" data-act="sponsor">赞 助 作 者</button>
         </div>
       </div>
@@ -3293,6 +3419,7 @@ function hubHtml(){
   const s = curSave();
   if(!s) return savesHtml();
   const p = PATH_BY_ID[s.pathId];
+  try{ if(typeof checkAch === 'function') checkAch(s); }catch(e){}
   const known = s.known[s.pathId] || [9];
   const total = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
   const knownN = Object.keys(s.known||{}).length;
@@ -3325,10 +3452,13 @@ function hubHtml(){
         <div class="kv"><span>已解锁兵种</span><span>${total} / ${knownN*10}</span></div>
         <div class="kv"><span>故事进度</span><span>${s.story} / 10</span></div>
         <div class="kv"><span>对战段位</span><span>${s.rank<0?'未定级':'序列 '+(9-s.rank)+' · '+RANKS[s.rank].title}</span></div>
-        <div class="kv" style="border:0"><span>战绩</span><span>${s.wins} 胜 / ${s.losses} 负</span></div>
+        <div class="kv"><span>战绩</span><span>${s.wins} 胜 / ${s.losses} 负</span></div>
+        <div class="kv"><span>最长连胜</span><span>${s.best||0} 场</span></div>
+        <div class="kv" style="border:0"><span>故事星数</span><span class="stars">${totalStars(s)} / 30</span></div>
         <div style="display:flex;gap:8px;margin-top:16px">
           <button class="btn small" style="flex:1" data-act="toTroops">兵 种</button>
-          <button class="btn small" style="flex:1" data-act="transfer">转跳途径</button>
+          <button class="btn small" style="flex:1" data-act="transfer">转 跳</button>
+          <button class="btn small" style="flex:1" data-act="toAch">成 就</button>
         </div>
         <div class="mini-tip" style="margin-top:9px;line-height:1.6">转跳相邻途径需 ${fmt(cost)} 金币，转跳后解锁该途径序列 9，已解锁兵种保留。</div>
       </div>
@@ -3385,6 +3515,7 @@ function storyHtml(){
   STORY.forEach((st,i)=>{
     const unlocked = i <= s.story;
     const cleared = i < s.story;
+    const st3 = ((s.stars && s.stars[i]) | 0);
     const p = PATH_BY_ID[st.enemy];
     rows += `<div class="lv ${unlocked?'':'lock'}" ${unlocked?'data-act="playStory" data-i="'+i+'"':''}>
       <div class="no">${String(st.n).padStart(2,'0')}</div>
@@ -3392,13 +3523,14 @@ function storyHtml(){
         <div class="t">${st.title}<em>${st.sub}</em></div>
         <div class="d">${st.desc}</div>
       </div>
+      <div class="lvstars" title="三星条件：剩余基座 ≥ 55%，且用时 ≤ ${100 + i*10} 秒">${starRow(st3)}</div>
       <div class="tag" style="color:${p.color};border-color:${p.color}55">${p.name}</div>
       <div class="tag ${cleared?'ok':''}">${cleared?'已通过':(unlocked?'可挑战':'未解锁')}</div>
       <div class="rw">${fmt(st.reward)}<small>金币</small></div>
     </div>`;
   });
   return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
-    <div class="head"><div><h2>故事模式</h2><p>胜利获得全额金币 · 失败获得该关奖励的 1/10</p></div>
+    <div class="head"><div><h2>故事模式</h2><p>胜利获得全额金币 · 失败获得该关奖励的 1/10 · 当前 ${totalStars(s)} / 30 星</p></div>
       <div class="acts"><button class="btn small ghost" data-act="toHub">返回</button></div></div>
     <div class="levels scroll" style="max-height:72vh;overflow-y:auto">${rows}</div>
   </section>`;
@@ -3669,6 +3801,7 @@ function startBattle(cfg){
   cancelAnimationFrame(state.raf);
   state.raf = requestAnimationFrame(loop);
   SFX.click();
+  try{ BGM.setMood('battle'); }catch(e){}
 }
 
 function fitCanvas(){
@@ -3885,6 +4018,7 @@ function endBattle(){
   $('#battle').innerHTML = '';
   $('#app').style.display = 'block';
   window.removeEventListener('resize', fitCanvas);
+  try{ BGM.setMood('menu'); }catch(e){}
 }
 
 /* =======================================================================
@@ -4781,10 +4915,17 @@ window.onBattleEnd = function(win, b){
   if(state.battle !== b) return;
   const cfg = b.cfg;
   const s = curSave();
-  const reward = win ? cfg.reward : Math.round(cfg.reward*0.1);
+  const stars = (cfg.mode==='story') ? rateBattle(cfg, b, win) : 0;
+  const reward = Math.round(cfg.reward * (win ? (1 + Math.max(0, stars-1)*0.1) : 0.1));
   let first = false;
+  let newAch = [];
   if(s){
     s.gold += reward;
+    s.goldEarned = (s.goldEarned||0) + reward;
+    s.kills = (s.kills||0) + (b.kills.left||0);
+    if(win){ s.streak = (s.streak||0) + 1; s.best = Math.max(s.best||0, s.streak); }
+    else { s.streak = 0; }
+    if(stars){ if(!s.stars) s.stars = {}; if(stars > (s.stars[cfg.stage]|0)) s.stars[cfg.stage] = stars; }
     if(win){
       if(cfg.mode==='story'){ if(cfg.stage+1 > s.story) { s.story = cfg.stage+1; first = true; } }
       if(cfg.mode==='rank'){
@@ -4801,6 +4942,7 @@ window.onBattleEnd = function(win, b){
       if(cfg.mode==='rank') s.rankPts = Math.max(0, (s.rankPts||0) - 1);
     }
     saveAll(state.slots);
+    newAch = checkAch(s);
   }
   win ? SFX.win() : SFX.lose();
   let tipMsg = '';
@@ -4819,8 +4961,10 @@ window.onBattleEnd = function(win, b){
     <div class="statline"><span>击杀</span><b>${b.kills.left} / ${b.kills.right}</b></div>
     <div class="statline"><span>造成伤害</span><b>${fmt(b.dealt.left)}</b></div>
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
+    ${stars ? '<div class="statline"><span>关卡评价</span><b class="stars">'+('★★★'.slice(0,stars))+' / 3</b></div>' : ''}
     <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':'（失败：该关奖励的 1/10）')}</span><b>+${fmt(reward)}</b></div>
     ${tipMsg}
+    ${(newAch && newAch.length) ? '<div class="ach-get">成就达成 · '+newAch.map(function(a){return a.n;}).join(' · ')+'</div>' : ''}
     <div class="acts">
       <button class="btn ghost" data-act="toHub">返 回</button>
       <button class="btn ghost" data-act="retry">再 战</button>
@@ -4878,6 +5022,8 @@ function doTransfer(id){
   saveAll(state.slots);
   closeModal(); render(); SFX.click();
   toast('已转跳至「'+pathName(id)+'」');
+  checkAch(s);
+  revealUnit(id, 9, '转 跳 成 功');
 }
 
 /* =======================================================================
@@ -4932,7 +5078,8 @@ function onAct(ev){
     if(!s.known[s.pathId]) s.known[s.pathId]=[];
     if(s.known[s.pathId].indexOf(seq)<0) s.known[s.pathId].push(seq);
     s.known[s.pathId].sort((a,b)=>a-b);
-    saveAll(state.slots); openTroops(); toast('已解锁序列 '+seq);
+    saveAll(state.slots); checkAch(s); openTroops(); toast('已解锁序列 '+seq);
+    revealUnit(s.pathId, seq);
   }
   else if(act==='transfer'){ SFX.click(); openTransfer(); }
   else if(act==='doTransfer'){ doTransfer(t.dataset.id); }
@@ -4997,7 +5144,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.6.0';
+const APP_VER = '1.7.0';
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
@@ -5038,12 +5185,23 @@ function uiPauseState(on){
 function openSettings(){
   const vol = Math.round(loadVol()*100);
   const on = SFX.isOn();
+  const bgmVol = Math.round(BGM.getVol()*100), bgmOn = BGM.isOn();
   openModal(`<h2 style="font-size:22px">设 置</h2>
     <div class="sub">SETTINGS</div>
     <div class="set-row">
       <label>音效音量</label>
       <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${vol}" data-set="vol"></div>
       <span class="val" id="volVal">${vol}%</span>
+    </div>
+    <div class="set-row">
+      <label>音乐音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
+      <span class="val" id="bgmVal">${bgmVol}%</span>
+    </div>
+    <div class="set-row">
+      <label>环境音乐</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">程序生成的氛围乐，不占安装体积</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>音效开关</label>
@@ -5054,6 +5212,21 @@ function openSettings(){
       <label>全屏显示</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">推荐全屏体验战场与图鉴</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiFull">切 换</button>
+    </div>
+    <div class="set-row">
+      <label>屏幕震动</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">受击与爆破时的镜头抖动</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiShakeSet" id="setShake">${OPTS.shake?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>伤害数字</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭后画面更干净，只留血条</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiDmgSet" id="setDmg">${OPTS.dmg?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>玩法说明</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">胜负条件、星级评价、段位规则</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHelp">查 看</button>
     </div>
     <div class="about-box">
       <b>诡秘对抗赛 v${APP_VER}</b> · 单文件 HTML + Canvas<br>
@@ -5127,6 +5300,22 @@ document.addEventListener('click', ev=>{
     endBattle();
     if(cfg) startBattle(cfg);
   }
+  else if(act==='toAch'){ SFX.click(); go('ach'); }
+  else if(act==='toHelp'){ SFX.click(); go('help'); }
+  else if(act==='uiHelp'){ closeModal(); go('help'); }
+  else if(act==='uiBgmSet'){
+    const bon = BGM.toggle();
+    const bel = $('#setBgm'); if(bel) bel.textContent = bon?'开 启':'关 闭';
+    if(bon) BGM.kick();
+  }
+  else if(act==='uiShakeSet'){
+    OPTS.shake = OPTS.shake ? 0 : 1; saveOpts();
+    const sel2 = $('#setShake'); if(sel2) sel2.textContent = OPTS.shake?'开 启':'关 闭';
+  }
+  else if(act==='uiDmgSet'){
+    OPTS.dmg = OPTS.dmg ? 0 : 1; saveOpts();
+    const del2 = $('#setDmg'); if(del2) del2.textContent = OPTS.dmg?'开 启':'关 闭';
+  }
   else if(act==='uiTutClose'){
     markTut();
     const el = $('#tutBox'); if(el) el.remove();
@@ -5150,10 +5339,15 @@ document.addEventListener('click', ev=>{
 /* --- 音量滑杆（input 事件） --- */
 document.addEventListener('input', ev=>{
   const t = ev.target;
-  if(!t.dataset || t.dataset.set!=='vol') return;
+  if(!t.dataset) return;
   const v = Math.max(0, Math.min(100, +t.value))/100;
-  try{ SFX.setVol(v); localStorage.setItem(VOL_KEY, String(v)); }catch(e){}
-  const lab = $('#volVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
+  if(t.dataset.set==='vol'){
+    try{ SFX.setVol(v); localStorage.setItem(VOL_KEY, String(v)); }catch(e){}
+    const lab = $('#volVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
+  } else if(t.dataset.set==='bgm'){
+    try{ BGM.setVol(v); BGM.kick(); }catch(e){}
+    const lab = $('#bgmVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
+  }
 });
 
 /* --- 键盘：ESC 返回/暂停，空格暂停，1-0 造兵 --- */
@@ -5192,7 +5386,7 @@ function openUnitInfo(pathId, seq){
     <div class="uinfo">
       <img src="assets/units/${pathId}_${seq}.webp" alt="${st.name}" onerror="this.style.visibility='hidden'">
       <div class="uinfo-b">
-        <div class="uinfo-skill">${st.skills||''}</div>
+        <div class="uinfo-skill">${st.desc||''}</div>
         <div>${st.desc||''}</div>
         <div class="uinfo-grid">
           <span>生命<b>${fmt(st.hp)}</b></span>
@@ -5207,6 +5401,361 @@ function openUnitInfo(pathId, seq){
     <div class="uinfo-state">${un?'已解锁 · 可在战斗底栏直接征召':'未解锁 · 存档内花费 '+fmt(cost)+' 金币永久解锁；对局中可租用（造价 ×1.6）'}</div>
     <div class="acts"><button class="btn" data-act="uiClose">关 闭</button></div>`);
 }
+
+/* =====================================================================
+   v1.7.0 · 成就 / 星级评价 / 新兵种揭示 / 玩法说明 / 环境音乐
+   ===================================================================== */
+
+/* ---------------- 显示选项（震动 / 伤害数字） ---------------- */
+const OPT_KEY = 'mystery_duel_opts_v1';
+const OPTS = (function(){
+  var o = { shake: 1, dmg: 1 };
+  try{
+    var raw = localStorage.getItem(OPT_KEY);
+    if(raw){
+      var j = JSON.parse(raw);
+      if(j && typeof j === 'object'){
+        if(j.shake != null) o.shake = j.shake ? 1 : 0;
+        if(j.dmg != null) o.dmg = j.dmg ? 1 : 0;
+      }
+    }
+  }catch(e){}
+  return o;
+})();
+function saveOpts(){ try{ localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); }catch(e){} }
+
+/* ---------------- 星级评价 ---------------- */
+function starsOf(s){
+  if(!s) return {};
+  if(!s.stars || typeof s.stars !== 'object') s.stars = {};
+  return s.stars;
+}
+function totalStars(s){
+  var o = starsOf(s), n = 0;
+  for(var k in o){ if(Object.prototype.hasOwnProperty.call(o,k)) n += (o[k] | 0); }
+  return n;
+}
+function count3(s){
+  var o = starsOf(s), n = 0;
+  for(var i = 0; i < 10; i++){ if((o[i] | 0) >= 3) n++; }
+  return n;
+}
+function starRow(n){
+  var out = '';
+  for(var i = 1; i <= 3; i++){ out += (i <= n ? '★' : '<i>★</i>'); }
+  return '<span class="stars">' + out + '</span>';
+}
+/* 胜负 + 剩余基地 + 用时 决定 1~3 星 */
+function rateBattle(cfg, b, win){
+  if(!win) return 0;
+  var n = 1;
+  if(b.hpMax.left > 0 && b.hp.left / b.hpMax.left >= 0.55) n++;
+  var par = 100 + (cfg.stage | 0) * 10;
+  if(b.t <= par) n++;
+  return n;
+}
+
+/* ---------------- 成就 ---------------- */
+function knownCount(s){
+  var k = (s && s.known) || {}, n = 0;
+  for(var p in k){ if(Object.prototype.hasOwnProperty.call(k,p) && k[p]) n += k[p].length; }
+  return n;
+}
+function pathCount(s){ return Object.keys((s && s.known) || {}).length; }
+
+var ACH = [
+  {id:'first',   n:'初入诡异', d:'赢下第一场对抗',           i:'✦', t:function(s){ return (s.wins||0) >= 1; }},
+  {id:'rank7',   n:'序列七',   d:'人机对抗升至序列 7',        i:'✧', t:function(s){ return (s.rank||0) >= 2; }},
+  {id:'rank3',   n:'半神之阶', d:'人机对抗升至序列 3',        i:'❖', t:function(s){ return (s.rank||0) >= 6; }},
+  {id:'rank0',   n:'真神之位', d:'人机对抗升至序列 0',        i:'∞', t:function(s){ return (s.rank||0) >= 9; }},
+  {id:'streak10',n:'十连胜',   d:'最高连胜达到 10 场',        i:'⚔', t:function(s){ return (s.best||0) >= 10; }},
+  {id:'kill100', n:'百人斩',   d:'累计击杀 100 名单位',       i:'†', t:function(s){ return (s.kills||0) >= 100; }},
+  {id:'kill1000',n:'千人斩',   d:'累计击杀 1000 名单位',      i:'☠', t:function(s){ return (s.kills||0) >= 1000; }},
+  {id:'gold50k', n:'富甲一方', d:'累计获得 50,000 金币',      i:'◈', t:function(s){ return (s.goldEarned||0) >= 50000; }},
+  {id:'hop1',    n:'初次转跳', d:'转跳到相邻途径',            i:'⇄', t:function(s){ return (s.transitions||0) >= 1; }},
+  {id:'paths3',  n:'博采众长', d:'接触 3 条途径',             i:'❂', t:function(s){ return pathCount(s) >= 3; }},
+  {id:'unlock30',n:'收藏家',   d:'累计解锁 30 个兵种',        i:'▣', t:function(s){ return knownCount(s) >= 30; }},
+  {id:'story4',  n:'循迹者',   d:'故事推进到第 4 关',         i:'卷', t:function(s){ return (s.story||0) >= 3; }},
+  {id:'story10', n:'见证愚者', d:'通关全部十个故事关卡',      i:'♛', t:function(s){ return (s.story||0) >= 10; }},
+  {id:'star18',  n:'完美叙事', d:'故事累计获得 18 颗星',      i:'★', t:function(s){ return totalStars(s) >= 18; }},
+  {id:'full3',   n:'三星通鉴', d:'故事十关全部三星',          i:'✪', t:function(s){ return count3(s) >= 10; }}
+];
+var ACH_INDEX = {};
+ACH.forEach(function(a){ ACH_INDEX[a.id] = a; });
+
+function achToast(a){
+  var box = document.getElementById('achStack');
+  if(!box){ box = document.createElement('div'); box.id = 'achStack'; document.body.appendChild(box); }
+  var d = document.createElement('div');
+  d.className = 'acht';
+  d.innerHTML = '<div class="ai">' + a.i + '</div><div><div class="at">成 就 达 成</div>' +
+                '<div class="an">' + a.n + '</div><div class="ad">' + a.d + '</div></div>';
+  box.appendChild(d);
+  while(box.children.length > 3){ box.removeChild(box.firstChild); }
+  setTimeout(function(){
+    d.classList.add('out');
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 520);
+  }, 3800);
+}
+
+function checkAch(s){
+  if(!s) return [];
+  if(!Array.isArray(s.ach)) s.ach = [];
+  var got = [];
+  for(var i = 0; i < ACH.length; i++){
+    var a = ACH[i];
+    if(s.ach.indexOf(a.id) >= 0) continue;
+    var ok = false;
+    try{ ok = !!a.t(s); }catch(e){ ok = false; }
+    if(ok){ s.ach.push(a.id); got.push(a); }
+  }
+  if(got.length){
+    try{ saveAll(state.slots); }catch(e){}
+    got.forEach(function(a, i){ setTimeout(function(){ achToast(a); }, i * 820); });
+    try{ SFX.win(); }catch(e){}
+  }
+  return got;
+}
+
+function achHtml(){
+  var s = curSave();
+  if(!s) return savesHtml();
+  var p = PATH_BY_ID[s.pathId];
+  var got = Array.isArray(s.ach) ? s.ach : [];
+  var total = (s.wins || 0) + (s.losses || 0);
+  var rate = total ? Math.round((s.wins || 0) / total * 100) : 0;
+  var cards = ACH.map(function(a){
+    var on = got.indexOf(a.id) >= 0;
+    return '<div class="ach-card ' + (on ? '' : 'lk') + '">' +
+      '<div class="ac-i">' + a.i + '</div>' +
+      '<div><div class="ac-n">' + a.n + (on ? '' : '<em>未达成</em>') + '</div>' +
+      '<div class="ac-d">' + a.d + '</div></div>' +
+      '<div class="ac-s">' + (on ? '✓' : '') + '</div></div>';
+  }).join('');
+  return '<section class="screen on" style="justify-content:flex-start;padding-top:26px">' +
+    '<div class="head" style="width:min(1120px,95vw)"><div><h2>成就 · 档案</h2>' +
+      '<p>生涯数据与成就记录，跨对局累计</p></div>' +
+      '<div class="acts"><button class="btn small ghost" data-act="toHub">返回大厅</button></div></div>' +
+    '<div class="ach-wrap">' +
+      '<div class="lv ach-side">' +
+        '<div class="as-h">已 达 成</div>' +
+        '<div class="as-big">' + got.length + ' <small>/ ' + ACH.length + '</small></div>' +
+        '<div style="height:14px"></div>' +
+        '<div class="kv2"><span>主途径</span><b style="color:' + p.color + '">' + p.name + '</b></div>' +
+        '<div class="kv2"><span>总场次</span><b>' + total + ' 场</b></div>' +
+        '<div class="kv2"><span>胜率</span><b>' + rate + '%（' + (s.wins||0) + ' 胜 ' + (s.losses||0) + ' 负）</b></div>' +
+        '<div class="kv2"><span>最长连胜</span><b>' + (s.best || 0) + ' 场</b></div>' +
+        '<div class="kv2"><span>累计击杀</span><b>' + fmt(s.kills || 0) + '</b></div>' +
+        '<div class="kv2"><span>累计金币</span><b>' + fmt(s.goldEarned || 0) + '</b></div>' +
+        '<div class="kv2"><span>故事星数</span><b class="stars">' + totalStars(s) + ' / 30</b></div>' +
+        '<div class="kv2" style="border:0"><span>解锁兵种</span><b>' + knownCount(s) + '</b></div>' +
+        '<div class="mini-tip" style="margin-top:12px;line-height:1.7">成就达成时会在右上角弹出提示，并自动写入当前存档。</div>' +
+      '</div>' +
+      '<div class="ach-grid">' + cards + '</div>' +
+    '</div></section>';
+}
+
+/* ---------------- 新兵种揭示 ---------------- */
+function revealUnit(pathId, seq, tag){
+  var st = unitStats(pathId, seq), p = PATH_BY_ID[pathId];
+  closeModal();
+  openModal('<div class="reveal"><div class="rv-glow"></div>' +
+    '<div class="rv-tag">' + (tag || '新 兵 种 解 锁') + '</div>' +
+    '<img class="rv-art" src="assets/units/' + pathId + '_' + seq + '.webp" alt="' + esc(st.name) + '">' +
+    '<h2 style="font-size:25px;color:' + p.color + '">' + st.name + '</h2>' +
+    '<div class="sub">' + p.name + ' · 序列 ' + seq + ' · ' + (ARCH_TXT[st.arch] || st.archLabel) + '</div>' +
+    '<div class="rv-skill">' + (st.desc || '') + '</div>' +
+    '<div class="rv-grid">' +
+      '<span>生命<b>' + fmt(st.hp) + '</b></span>' +
+      '<span>攻击<b>' + st.atk.toFixed(0) + '</b></span>' +
+      '<span>射程<b>' + st.range + '</b></span>' +
+      '<span>造价<b>' + st.cost + '</b></span>' +
+      '<span>冷却<b>' + st.cd.toFixed(1) + 's</b></span>' +
+      '<span>上限<b>' + st.cap + '</b></span>' +
+    '</div>' +
+    '<div class="acts" style="margin-top:14px">' +
+      '<button class="btn ghost" data-act="uiClose">关 闭</button>' +
+      '<button class="btn" data-act="uiClose">收 下</button>' +
+    '</div></div>');
+}
+
+/* ---------------- 玩法说明 ---------------- */
+function helpHtml(){
+  var s = curSave();
+  return '<section class="screen on" style="justify-content:flex-start;padding-top:26px">' +
+    '<div class="head" style="width:min(1040px,94vw)"><div><h2>玩法说明</h2>' +
+      '<p>横版造兵 · 推线拆塔 · 二十二条途径各十个序列</p></div>' +
+      '<div class="acts">' + (s ? '<button class="btn small ghost" data-act="toHub">返回大厅</button>' : '') +
+      '<button class="btn small ghost" data-act="back">返回</button></div></div>' +
+    '<div class="help-wrap">' +
+      '<div class="help-cols">' +
+        '<div class="help-card"><h4>胜 负 条 件</h4>' +
+          '<p>双方各有一座基座，把对面的基座血量打空即获胜。<br>' +
+          '兵种会自动向前推进、遇敌交战，不会后退。</p></div>' +
+        '<div class="help-card"><h4>金 币</h4>' +
+          '<p>金币随时间自动增长，击杀敌方单位另有赏金。<br>' +
+          '造兵消耗金币，每个序列有独立的冷却与同屏上限。</p></div>' +
+        '<div class="help-card"><h4>兵 种 解 锁</h4>' +
+          '<p>开局只解锁<b>序列 9</b>。在「兵种」里花金币逐级解锁序列 8 到 0，永久生效。<br>' +
+          '对局中也能租用未解锁序列，造价为 1.6 倍。</p></div>' +
+        '<div class="help-card"><h4>转 跳 途 径</h4>' +
+          '<p>相邻途径共享同一源质，可花金币转跳。转跳后解锁目标途径的序列 9，原途径已解锁的兵种全部保留，战斗底栏可切换来源途径。</p></div>' +
+        '<div class="help-card"><h4>故 事 模 式</h4>' +
+          '<p>十场改编自原著的战斗，逐关解锁。胜利按<b>剩余基座</b>与<b>用时</b>评 1–3 星：<br>' +
+          '1 星＝胜利；2 星＝剩余基座 ≥ 55%；3 星＝再满足限时。<br>' +
+          '每多一星，本关金币 +10%。失败只拿该关奖励的 1/10。</p></div>' +
+        '<div class="help-card"><h4>人 机 对 抗</h4>' +
+          '<p>没有固定关卡，对手强度跟着你的段位走。<br>' +
+          '十个段位对应序列 9 至序列 0，每个段位需累积若干胜场才升段：胜 +1 星，败 -1 星，不降段。</p></div>' +
+      '</div>' +
+      '<div class="help-card" style="margin-top:12px"><h4>操 作</h4>' +
+        '<p><span class="keycap">1</span>–<span class="keycap">0</span> 造兵（0 对应序列 0）　' +
+        '<span class="keycap">空格</span> 暂停 / 继续　' +
+        '<span class="keycap">ESC</span> 暂停 或 返回　' +
+        '<span class="keycap">F11</span> 全屏<br>' +
+        '鼠标悬停兵种卡查看完整介绍，点击卡片直接造兵。</p></div>' +
+    '</div></section>';
+}
+
+/* ---------------- 环境音乐（程序化） ---------------- */
+const BGM_KEY = 'mystery_duel_bgm_v1';
+const BGM = (function(){
+  var c = null, master = null, on = true, vol = 0.42, mood = 'menu', timer = null, started = false;
+  var tChord = 0, tBell = 0, tPulse = 0, ci = 0;
+  var CH = [
+    [110.00, 164.81, 220.00, 293.66],
+    [98.00,  146.83, 196.00, 261.63],
+    [87.31,  130.81, 174.61, 233.08],
+    [82.41,  123.47, 164.81, 207.65]
+  ];
+  var PENTA = [440, 523.25, 587.33, 659.25, 783.99];
+
+  try{
+    var raw = localStorage.getItem(BGM_KEY);
+    if(raw){
+      var j = JSON.parse(raw);
+      if(j && typeof j === 'object'){
+        if(typeof j.v === 'number') vol = Math.max(0, Math.min(1, j.v));
+        if(j.on != null) on = !!j.on;
+      }
+    }
+  }catch(e){}
+
+  function save(){
+    try{ localStorage.setItem(BGM_KEY, JSON.stringify({ v: vol, on: on })); }catch(e){}
+  }
+  function ctx(){
+    if(!c){
+      try{
+        c = new (window.AudioContext || window.webkitAudioContext)();
+        master = c.createGain();
+        master.gain.value = 0;
+        master.connect(c.destination);
+      }catch(e){ c = null; }
+    }
+    return c;
+  }
+  function applyGain(to){
+    if(!c || !master) return;
+    var g = on ? vol * 0.55 : 0;
+    try{
+      master.gain.cancelScheduledValues(c.currentTime);
+      master.gain.setTargetAtTime(g, c.currentTime, 0.5);
+    }catch(e){ master.gain.value = g; }
+  }
+  function pad(freqs, t0, dur){
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.Q.value = 0.5;
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.085, t0 + 2.4);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    lp.connect(g); g.connect(master);
+    for(var i = 0; i < freqs.length; i++){
+      var o = c.createOscillator();
+      o.type = (i % 2) ? 'triangle' : 'sine';
+      o.frequency.value = freqs[i];
+      o.detune.value = (i - 1.5) * 7;
+      var og = c.createGain(); og.gain.value = (i === 0 ? 0.9 : 0.45);
+      o.connect(og); og.connect(lp);
+      o.start(t0); o.stop(t0 + dur + 0.3);
+    }
+  }
+  function bell(t0){
+    var f = PENTA[Math.floor(Math.random() * PENTA.length)];
+    var o = c.createOscillator(), g = c.createGain();
+    var d = c.createDelay(1.0), dg = c.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.055, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.6);
+    d.delayTime.value = 0.34; dg.gain.value = 0.3;
+    o.connect(g); g.connect(master); g.connect(d); d.connect(dg); dg.connect(master);
+    o.start(t0); o.stop(t0 + 2.7);
+  }
+  function pulse(t0){
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(64, t0);
+    o.frequency.exponentialRampToValueAtTime(38, t0 + 0.22);
+    g.gain.setValueAtTime(0.06, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + 0.4);
+  }
+  function tick(){
+    if(!c || !started || !on) return;
+    var t = c.currentTime;
+    try{
+      if(tChord < t + 0.3){
+        if(tChord < t) tChord = t + 0.05;
+        pad(CH[ci % CH.length], tChord, 9.6);
+        ci++; tChord += 9;
+      }
+      if(tBell < t + 0.3){
+        if(tBell < t) tBell = t + rand(2.5, 5);
+        bell(tBell);
+        tBell += 5.5 + Math.random() * 6;
+      }
+      if(mood === 'battle' && tPulse < t + 0.3){
+        if(tPulse < t) tPulse = t + 0.2;
+        pulse(tPulse);
+        tPulse += 1.95;
+      }
+    }catch(e){}
+  }
+  function start(){
+    if(started) return;
+    if(!ctx()) return;
+    try{ if(c.state === 'suspended') c.resume(); }catch(e){}
+    started = true;
+    var t = c.currentTime;
+    tChord = t + 0.08; tBell = t + 2.2; tPulse = t + 1.2;
+    applyGain();
+    if(timer) clearInterval(timer);
+    timer = setInterval(tick, 600);
+    tick();
+  }
+  return {
+    kick: function(){ start(); },
+    setMood: function(m){ mood = (m === 'battle') ? 'battle' : 'menu'; },
+    getMood: function(){ return mood; },
+    setVol: function(v){ vol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
+    getVol: function(){ return vol; },
+    toggle: function(){ on = !on; applyGain(); save(); if(on) start(); return on; },
+    isOn: function(){ return on; },
+    isStarted: function(){ return started; }
+  };
+})();
+
+/* 首次交互后再起音乐，避免浏览器自动播放限制 */
+(function(){
+  function kick(){
+    try{ BGM.kick(); }catch(e){}
+  }
+  ['pointerdown', 'keydown'].forEach(function(ev){
+    window.addEventListener(ev, kick, { once: true });
+  });
+})();
 
 /* 启动 */
 (function boot(){

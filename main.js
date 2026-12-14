@@ -9,6 +9,8 @@ protocol.registerSchemesAsPrivileged([{
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
 }]);
 
+app.setAppUserModelId('com.hygh.mysteryduel');
+
 let win = null;
 
 function createWindow() {
