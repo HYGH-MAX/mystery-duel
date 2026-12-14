@@ -79,6 +79,8 @@ if (!gotLock) {
         '.js': 'text/javascript; charset=utf-8',
         '.css': 'text/css; charset=utf-8',
         '.png': 'image/png',
+        '.webp': 'image/webp',
+        '.gif': 'image/gif',
         '.jpg': 'image/jpeg',
         '.svg': 'image/svg+xml',
         '.json': 'application/json; charset=utf-8',
