@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>诡秘对抗赛 · MYSTERY DUEL</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --bg:#07060d; --panel:rgba(20,18,32,.86); --line:rgba(201,168,106,.22);
+  --gold:#c9a86a; --gold2:#e8d3a0; --txt:#e6e1d6; --dim:#8d8798;
+  --red:#c0504d; --blue:#5b8fd6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:#07060d;color:var(--txt);
+  font-family:'Noto Sans SC',-apple-system,'Segoe UI',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none;
+}
+#app{position:relative;height:100vh;width:100vw;overflow:hidden}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -5%, rgba(94,72,160,.24), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 10% 92%, rgba(28,88,108,.16), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 90% 88%, rgba(140,60,90,.14), transparent 70%),
+    #07060d;}
+.bg:after{content:'';position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size:3px 3px;opacity:.55}
+.sigil{position:fixed;left:50%;top:46%;width:120vh;height:120vh;transform:translate(-50%,-50%);
+  border-radius:50%;z-index:0;pointer-events:none;opacity:.55;
+  background:conic-gradient(from 0deg, rgba(201,168,106,.18), transparent 22%, rgba(201,168,106,.10) 48%, transparent 72%, rgba(201,168,106,.18));
+  -webkit-mask:radial-gradient(circle, transparent 57%, #000 58.6%, #000 60.4%, transparent 62%);
+  mask:radial-gradient(circle, transparent 57%, #000 58.6%, #000 60.4%, transparent 62%);
+  animation:spin 120s linear infinite}
+.sigil.b{width:92vh;height:92vh;opacity:.32;animation-duration:80s;animation-direction:reverse}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+.screen{position:relative;z-index:2;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;padding:26px;overflow-y:auto}
+.screen.on{display:flex}
+
+/* ===== 主菜单 ===== */
+.logo-wrap{text-align:center}
+.logo{font-family:'Noto Serif SC',serif;font-weight:900;font-size:clamp(38px,6.4vw,78px);
+  letter-spacing:.14em;line-height:1.1;
+  background:linear-gradient(185deg,#fbf1d8 0%,#e2c690 40%,#b98f4f 72%,#8a6b3a 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 28px rgba(201,168,106,.22))}
+.logo-en{margin-top:10px;font-size:11px;letter-spacing:.62em;color:#8a7f6a;text-indent:.62em}
+.rule{display:flex;align-items:center;gap:14px;margin:22px auto 0;width:min(560px,80vw)}
+.rule i{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,106,.5),transparent)}
+.rule b{font-family:'Noto Serif SC',serif;font-size:11px;font-weight:400;letter-spacing:.3em;color:#9a8a6d;white-space:nowrap}
+.menu{display:flex;flex-direction:column;gap:11px;margin-top:34px;width:290px}
+.btn{position:relative;font-family:'Noto Serif SC',serif;font-size:15px;letter-spacing:.2em;
+  padding:13px 34px;color:#e8dcc0;text-align:center;
+  background:linear-gradient(180deg,rgba(58,48,82,.72),rgba(22,18,34,.9));
+  border:1px solid rgba(201,168,106,.32);cursor:pointer;transition:all .2s ease;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn:hover{border-color:var(--gold);color:#fff4d8;
+  background:linear-gradient(180deg,rgba(78,63,108,.8),rgba(30,24,46,.94));
+  box-shadow:0 0 30px rgba(201,168,106,.16) inset,0 6px 26px rgba(0,0,0,.5);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.small{padding:8px 20px;font-size:12.5px;letter-spacing:.12em}
+.btn.ghost{background:none;border-color:rgba(255,255,255,.13);color:var(--dim);clip-path:none}
+.btn.ghost:hover{color:#dcd5c4;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.03)}
+.btn:disabled,.btn.disabled{opacity:.32;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.btn:disabled:hover,.btn.disabled:hover{border-color:rgba(201,168,106,.32);color:#e8dcc0;background:linear-gradient(180deg,rgba(58,48,82,.72),rgba(22,18,34,.9))}
+.foot{position:absolute;bottom:16px;font-size:11px;color:#4e4858;letter-spacing:.14em}
+.badge-soon{margin-left:8px;font-size:9px;letter-spacing:.1em;color:#8a7f6a;border:1px solid rgba(201,168,106,.28);padding:1px 5px;vertical-align:middle}
+
+/* ===== 通用页头 ===== */
+.head{width:min(1180px,94vw);display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:20px;flex-wrap:wrap}
+.head h2{font-family:'Noto Serif SC',serif;font-weight:700;font-size:26px;margin:0;letter-spacing:.12em;color:#eee3c8}
+.head p{margin:6px 0 0;font-size:12.5px;color:var(--dim);letter-spacing:.06em}
+.head .acts{display:flex;gap:9px;align-items:center}
+.wrap{width:min(1180px,94vw);flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ===== 存档 / 途径 ===== */
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:min(1180px,94vw)}
+.slot{position:relative;min-height:190px;padding:18px;border:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(160deg,rgba(28,24,44,.9),rgba(12,11,20,.94));cursor:pointer;transition:.18s;
+  display:flex;flex-direction:column;justify-content:space-between}
+.slot:hover{border-color:rgba(201,168,106,.5);transform:translateY(-3px);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.slot.empty{align-items:center;justify-content:center;border-style:dashed;color:#6d6678}
+.slot.empty:hover{color:var(--gold2)}
+.slot .plus{font-size:34px;font-weight:300;line-height:1;margin-bottom:10px;color:inherit}
+.slot .st{font-size:11px;letter-spacing:.22em;color:#7a7386}
+.slot .pn{font-family:'Noto Serif SC',serif;font-size:24px;letter-spacing:.1em;margin:8px 0 2px}
+.slot .pg{font-size:11.5px;color:#93886f;letter-spacing:.16em}
+.slot .meta{font-size:11.5px;color:#8b8494;line-height:1.9;margin-top:10px}
+.slot .meta b{color:var(--gold);font-weight:500}
+.slot .del{position:absolute;right:10px;top:8px;font-size:11px;color:#5d5666;cursor:pointer;padding:4px 6px;z-index:3}
+.slot .del:hover{color:var(--red)}
+.grid{display:grid;gap:11px;width:min(1180px,94vw);grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}
+.pcard{position:relative;padding:13px 13px 11px;background:linear-gradient(158deg,rgba(30,26,46,.92),rgba(13,12,21,.95));
+  border:1px solid rgba(255,255,255,.075);cursor:pointer;transition:.16s;overflow:hidden}
+.pcard:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);opacity:.9}
+.pcard:hover{border-color:rgba(201,168,106,.45);transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.pcard.sel{border-color:var(--gold);box-shadow:0 0 0 1px rgba(201,168,106,.35),0 10px 30px rgba(0,0,0,.55)}
+.pcard.sel:after{content:'已选';position:absolute;right:0;top:0;font-size:9.5px;letter-spacing:.1em;padding:2px 6px;background:var(--gold);color:#15111c}
+.pcard .pn{font-family:'Noto Serif SC',serif;font-size:17px;letter-spacing:.08em;color:#efe5cc}
+.pcard .pg{font-size:10.5px;color:var(--c);margin-top:3px;letter-spacing:.16em;opacity:.95}
+.pcard .pgrp{font-size:10px;color:#6f6879;margin-top:7px;letter-spacing:.1em}
+.pcard .pdesc{font-size:10.5px;color:#8b8494;line-height:1.6;margin-top:6px;height:33px;overflow:hidden}
+
+/* ===== 大厅 ===== */
+.hub{display:grid;grid-template-columns:340px 1fr;gap:18px;width:min(1180px,94vw);align-items:start}
+.panel{padding:20px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(165deg,rgba(26,22,40,.9),rgba(12,11,20,.95))}
+.panel h3{font-family:'Noto Serif SC',serif;font-size:13px;font-weight:600;letter-spacing:.24em;color:#9c9078;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.panel h3:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,106,.28),transparent)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:12.5px}
+.kv span:first-child{color:#8b8494}
+.kv span:last-child{color:#e7dcc2;font-family:'Noto Serif SC',serif;letter-spacing:.06em}
+.gold-big{font-family:'Noto Serif SC',serif;font-size:30px;color:#f0d79a;letter-spacing:.04em;line-height:1.2}
+.gold-big small{font-size:11px;color:#8b7c5e;letter-spacing:.2em;margin-left:6px}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mcard{position:relative;padding:22px 18px;border:1px solid rgba(255,255,255,.09);cursor:pointer;transition:.18s;
+  background:linear-gradient(160deg,rgba(34,28,52,.9),rgba(13,12,21,.94));overflow:hidden}
+.mcard:hover{border-color:rgba(201,168,106,.55);transform:translateY(-2px);box-shadow:0 12px 36px rgba(0,0,0,.5)}
+.mcard .mt{font-family:'Noto Serif SC',serif;font-size:20px;letter-spacing:.14em;color:#f0e5c9}
+.mcard .ms{font-size:11.5px;color:#8b8494;margin-top:8px;line-height:1.7}
+.mcard .mi{position:absolute;right:14px;top:10px;font-size:40px;color:rgba(201,168,106,.07);font-family:'Noto Serif SC',serif;font-weight:900}
+.mcard.lock{opacity:.45;cursor:not-allowed}
+.mcard.lock:hover{transform:none;border-color:rgba(255,255,255,.09)}
+
+/* ===== 关卡 / 段位 ===== */
+.levels{display:flex;flex-direction:column;gap:9px;width:min(1180px,94vw)}
+.lv{display:flex;align-items:center;gap:16px;padding:13px 18px;border:1px solid rgba(255,255,255,.075);
+  background:linear-gradient(90deg,rgba(26,22,40,.9),rgba(12,11,20,.9));cursor:pointer;transition:.16s;position:relative}
+.lv:hover{border-color:rgba(201,168,106,.45);background:linear-gradient(90deg,rgba(36,30,54,.92),rgba(14,13,23,.9))}
+.lv.lock{opacity:.42;cursor:not-allowed}
+.lv.lock:hover{border-color:rgba(255,255,255,.075);background:linear-gradient(90deg,rgba(26,22,40,.9),rgba(12,11,20,.9))}
+.lv .no{font-family:'Noto Serif SC',serif;font-size:22px;color:rgba(201,168,106,.5);width:34px;text-align:center;flex:0 0 34px}
+.lv .body{flex:1;min-width:0}
+.lv .body .t{font-family:'Noto Serif SC',serif;font-size:16px;letter-spacing:.08em;color:#e9dfc6}
+.lv .body .t em{font-style:normal;font-size:11px;color:#7d7590;margin-left:10px;letter-spacing:.06em}
+.lv .body .d{font-size:11.5px;color:#847d90;margin-top:5px;line-height:1.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv .tag{font-size:10.5px;letter-spacing:.1em;padding:3px 9px;border:1px solid rgba(201,168,106,.25);color:#a99a7c;flex:0 0 auto}
+.lv .tag.ok{color:#7fbd8f;border-color:rgba(127,189,143,.3)}
+.lv .rw{font-size:12px;color:#f0d79a;flex:0 0 auto;font-family:'Noto Serif SC',serif}
+.lv .rw small{font-size:10px;color:#7d7360;margin-left:3px}
+
+/* ===== 战斗 ===== */
+#battle{display:none;position:relative;z-index:3;height:100%;flex-direction:column;background:#050409}
+#battle.on{display:flex}
+.hud{display:flex;align-items:center;gap:14px;padding:9px 16px;background:linear-gradient(180deg,rgba(14,12,24,.98),rgba(9,8,16,.9));border-bottom:1px solid rgba(201,168,106,.14);flex:0 0 auto}
+.sidebar{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sidebar.r{align-items:flex-end}
+.base-row{display:flex;align-items:center;gap:8px;width:100%}
+.sidebar.r .base-row{flex-direction:row-reverse}
+.pname{font-family:'Noto Serif SC',serif;font-size:12.5px;letter-spacing:.1em;color:#d8cdb4;white-space:nowrap}
+.hpbar{flex:1;height:9px;background:rgba(255,255,255,.07);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
+.hpfill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7a3a38,#c0504d);transition:width .25s}
+.sidebar.r .hpfill{left:auto;right:0}
+.hpfill.hi{background:linear-gradient(90deg,#3a7a4e,#6fbd7f)}
+.hptxt{font-size:11px;color:#9b93a4;min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.sidebar.r .hptxt{text-align:left}
+.grow{flex:0 0 auto;display:flex;align-items:center;gap:6px;font-family:'Noto Serif SC',serif;font-size:15px;color:#f0d79a;min-width:78px;justify-content:center}
+.grow i{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b0,#b8862f);display:inline-block;box-shadow:0 0 8px rgba(240,215,154,.5)}
+.center-hud{flex:0 0 auto;text-align:center;min-width:112px}
+.clock{font-family:'Noto Serif SC',serif;font-size:16px;color:#cfc4a8;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.clock-sub{font-size:9.5px;color:#5f586d;letter-spacing:.2em;margin-top:1px}
+.hud-btns{display:flex;gap:6px;margin-left:6px}
+.ibtn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#a99f8a;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.02);cursor:pointer;transition:.15s}
+.ibtn:hover{color:#f0e5c9;border-color:rgba(201,168,106,.5)}
+.arena{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#050409;overflow:hidden}
+#cv{display:block;width:100%;height:100%}
+.dock{flex:0 0 auto;padding:8px 12px 10px;background:rgba(8,7,14,.98);border-top:1px solid rgba(201,168,106,.14)}
+.dock-top{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:11px;color:#7d7590;letter-spacing:.06em}
+.dock-top .sp{flex:1}
+.ucards{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;align-items:stretch}
+.ucard{flex:1 0 92px;min-width:92px;position:relative;padding:7px 4px 8px;text-align:center;border:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg,rgba(28,24,44,.95),rgba(15,13,24,.95));cursor:pointer;transition:.13s;overflow:hidden}
+.ucard:hover{border-color:rgba(201,168,106,.5);transform:translateY(-1px)}
+.ucard .sn{font-size:9.5px;line-height:1;letter-spacing:.12em;color:var(--c);font-family:'Noto Serif SC',serif}
+.ucard .un{font-size:11.5px;line-height:1.25;margin-top:4px;height:30px;display:flex;align-items:center;justify-content:center;color:#ded4bc;letter-spacing:.02em}
+.ucard .ug{font-size:11.5px;line-height:1.2;margin-top:3px;color:#f0d79a;font-variant-numeric:tabular-nums}
+.ucard .ug.rent{color:#d9a35b}
+.ucard.locked{opacity:.62}
+.ucard.locked .un{color:#8e8798}
+.ucard .lk{font-size:9px;color:#6d6678;margin-top:1px}
+.ucard .cd{position:absolute;inset:0;background:rgba(4,3,9,.42);display:flex;align-items:center;justify-content:center;
+  font-family:'Noto Serif SC',serif;font-size:16px;color:#f0d79a;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+.ucard .cd.bad{color:#a05a56}
+.ucard .cd i{position:absolute;left:0;right:0;bottom:0;background:rgba(201,168,106,.20);transition:height .1s linear}
+.ucard .alive{position:absolute;right:4px;top:4px;font-size:8.5px;color:#f0d79a;opacity:.7}
+.mini-tip{font-size:10.5px;color:#6d6678;letter-spacing:.04em}
+
+/* ===== 弹窗 / 结算 ===== */
+.mask{position:fixed;inset:0;z-index:50;background:rgba(4,3,9,.82);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;padding:24px}
+.mask.on{display:flex}
+.modal{width:min(520px,92vw);padding:30px 30px 24px;border:1px solid rgba(201,168,106,.3);
+  background:linear-gradient(165deg,rgba(28,24,44,.99),rgba(11,10,18,.99));position:relative;
+  box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 60px rgba(201,168,106,.06) inset;max-height:90vh;overflow-y:auto}
+.modal:before,.modal:after{content:'';position:absolute;width:16px;height:16px;border:1px solid rgba(201,168,106,.6)}
+.modal:before{left:6px;top:6px;border-right:0;border-bottom:0}
+.modal:after{right:6px;bottom:6px;border-left:0;border-top:0}
+.modal h2{font-family:'Noto Serif SC',serif;font-size:26px;font-weight:900;letter-spacing:.16em;margin:0 0 6px;text-align:center}
+.modal h2.win{color:#f0d79a;text-shadow:0 0 30px rgba(240,215,154,.3)}
+.modal h2.lose{color:#b06a66}
+.modal .sub{text-align:center;font-size:11.5px;color:#7d7590;letter-spacing:.22em;margin-bottom:22px}
+.rew{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;margin:8px 0;
+  background:rgba(255,255,255,.03);border-left:2px solid rgba(201,168,106,.45);font-size:12.5px}
+.rew b{font-family:'Noto Serif SC',serif;color:#f0d79a;font-size:16px}
+.modal .acts{display:flex;gap:10px;margin-top:22px}
+.modal .acts .btn{flex:1;padding:11px 8px;font-size:13px;letter-spacing:.14em}
+.statline{display:flex;justify-content:space-between;font-size:12px;color:#8b8494;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.statline b{color:#d8cdb4;font-weight:400;font-family:'Noto Serif SC',serif}
+
+/* ===== Toast ===== */
+#toast{position:fixed;right:30px;bottom:150px;transform:translateY(12px);z-index:99;opacity:0;pointer-events:none;
+  padding:10px 22px;font-size:12.5px;letter-spacing:.08em;color:#f0e5c9;
+  background:rgba(20,17,30,.96);border:1px solid rgba(201,168,106,.35);transition:.22s}
+#toast.on{opacity:1;transform:translateY(0)}
+
+/* ===== 赞助 ===== */
+.qr{display:block;width:230px;height:auto;margin:4px auto 0;background:#fff;padding:7px;border-radius:3px;
+  box-shadow:0 0 0 1px rgba(201,168,106,.4);cursor:zoom-in;transition:box-shadow .2s}
+.qr:hover{box-shadow:0 0 0 1px rgba(201,168,106,.9),0 8px 30px rgba(0,0,0,.65)}
+.qr-tip{font-size:11.5px;color:#8b8494;text-align:center;margin-top:9px;letter-spacing:.06em}
+.qr-note{font-size:12px;color:#a99f8a;line-height:1.9;text-align:center;margin:4px 0 12px}
+
+/* ===== 图鉴 ===== */
+.codex{width:min(1180px,94vw);display:grid;grid-template-columns:210px 1fr;gap:16px;align-items:start}
+.clist{display:flex;flex-direction:column;gap:3px;max-height:74vh;overflow-y:auto;padding-right:4px}
+.clist div{padding:8px 11px;font-size:12.5px;color:#9b93a4;cursor:pointer;border-left:2px solid transparent;transition:.13s;letter-spacing:.06em}
+.clist div:hover{color:#d8cdb4;background:rgba(255,255,255,.03)}
+.clist div.on{color:#f0d79a;border-left-color:var(--gold);background:rgba(201,168,106,.07)}
+.cbody{max-height:74vh;overflow-y:auto;padding-right:6px}
+.crow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-bottom:1px dashed rgba(255,255,255,.06)}
+.crow .sq{flex:0 0 30px;height:30px;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif SC',serif;
+  font-size:12px;border:1px solid rgba(255,255,255,.14);color:#c6bba3}
+.crow .cn{flex:0 0 96px;font-size:12.5px;color:#e2d8c0;letter-spacing:.04em;font-family:'Noto Serif SC',serif}
+.crow .cd2{flex:1;font-size:11px;color:#8b8494;line-height:1.6}
+.crow .cs{flex:0 0 auto;font-size:10px;color:#6d6678}
+.scroll::-webkit-scrollbar{width:5px;height:5px}
+.scroll::-webkit-scrollbar-thumb{background:rgba(201,168,106,.2)}
+.scroll::-webkit-scrollbar-track{background:transparent}
+
+@media(max-width:900px){
+  .hub{grid-template-columns:1fr}
+  .slots{grid-template-columns:1fr}
+  .mode-cards{grid-template-columns:1fr}
+  .codex{grid-template-columns:1fr}
+  .clist{flex-direction:row;max-height:none;overflow-x:auto}
+  .clist div{white-space:nowrap}
+  .hud{gap:8px;padding:7px 10px}
+  .grow{min-width:60px;font-size:13px}
+  .center-hud{min-width:76px}
+  .ucard{flex:0 0 76px}
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="sigil"></div>
+<div class="sigil b"></div>
+<div id="app"></div>
+<div id="battle"></div>
+<div class="mask" id="mask"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =======================================================================
+   诡秘对抗赛 MYSTERY DUEL
+   单文件横版造兵对战 · 22 条神之途径 · 序列 9→0
+   ======================================================================= */
+
+/* ---------------------- 基础数据表 ---------------------- */
+const SEQ_HP   = [70, 108, 166, 258, 392, 588, 880, 1330, 1990, 2960];
+const SEQ_ATK  = [9, 14, 22, 33, 50, 75, 112, 168, 252, 372];
+const SEQ_SPD  = [74, 73, 71, 69, 67, 65, 63, 61, 59, 57];
+const SEQ_RNG  = [34, 34, 36, 38, 40, 44, 48, 54, 60, 66];
+const SEQ_INT  = [1.00, 1.00, 0.98, 0.96, 0.94, 0.92, 0.90, 0.88, 0.86, 0.84];
+const SEQ_COST = [44, 72, 116, 184, 288, 440, 656, 960, 1360, 1920];
+const SEQ_CD   = [0.85, 1.2, 1.6, 2.2, 3.0, 4.2, 5.6, 7.5, 10.0, 14.0];
+const SEQ_UNL  = [0, 220, 480, 850, 1400, 2100, 3000, 4200, 5800, 8000];
+const SEQ_CAP  = [99, 12, 10, 9, 8, 7, 6, 5, 3, 1];
+
+const ARCH = {
+  melee:   {hp:1.12, atk:1.00, spd:1.05, rng:1.00, cost:1.00, size:24, label:'近战'},
+  tank:    {hp:1.75, atk:0.74, spd:0.86, rng:1.00, cost:1.14, size:30, label:'重装'},
+  ranged:  {hp:0.82, atk:0.96, spd:0.96, rng:2.55, cost:1.05, size:21, label:'远程'},
+  mage:    {hp:0.74, atk:1.26, spd:0.94, rng:2.20, cost:1.14, size:22, label:'秘法'},
+  support: {hp:0.84, atk:0.70, spd:1.00, rng:2.05, cost:1.02, size:21, label:'辅助'},
+  assassin:{hp:0.72, atk:1.36, spd:1.46, rng:0.92, cost:1.06, size:21, label:'刺杀'},
+  fly:     {hp:0.86, atk:1.06, spd:1.26, rng:1.00, cost:1.10, size:22, label:'飞行'}
+};
+
+/* 途径定义：id, 名称, 序列0名, 主色, 源质组, 10 个序列 */
+const PATHS = [];
+function P(id, name, god, color, group, desc, seqs){
+  PATHS.push({id, name, god, color, group, desc, seqs});
+}
+
+/* 1 占卜家 */
+P('diviner','占卜家','愚者','#8f7ae0','源堡','以占卜窥探命运，以秘偶操纵战场。',
+[['占卜家','ranged',[['crit',.2,1.8]],'占卜敌手破绽，20% 几率造成双倍伤害'],
+ ['小丑','melee',[['dodge',.22],['taunt']],'滑稽戏耍，22% 闪避并吸引敌方攻击'],
+ ['魔术师','mage',[['crit',.15,2],['burn',8,3]],'火焰戏法，暴击并点燃目标'],
+ ['无面人','assassin',[['stealth'],['first',2.2]],'伪装潜入，首击造成 220% 伤害'],
+ ['秘偶大师','ranged',[['summon',6,1],['ls',.15]],'操纵秘偶，定期唤起傀儡作战'],
+ ['诡法师','mage',[['splash',62,.6],['blink',5]],'诡术位移，范围秘法爆发'],
+ ['古代学者','support',[['auraA',.2,170],['mark',.15,3]],'古代知识，标记弱点并增幅友军'],
+ ['奇迹师','support',[['revive',1],['heal',90,4]],'创造奇迹，复活一名阵亡友军'],
+ ['诡秘侍者','support',[['auraD',.2,210],['auraS',.15,210]],'侍奉诡秘，全队减伤并加速'],
+ ['愚者','mage',[['revive',1],['boom',280,120],['trueD',.3]],'愚弄命运，陨落时引爆诡秘之力']]);
+
+/* 2 学徒 */
+P('apprentice','学徒','门','#6fa8dc','源堡','行走于灵界与现实的缝隙，以空间为兵刃。',
+[['学徒','melee',[['crit',.12,1.6]],'勤学不辍，战斗中愈发精准'],
+ ['戏法大师','assassin',[['dodge',.25]],'障眼法，四分之一攻击落空'],
+ ['占星人','ranged',[['mark',.2,4]],'星象标记，使目标承受更多伤害'],
+ ['记录官','ranged',[['first',1.8],['crit',.15,2]],'记录并复刻，首击格外沉重'],
+ ['旅行家','assassin',[['blink',4],['dodge',.2]],'空间跳跃，越过前排直取后排'],
+ ['秘法师','mage',[['splash',72,.7]],'秘法轰击，波及周围敌人'],
+ ['漫游者','fly',[['auraS',.2,160]],'灵界漫游，为全队提速'],
+ ['旅法师','mage',[['summon',8,2],['blink',5]],'开启传送门，召唤学徒助战'],
+ ['星之匙','mage',[['stun',.3,1.2],['chain',3,.6]],'星门触手，连锁控制敌人'],
+ ['门','mage',[['summon',5,2],['splash',92,.8],['shield',200,6]],'门扉洞开，无尽召唤与空间撕裂']]);
+
+/* 3 偷盗者 */
+P('thief','偷盗者','错误','#a06cc4','源堡','偷走你的力量、记忆，乃至命运本身。',
+[['偷盗者','assassin',[['crit',.18,1.8],['ls',.1]],'窃取弱点，暴击并汲取生命'],
+ ['诈骗师','ranged',[['curse',.2,3]],'花言巧语，削弱目标攻击'],
+ ['解密学者','ranged',[['mark',.25,4],['trueD',.15]],'看破结构，部分伤害无视减伤'],
+ ['盗火人','assassin',[['ls',.25],['burn',10,3]],'盗取生命之火，灼烧并回复'],
+ ['窃梦家','mage',[['stun',.3,1.5]],'窃走梦境，使目标陷入沉睡'],
+ ['寄生者','assassin',[['summon',5,1],['ls',.2]],'寄生宿主，陨落后孵化子体'],
+ ['欺瞒导师','mage',[['dodge',.2],['curse',.25,4]],'谎言护身，并削弱敌人'],
+ ['命运木马','assassin',[['blink',4],['exec',.2]],'替换命运，斩杀残血目标'],
+ ['时之虫','fly',[['slow',.35,2],['chain',3,.7]],'啃噬时间，减速并连锁'],
+ ['错误','mage',[['stun',.25,1],['trueD',.4],['boom',240,110]],'扭曲现实，让一切成为错误']]);
+
+/* 4 观众 */
+P('spectator','观众','空想家','#d9a35b','混沌海','冷眼旁观，然后改写你看到的一切。',
+[['观众','ranged',[['mark',.12,3]],'旁观者的注视，标记破绽'],
+ ['读心者','ranged',[['crit',.28,1.9]],'读取心思，精准命中要害'],
+ ['心理医生','support',[['heal',70,4]],'心理治疗，持续回复友军'],
+ ['催眠师','mage',[['stun',.35,1.5]],'催眠暗示，使目标无法行动'],
+ ['梦境行者','mage',[['fear',.35,1.8],['poi',10,4]],'拖入梦境，惊恐并持续流失'],
+ ['操纵师','mage',[['curse',.3,4],['mark',.2,4]],'操纵心智，双重削弱'],
+ ['织梦人','mage',[['summon',7,2]],'编织梦境生物投入战场'],
+ ['洞察者','support',[['auraA',.22,180],['crit',.2,1.8]],'洞察全局，提升全队杀伤'],
+ ['作家','support',[['auraD',.18,200],['heal',110,4]],'书写结局，庇护并治愈同伴'],
+ ['空想家','mage',[['summon',6,2],['splash',82,.8],['shield',260,7]],'空想具现，让想象成为真实']]);
+
+/* 5 歌颂者 */
+P('bard','歌颂者','太阳','#e8c46a','混沌海','以光与颂歌驱散黑暗，灼烧一切邪祟。',
+[['歌颂者','support',[['heal',45,3],['auraD',.06,120]],'颂歌鼓舞，微幅治疗与减伤'],
+ ['祈光人','support',[['heal',75,3.5]],'祈请圣光，治疗重伤友军'],
+ ['太阳神官','mage',[['trueD',.3],['splash',52,.6]],'圣光灼烧，克制邪祟之躯'],
+ ['公证人','support',[['shield',120,4],['auraD',.12,160]],'公证庇护，为友军披上圣盾'],
+ ['光之祭司','mage',[['splash',86,.8]],'光爆轰击，净化一片区域'],
+ ['无暗者','mage',[['stun',.2,1],['trueD',.25]],'驱散黑暗，短暂致盲敌人'],
+ ['正义导师','support',[['auraA',.25,190]],'正义指引，大幅提升友军攻击'],
+ ['逐光者','fly',[['auraS',.25,180],['crit',.2,2]],'逐光冲锋，速度与暴击齐升'],
+ ['纯白天使','support',[['revive',1],['shield',220,6],['heal',100,4]],'圣洁庇护，复活并守护'],
+ ['太阳','mage',[['splash',112,1],['burn',24,5],['trueD',.35]],'烈日当空，焚尽视野内一切']]);
+
+/* 6 阅读者 */
+P('reader','阅读者','白塔','#cfd8e3','混沌海','知识即力量，而白塔知晓一切。',
+[['阅读者','ranged',[['mark',.15,3]],'阅读积累，逐步看穿对手'],
+ ['推理学员','ranged',[['trueD',.2]],'逻辑推理，绕开部分防御'],
+ ['守知者','support',[['shield',130,4]],'守护知识，为友军加持护盾'],
+ ['博学者','mage',[['chain',3,.6]],'博学多术，法术在敌群间跳跃'],
+ ['秘术导师','mage',[['chain',4,.7],['splash',55,.5]],'秘术连锁，连锁并溅射'],
+ ['预言家','ranged',[['dodge',.25],['crit',.2,2]],'预见攻击，闪避后反击'],
+ ['洞悉者','ranged',[['trueD',.4]],'洞悉本质，大量真实伤害'],
+ ['智天使','support',[['auraS',.3,200],['auraA',.15,200]],'智慧光环，攻速与攻击同增'],
+ ['全知之眼','support',[['mark',.3,5],['auraA',.2,220]],'全知标记，全场敌人无所遁形'],
+ ['白塔','mage',[['trueD',.5],['chain',5,.7],['splash',70,.6]],'知识洪流，冲刷一切虚妄']]);
+
+/* 7 水手 */
+P('sailor','水手','暴君','#4f86c6','混沌海','风暴与雷霆的眷者，海洋即权柄。',
+[['水手','melee',[['dodge',.15]],'水性灵动，小幅闪避'],
+ ['暴怒之民','melee',[['rage',.4,.5]],'暴怒，残血时伤害剧增'],
+ ['航海家','support',[['auraS',.2,160]],'航海号令，提升全队移速'],
+ ['风眷者','fly',[['dodge',.25],['slow',.2,2]],'风之眷顾，闪避并减速敌人'],
+ ['海洋歌者','mage',[['slow',.35,3],['splash',50,.5]],'海之歌，迟滞并波及'],
+ ['灾难主祭','mage',[['splash',90,.8],['fear',.25,1.5]],'召唤灾难，震慑敌军'],
+ ['海王','mage',[['slow',.4,2.5],['splash',96,.85]],'掀起海啸，大范围冲击'],
+ ['天灾','mage',[['burn',20,5],['chain',4,.6]],'雷暴天灾，持续灼烧与连锁'],
+ ['雷神','mage',[['chain',5,.75],['stun',.25,1]],'雷霆万钧，连锁麻痹'],
+ ['暴君','mage',[['chain',6,.8],['splash',102,.9],['stun',.3,1.2]],'暴君雷罚，整片战场化为焦土']]);
+
+/* 8 秘祈人 */
+P('mystic','秘祈人','倒吊人','#8a5a5a','混沌海','以血肉献祭，以苦痛换取力量。',
+[['秘祈人','melee',[['ls',.2]],'秘祈仪式，攻击汲取生命'],
+ ['倾听者','ranged',[['crit',.3,2]],'倾听弱点，精准重击'],
+ ['隐修士','tank',[['auraD',.15,140]],'隐修苦行，庇护周围友军'],
+ ['蔷薇主教','tank',[['thorns',.35]],'蔷薇荆棘，反弹近身伤害'],
+ ['牧羊人','support',[['summon',7,2]],'牧养信徒，召唤助战者'],
+ ['黑骑士','melee',[['fear',.3,1.5],['splash',55,.5]],'黑骑冲锋，恐惧并撕裂'],
+ ['三首圣堂','melee',[['pierce',3],['crit',.2,1.8]],'三首连击，同时命中多个目标'],
+ ['秽语长老','mage',[['curse',.35,4],['poi',14,4]],'秽语诅咒，削弱并腐蚀'],
+ ['暗天使','fly',[['blink',4],['crit',.25,2.2]],'暗翼俯冲，越过前排重创后排'],
+ ['倒吊人','mage',[['exec',.35],['ls',.35],['splash',82,.7]],'献祭倒吊，处决弱者并汲取']]);
+
+/* 9 收尸人 */
+P('undertaker','收尸人','死神','#7d8b7a','永暗之河','死亡不是终点，只是另一支军队的开始。',
+[['收尸人','melee',[['ls',.15],['regen',.02]],'收敛尸体，缓缓自愈'],
+ ['掘墓人','melee',[['summon',8,1]],'掘开坟土，唤出骸骨'],
+ ['通灵者','mage',[['summon',7,1],['trueD',.2]],'通灵唤魂，穿透防御'],
+ ['死灵导师','support',[['summon',6,2]],'死灵军团，持续增兵'],
+ ['看门人','tank',[['boom',90,80],['thorns',.2]],'冥界守门，陨落时爆散'],
+ ['不死者','melee',[['revive',1],['ls',.2]],'不死之身，倒下后再度站起'],
+ ['摆渡人','mage',[['stun',.3,1.5],['fear',.3,1.5]],'摆渡冥河，放逐并震慑'],
+ ['死亡执政官','support',[['revive',1],['summon',8,1]],'死亡执政，令亡者归队'],
+ ['苍白皇帝','support',[['auraD',.22,220],['poi',16,5]],'苍白笼罩，削弱并腐蚀全场'],
+ ['死神','mage',[['exec',.4],['trueD',.4],['poi',20,5]],'死亡裁定，收割将逝之魂']]);
+
+/* 10 不眠者 */
+P('insomniac','不眠者','黑暗','#5b5f9e','永暗之河','长夜不眠，因为黑暗本身就是清醒的。',
+[['不眠者','melee',[['crit',.15,1.7],['regen',.015]],'不眠不休，缓慢自愈'],
+ ['午夜诗人','mage',[['fear',.3,1.5]],'午夜诗篇，令人胆寒'],
+ ['梦魇','mage',[['poi',12,4],['fear',.2,1.2]],'梦魇缠身，持续侵蚀'],
+ ['安魂师','support',[['heal',80,4],['shield',90,4]],'安魂曲，治疗并护佑'],
+ ['灵巫','mage',[['curse',.3,4],['poi',12,4]],'灵界诅咒，双重削弱'],
+ ['守夜人','tank',[['thorns',.3],['shield',120,4]],'守夜，反伤并自我护盾'],
+ ['恐惧主教','mage',[['fear',.4,2],['curse',.25,4]],'恐惧领域，敌军四散'],
+ ['隐秘之仆','assassin',[['stealth'],['crit',.3,2.2]],'隐秘潜行，背刺致命'],
+ ['厄难骑士','melee',[['poi',18,4],['splash',60,.6],['rage',.5,.6]],'厄难缠身，越战越凶'],
+ ['黑暗','mage',[['fear',.5,2.5],['trueD',.3],['splash',92,.8]],'黑暗降临，吞没整个战场']]);
+
+/* 11 战士 */
+P('warrior','战士','黄昏巨人','#b07a4a','永暗之河','最古老的答案：用拳头解决。',
+[['战士','melee',[['crit',.12,1.6]],'战斗本能，稳定输出'],
+ ['格斗家','melee',[['pierce',2],['crit',.15,1.7]],'格斗连击，贯穿前排'],
+ ['武器大师','melee',[['trueD',.25]],'精通兵器，破开护甲'],
+ ['黎明骑士','melee',[['splash',50,.5],['shield',80,4]],'黎明冲锋，携盾突进'],
+ ['守护者','tank',[['auraD',.18,160],['taunt']],'守护，替友军承受攻击'],
+ ['猎魔者','melee',[['trueD',.3],['crit',.2,2]],'猎魔，专克非凡之躯'],
+ ['银骑士','tank',[['thorns',.4]],'银甲反伤，四成伤害返还'],
+ ['荣耀者','melee',[['rage',.45,.6],['auraA',.15,160]],'荣耀，越战越勇并鼓舞同伴'],
+ ['神明之手','melee',[['splash',82,.7],['stun',.3,1]],'神明之手，重击掀飞敌人'],
+ ['黄昏巨人','tank',[['splash',122,1],['boom',200,110],['auraD',.2,220]],'黄昏巨人，践踏大地']]);
+
+/* 12 猎人 */
+P('hunter','猎人','红祭司','#c85a3a','黑皇帝','火焰、鲜血与狩猎的快感。',
+[['猎人','ranged',[['crit',.25,1.8],['exec',.15]],'狩猎本能，专杀残血'],
+ ['挑衅者','melee',[['taunt'],['thorns',.25]],'挑衅，吸引火力并反伤'],
+ ['纵火家','mage',[['burn',18,4],['splash',45,.45]],'纵火，点燃一片'],
+ ['阴谋家','ranged',[['mark',.25,5]],'阴谋标记，引导集火'],
+ ['收割者','melee',[['exec',.3],['crit',.2,2]],'收割，斩杀后气势更盛'],
+ ['铁血骑士','melee',[['splash',55,.55],['burn',10,3]],'铁血冲锋，撕裂并灼烧'],
+ ['战争主教','support',[['auraA',.3,200]],'战争号令，全军攻击大涨'],
+ ['天气术士','mage',[['splash',86,.8],['burn',16,4]],'召来火雨，覆盖战场'],
+ ['征服者','melee',[['fear',.35,1.5],['curse',.3,4]],'征服，令敌人闻风丧胆'],
+ ['红祭司','mage',[['burn',25,5],['splash',112,1],['trueD',.3]],'血祭之火，焚尽一切']]);
+
+/* 13 刺客 */
+P('assassin','刺客','魔女','#b0416b','深渊','欲望、痛苦与诅咒，都是武器。',
+[['刺客','assassin',[['crit',.28,2]],'暗杀，直取要害'],
+ ['教唆者','ranged',[['curse',.3,4],['fear',.15,1]],'教唆，挑动恐惧与内讧'],
+ ['女巫','mage',[['poi',14,4],['curse',.25,4]],'巫术，中毒并削弱'],
+ ['欢愉','assassin',[['ls',.35],['stun',.15,1]],'欢愉，汲取生命并麻痹'],
+ ['痛苦','mage',[['poi',18,5],['curse',.2,3]],'痛苦加深，持续侵蚀'],
+ ['绝望','mage',[['curse',.35,5],['fear',.3,2]],'绝望蔓延，敌军溃散'],
+ ['不老','assassin',[['revive',1],['ls',.3]],'不老之身，倒下再度归来'],
+ ['灾难','mage',[['splash',92,.85],['poi',16,4]],'灾难降临，腐蚀一片'],
+ ['末日','mage',[['trueD',.45],['splash',100,.9]],'末日预言，真实伤害倾泻'],
+ ['魔女','mage',[['stun',.4,2],['exec',.3],['ls',.3]],'魔女魅惑，令敌自相残杀']]);
+
+/* 14 耕种者 */
+P('farmer','耕种者','母亲','#6fa05a','母巢','大地、血肉与生长，皆归于母神。',
+[['耕种者','melee',[['regen',.03],['ls',.1]],'耕种，缓慢恢复'],
+ ['医师','support',[['heal',70,3.5]],'医术，治疗重伤友军'],
+ ['丰收祭司','support',[['auraD',.15,160],['heal',50,4]],'丰收，庇护并回血'],
+ ['生物学家','mage',[['summon',7,1]],'培育生物，投入战场'],
+ ['德鲁伊','tank',[['regen',.05],['splash',45,.45]],'变形，坚韧并范围践踏'],
+ ['古代炼金师','support',[['shield',140,4],['heal',80,4]],'炼金药剂，护盾与治疗'],
+ ['抬棺人','tank',[['boom',120,90],['summon',10,1]],'抬棺，陨落后生出树人'],
+ ['荒芜主母','mage',[['ls',.3],['poi',14,4]],'荒芜，吸取并腐蚀'],
+ ['自然行者','mage',[['slow',.35,3],['summon',8,1]],'藤蔓缠绕，召唤自然之仆'],
+ ['母亲','support',[['heal',140,4],['revive',1],['auraD',.2,240]],'母神庇佑，生生不息']]);
+
+/* 15 药师 */
+P('apothecary','药师','月亮','#a8607a','母巢','药剂、血液与月光下的蜕变。',
+[['药师','ranged',[['poi',10,4]],'毒药剂，持续中毒'],
+ ['驯兽师','mage',[['summon',6,1],['crit',.15,1.7]],'驯兽，驱使野兽'],
+ ['吸血鬼','assassin',[['ls',.4]],'血之渴望，四成伤害转化为生命'],
+ ['魔药教授','support',[['heal',85,4],['shield',100,4]],'魔药，治疗并护盾'],
+ ['深红学者','mage',[['ls',.3],['splash',66,.65]],'深红血术，汲取并溅射'],
+ ['巫王','mage',[['curse',.3,4],['summon',8,1]],'巫王，诅咒并召唤'],
+ ['召唤大师','mage',[['summon',5,2]],'召唤血仆，源源不断'],
+ ['创生者','mage',[['summon',6,2],['regen',.03]],'创生，制造血肉造物'],
+ ['美神','mage',[['ls',.35],['stun',.25,1.2]],'美神魅惑，令敌失神'],
+ ['月亮','mage',[['ls',.45],['splash',100,.9],['poi',20,5]],'血月降临，万物同蚀']]);
+
+/* 16 律师 */
+P('lawyer','律师','黑皇帝','#6b6b8a','黑皇帝','规则由胜利者书写，而你可以改写规则。',
+[['律师','tank',[['shield',90,4]],'辩护，为自己开脱伤害'],
+ ['野蛮人','melee',[['rage',.4,.55]],'野蛮，残血时暴走'],
+ ['贿赂者','ranged',[['curse',.3,4],['loot',6]],'贿赂，削弱敌人并掠夺金币'],
+ ['腐化男爵','melee',[['trueD',.3],['curse',.2,3]],'腐化，侵蚀护甲'],
+ ['混乱导师','mage',[['stun',.25,1.2],['fear',.25,1.5]],'混乱，使敌阵自乱'],
+ ['堕落伯爵','mage',[['exec',.3],['ls',.25]],'堕落，处决并汲取'],
+ ['狂乱法师','mage',[['fear',.4,2],['splash',70,.7]],'狂乱，恐惧并爆裂'],
+ ['熵之公爵','mage',[['poi',18,5],['trueD',.35]],'熵增，万物归于衰败'],
+ ['弑序亲王','assassin',[['exec',.4],['crit',.3,2.2]],'弑序，专杀高位者'],
+ ['黑皇帝','mage',[['curse',.45,6],['splash',96,.85],['trueD',.3]],'规则扭曲，全场陷入混乱']]);
+
+/* 17 仲裁人 */
+P('arbiter','仲裁人','审判者','#c9b06a','黑皇帝','秩序、律令与最后的审判。',
+[['仲裁人','melee',[['crit',.15,1.7],['trueD',.1]],'仲裁，公正而沉重'],
+ ['治安官','melee',[['slow',.25,2]],'治安，迟滞不法者'],
+ ['审讯者','ranged',[['mark',.25,4],['trueD',.2]],'审讯，逼出破绽'],
+ ['法官','ranged',[['exec',.3]],'判决，对重伤者格外致命'],
+ ['惩戒骑士','melee',[['thorns',.3],['crit',.2,1.9]],'惩戒，以伤换伤'],
+ ['律令法师','mage',[['stun',.35,1.5]],'律令，定身敌人'],
+ ['混乱猎手','assassin',[['exec',.35],['blink',4]],'猎手，瞬移追杀残血'],
+ ['平衡者','support',[['auraD',.2,180],['heal',90,4]],'平衡，分担并治疗'],
+ ['秩序之手','support',[['auraD',.25,220],['shield',160,5]],'秩序之手，全队坚韧'],
+ ['审判者','mage',[['chain',5,.8],['trueD',.4],['exec',.3]],'天罚审判，雷霆落于罪人']]);
+
+/* 18 罪犯 */
+P('criminal','罪犯','深渊','#8a3a3a','深渊','罪孽越深，力量越强。',
+[['罪犯','melee',[['crit',.2,1.8]],'犯罪，出手狠辣'],
+ ['折翼天使','fly',[['blink',4],['splash',42,.4]],'折翼俯冲，掠过前排'],
+ ['连环杀手','assassin',[['exec',.25],['crit',.2,1.9]],'连环，杀戮不止'],
+ ['恶魔','melee',[['burn',14,4],['fear',.2,1.2]],'恶魔之火，灼烧并恐吓'],
+ ['欲望使徒','mage',[['stun',.25,1.5],['ls',.2]],'欲望，令敌失神并吸血'],
+ ['魔鬼','mage',[['ls',.3],['curse',.3,4]],'契约，窃取力量'],
+ ['呓语者','mage',[['fear',.35,2],['poi',14,4]],'呓语，精神污染'],
+ ['鲜血大公','mage',[['splash',92,.85],['ls',.25]],'血池，范围汲取'],
+ ['污秽君王','mage',[['poi',20,5],['curse',.3,5]],'污秽，腐蚀一切'],
+ ['深渊','mage',[['exec',.45],['ls',.4],['splash',100,.9]],'深渊吞噬，无可挽回']]);
+
+/* 19 囚犯 */
+P('prisoner','囚犯','被缚者','#7a6a5a','深渊','束缚、疯狂与畸变的身体。',
+[['囚犯','melee',[['rage',.35,.5]],'囚徒，绝境反扑'],
+ ['疯子','melee',[['crit',.3,2.1],['dodge',.1]],'疯狂，毫无章法却致命'],
+ ['狼人','melee',[['pierce',2],['ls',.2]],'狼人，撕咬并贯穿'],
+ ['活尸','tank',[['revive',1]],'活尸，倒下后重新爬起'],
+ ['怨魂','fly',[['dodge',.3],['trueD',.3]],'怨魂，物理难伤'],
+ ['木偶','tank',[['thorns',.35],['shield',100,4]],'木偶，以线代甲'],
+ ['沉默门徒','mage',[['stun',.35,1.6],['curse',.25,4]],'沉默，封锁敌人行动'],
+ ['古代邪物','mage',[['fear',.4,2],['splash',82,.8]],'邪物，令战场陷入恐慌'],
+ ['神孽','melee',[['rage',.5,.7],['ls',.3]],'神孽，伤痛即是力量'],
+ ['被缚者','mage',[['slow',.5,3],['stun',.35,1.5],['trueD',.3]],'万物被缚，寸步难行']]);
+
+/* 20 窥秘人 */
+P('seer','窥秘人','隐者','#4a8a8a','知识荒野','窥探隐秘，然后付出血的代价。',
+[['窥秘人','ranged',[['trueD',.15],['crit',.15,1.7]],'窥秘，穿透虚饰'],
+ ['格斗学者','melee',[['crit',.18,1.8],['dodge',.12]],'格斗学，攻守兼备'],
+ ['巫师','mage',[['splash',56,.55],['burn',10,3]],'巫师火球，点燃一片'],
+ ['卷轴教授','mage',[['chain',3,.6],['poi',8,3]],'卷轴，法术连锁'],
+ ['星象师','mage',[['splash',82,.8]],'陨石，从天而降'],
+ ['神秘学家','mage',[['summon',7,1],['trueD',.2]],'召唤神秘生物'],
+ ['预言大师','ranged',[['dodge',.3],['crit',.25,2]],'预言，先一步避开攻击'],
+ ['贤者','support',[['auraA',.3,200],['trueD',.2]],'贤者，增幅全队'],
+ ['知识皇帝','mage',[['chain',4,.75],['splash',86,.8]],'知识，化作洪流'],
+ ['隐者','mage',[['stealth'],['trueD',.5],['splash',96,.9]],'隐匿真言，无形而致命']]);
+
+/* 21 通识者 */
+P('polymath','通识者','完美者','#7a8a9a','知识荒野','通晓万物，然后造出完美之物。',
+[['通识者','melee',[['crit',.12,1.6],['dodge',.1]],'通识，样样本领'],
+ ['考古学家','melee',[['loot',8],['regen',.02]],'考古，从战场挖出金币'],
+ ['鉴定师','ranged',[['mark',.25,4],['trueD',.2]],'鉴定，看穿弱点'],
+ ['机械专家','support',[['summon',7,1],['shield',100,4]],'机械傀儡，随行作战'],
+ ['天文学家','mage',[['splash',86,.8]],'星轨炮，精准轰击'],
+ ['炼金术士','mage',[['boom',110,80],['splash',60,.6]],'炼金炸弹，爆炸与溅射'],
+ ['奥秘学者','support',[['shield',150,4],['auraD',.15,180]],'奥秘护盾，庇护全队'],
+ ['知识导师','support',[['auraA',.22,190],['auraS',.18,190]],'教导，全面提升'],
+ ['启蒙者','support',[['auraA',.28,210],['heal',100,4]],'启蒙，鼓舞并治愈'],
+ ['完美者','melee',[['crit',.25,2],['auraD',.15,200],['trueD',.25],['shield',180,6]],'完美造物，无懈可击']]);
+
+/* 22 怪物 */
+P('monster','怪物','命运之轮','#a89050','命运','概率、厄运与命运的恶作剧。',
+[['怪物','melee',[['crit',.25,2.1],['dodge',.1]],'怪力，随机而暴烈'],
+ ['机器','tank',[['shield',100,4],['thorns',.2]],'机械体，坚硬反震'],
+ ['幸运儿','ranged',[['dodge',.3],['crit',.3,2]],'幸运，总能躲开并命中'],
+ ['灾祸教士','mage',[['curse',.3,4],['poi',12,4]],'灾祸，降下诅咒'],
+ ['赢家','melee',[['loot',15],['crit',.2,1.8]],'赢家，掠夺战场财富'],
+ ['厄运法师','mage',[['curse',.35,5],['dodge',.15]],'厄运，使敌处处失手'],
+ ['混乱行者','mage',[['blink',3],['splash',72,.7]],'混乱传送，忽隐忽现'],
+ ['先知','support',[['shield',160,5],['dodge',.25]],'先知，预先规避伤害'],
+ ['水银之蛇','fly',[['auraS',.3,180],['dodge',.3]],'水银，快得难以捕捉'],
+ ['命运之轮','mage',[['chain',4,.8],['crit',.3,2.2],['revive',1]],'命运轮转，结局由它决定']]);
+
+/* 相邻途径（同源质互换，另加一条命运之轮—错误） */
+const CROSS = [['monster','thief']];
+const PATH_BY_ID = {};
+PATHS.forEach(p=>{ PATH_BY_ID[p.id]=p; p.seqs.forEach((s,i)=>{ s.seq = 9-i; }); });
+function neighbors(id){
+  const me = PATH_BY_ID[id]; const out = new Set();
+  PATHS.forEach(p=>{ if(p.id!==id && p.group===me.group) out.add(p.id); });
+  CROSS.forEach(([a,b])=>{ if(a===id) out.add(b); if(b===id) out.add(a); });
+  return [...out];
+}
+function pathName(id){ return PATH_BY_ID[id] ? PATH_BY_ID[id].name : id; }
+
+/* 剧情关卡 */
+const STORY = [
+  {n:1, title:'廷根的雨夜', sub:'安提哥努斯家族的阴影', enemy:'thief', tier:9, income:8.5, hp:2600, reward:320,
+   desc:'值夜者小队的第一次出击。雨幕之下，安提哥努斯家族笔记的余孽正在苏醒。'},
+  {n:2, title:'贝克兰德大雾霾', sub:'极光会与真实造物主', enemy:'mystic', tier:8, income:7.5, hp:2700, reward:420,
+   desc:'雾气吞没东区，四万人在瘟疫中死去。极光会要用这场灾难迎接邪神降临。'},
+  {n:3, title:'班西港风暴', sub:'风暴教会与邪教徒', enemy:'sailor', tier:8, income:8.0, hp:2900, reward:520,
+   desc:'港口在两派神职者的雷霆中燃烧。克莱恩只想活着离开，但风暴不答应。'},
+  {n:4, title:'南大陆军火', sub:'死神陵寝的低语', enemy:'undertaker', tier:7, income:8.5, hp:3200, reward:640,
+   desc:'以格尔曼之名贩运军火，在黄沙与陵墓之间，死亡执政官的过去正在回响。'},
+  {n:5, title:'贝克兰德空袭', sub:'弗萨克帝国的铁蹄', enemy:'warrior', tier:7, income:9.5, hp:3500, reward:760,
+   desc:'飞艇遮蔽天空，国王要用战争完成他的成神仪式。你必须打断这场献祭。'},
+  {n:6, title:'神弃之地', sub:'阿蒙的分身', enemy:'thief', tier:6, income:10.5, hp:3800, reward:900,
+   desc:'终年无光的大地，切尔诺贝利的残骸。渎神者笑着说：把源堡交出来。'},
+  {n:7, title:'巨人王庭', sub:'白银城的黎明', enemy:'insomniac', tier:5, income:11.5, hp:4100, reward:1040,
+   desc:'被黑暗囚禁了两千年的城邦。打开那扇门，是戴里克一生的愿望。'},
+  {n:8, title:'乌托邦', sub:'秘偶城镇的主人', enemy:'diviner', tier:4, income:12.5, hp:4400, reward:1200,
+   desc:'一座由秘偶构成的城镇，每个人都在微笑，每个人都不是人。'},
+  {n:9, title:'诸神混战', sub:'七神的联军', enemy:'bard', tier:2, income:14.0, hp:4800, reward:1400,
+   desc:'容纳唯一性的仪式惊动了所有真神。他们不允许第二位诡秘之主诞生。'},
+  {n:10, title:'愚者登神', sub:'渎神者阿蒙', enemy:'thief', tier:0, income:16.0, hp:5400, reward:1700,
+   desc:'命运的最后一次赌博。赢的人成为诡秘之主，输的人成为他的养分。'}
+];
+
+/* 段位 */
+const RANKS = [
+  {tier:9, name:'序列 9', title:'凡人',   income:7.0,  hp:2800, reward:240,  note:'初入非凡，只识得最粗浅的把戏。'},
+  {tier:8, name:'序列 8', title:'初窥',   income:8.0,  hp:3000, reward:300,  note:'窥见门径，开始学会扮演。'},
+  {tier:7, name:'序列 7', title:'入门',   income:9.0,  hp:3200, reward:380,  note:'掌握一门像样的能力，能在暗处行走。'},
+  {tier:6, name:'序列 6', title:'中坚',   income:10.0, hp:3400, reward:480,  note:'教会的正式执事，处理地区级事件。'},
+  {tier:5, name:'序列 5', title:'精锐',   income:11.5, hp:3620, reward:600,  note:'一城之力，足以左右一场小规模冲突。'},
+  {tier:4, name:'序列 4', title:'半神',   income:13.0, hp:3900, reward:750,  note:'半神之姿，凡俗的军队已无法阻拦。'},
+  {tier:3, name:'序列 3', title:'圣者',   income:14.5, hp:4200, reward:920,  note:'圣者，一言一行都在改写现实。'},
+  {tier:2, name:'序列 2', title:'天使',   income:16.0, hp:4520, reward:1100, note:'天使，神话在人间行走的形状。'},
+  {tier:1, name:'序列 1', title:'天使之王',income:18.0, hp:4900, reward:1300, note:'天使之王，距离神座只差一步。'},
+  {tier:0, name:'序列 0', title:'真神',   income:20.0, hp:5400, reward:1600, note:'真神。祂的注视本身就是审判。'}
+];
+
+/* =======================================================================
+   存档
+   ======================================================================= */
+const SAVE_KEY = 'mystery_duel_saves_v2';
+let MEM = {};
+function readStore(){
+  try{ const raw = localStorage.getItem(SAVE_KEY); return raw?JSON.parse(raw):{}; }
+  catch(e){ return MEM; }
+}
+function writeStore(o){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(o)); }
+  catch(e){ MEM = o; }
+}
+function loadSaves(){
+  const o = readStore();
+  return Array.isArray(o.slots) ? o.slots : [null,null,null];
+}
+function saveAll(slots){ writeStore({slots}); }
+function newSave(pathId){
+  return {
+    pathId, gold: 600, known: {[pathId]:[9]}, story: 0, rank: -1,
+    transitions: 0, wins: 0, losses: 0, created: Date.now()
+  };
+}
+function unlockedOf(save, pathId){
+  return (save.known && save.known[pathId]) || [];
+}
+function isUnlocked(save, pathId, seq){
+  return unlockedOf(save, pathId).indexOf(seq) >= 0;
+}
+function unlockCost(seq){ return SEQ_UNL[9-seq]; }
+function transferCost(save){ return 5000 + save.transitions*3000; }
+
+/* =======================================================================
+   工具
+   ======================================================================= */
+const $ = s => document.querySelector(s);
+function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstElementChild; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(n){ return Math.floor(n).toLocaleString('en-US'); }
+let toastTimer=null;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1600);
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+function rand(a,b){ return a+Math.random()*(b-a); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* 简易音效 */
+const SFX = (()=>{
+  let ctx=null, on=true;
+  function ac(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ctx; }
+  function tone(freq,dur,type,vol,slide){
+    if(!on) return; const c=ac(); if(!c) return;
+    const o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,slide), c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.05, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+dur);
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur);
+  }
+  return {
+    toggle(){ on=!on; return on; },
+    isOn(){ return on; },
+    click(){ tone(520,0.05,'triangle',0.035); },
+    spawn(){ tone(300,0.07,'sine',0.03,420); },
+    hit(){ tone(160,0.05,'square',0.02,110); },
+    boom(){ tone(90,0.25,'sawtooth',0.05,40); },
+    win(){ tone(440,0.5,'triangle',0.05,880); setTimeout(()=>tone(660,0.6,'triangle',0.05,990),120); },
+    lose(){ tone(220,0.7,'sine',0.05,90); }
+  };
+})();
+
+/* 战斗数值：由序列 + 职业原型生成 */
+function unitStats(pathId, seq){
+  const p = PATH_BY_ID[pathId];
+  const d = p.seqs[9-seq];
+  const a = ARCH[d[1]] || ARCH.melee;
+  const i = 9-seq;
+  return {
+    pathId, pathName:p.name, color:p.color, name:d[0], arch:d[1], archLabel:a.label,
+    seq, skills:d[2], desc:d[3],
+    hp: Math.round(SEQ_HP[i]*a.hp),
+    atk: SEQ_ATK[i]*a.atk,
+    spd: SEQ_SPD[i]*a.spd,
+    range: Math.round(SEQ_RNG[i]*a.rng),
+    interval: SEQ_INT[i],
+    cost: Math.round(SEQ_COST[i]*a.cost),
+    cd: SEQ_CD[i],
+    cap: SEQ_CAP[i],
+    size: a.size
+  };
+}
+
+/* =======================================================================
+   战斗引擎
+   ======================================================================= */
+const W = 1200, H = 560, GROUND = 472;
+const LEFT_BASE = 96, RIGHT_BASE = 1104;
+
+class Battle {
+  constructor(cfg){
+    this.cfg = cfg;
+    this.units = []; this.fx = []; this.projs = [];
+    this.uid = 0;
+    this.t = 0; this.over = false; this.paused = false; this.speed = 1;
+    this.gold = {left: 260, right: 260};
+    this.cd = {left:{}, right:{}};
+    this.hp = {left: cfg.baseHp, right: cfg.baseHp};
+    this.hpMax = {left: cfg.baseHp, right: cfg.baseHp};
+    this.aiTimer = 1.0;
+    this.kills = {left:0, right:0};
+    this.dealt = {left:0, right:0};
+    this.aura = {left:{atk:0,spd:0,def:0}, right:{atk:0,spd:0,def:0}};
+    this.selPath = {left: cfg.pathId, right: cfg.enemyPath};
+    this.availPath = {left: cfg.playerPaths, right: [cfg.enemyPath]};
+    this.rankTier = cfg.enemyTier;
+    this.camShake = 0;
+    this.tickAcc = 0;
+    this.bg = this.makeBg();
+  }
+
+  /* ---------- 背景预渲染 ---------- */
+  makeBg(){
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0a0813'); g.addColorStop(.55,'#100c1c'); g.addColorStop(1,'#07060c');
+    x.fillStyle=g; x.fillRect(0,0,W,H);
+    // 月/光源
+    const mg = x.createRadialGradient(W/2,150,10,W/2,150,420);
+    mg.addColorStop(0,'rgba(150,120,200,.16)'); mg.addColorStop(1,'rgba(150,120,200,0)');
+    x.fillStyle=mg; x.fillRect(0,0,W,H);
+    // 巨月与塔罗环
+    const seedStar = (s=>()=> (s=(s*40699+7919)%233280)/233280)(7);
+    const mx = W*0.5, my = 132;
+    const moon = x.createRadialGradient(mx,my,18,mx,my,206);
+    moon.addColorStop(0,'rgba(246,232,200,.19)');
+    moon.addColorStop(.42,'rgba(214,182,130,.09)');
+    moon.addColorStop(1,'rgba(214,182,130,0)');
+    x.fillStyle=moon; x.beginPath(); x.arc(mx,my,206,0,6.29); x.fill();
+    x.strokeStyle='rgba(201,168,106,.12)'; x.lineWidth=1;
+    [92,124,158].forEach(r=>{ x.beginPath(); x.arc(mx,my,r,0,6.29); x.stroke(); });
+    for(let i=0;i<110;i++){
+      const sx=seedStar()*W, sy=seedStar()*GROUND*0.82;
+      x.fillStyle='rgba(232,222,204,'+(0.04+seedStar()*0.17).toFixed(3)+')';
+      x.fillRect(sx,sy,1.5,1.5);
+    }
+    // 远景城市剪影
+    x.fillStyle='rgba(12,10,22,.9)';
+    let px=-20;
+    const seedRand = (s=>()=> (s=(s*9301+49297)%233280)/233280)(42);
+    while(px<W+40){
+      const bw = 26+seedRand()*70, bh = 92+seedRand()*186;
+      x.fillRect(px, GROUND-bh, bw, bh);
+      // 窗
+      x.fillStyle='rgba(201,168,106,.05)';
+      for(let wy=GROUND-bh+12; wy<GROUND-8; wy+=18){
+        for(let wx=px+6; wx<px+bw-6; wx+=14){ if(seedRand()>.55) x.fillRect(wx,wy,4,7); }
+      }
+      x.fillStyle='rgba(12,10,22,.9)';
+      px += bw + 6 + seedRand()*18;
+    }
+    // 雾
+    for(let i=0;i<4;i++){
+      const yy = GROUND-40-i*26;
+      const fg = x.createLinearGradient(0,yy-30,0,yy+30);
+      fg.addColorStop(0,'rgba(90,80,120,0)');
+      fg.addColorStop(.5,'rgba(90,80,120,'+(0.055-i*0.01)+')');
+      fg.addColorStop(1,'rgba(90,80,120,0)');
+      x.fillStyle=fg; x.fillRect(0,yy-30,W,60);
+    }
+    // 地面
+    const gg = x.createLinearGradient(0,GROUND-14,0,H);
+    gg.addColorStop(0,'#191426'); gg.addColorStop(.16,'#0f0c18'); gg.addColorStop(1,'#06050a');
+    x.fillStyle=gg; x.fillRect(0,GROUND-14,W,H-GROUND+14);
+    x.strokeStyle='rgba(201,168,106,.16)'; x.lineWidth=1;
+    x.beginPath(); x.moveTo(0,GROUND); x.lineTo(W,GROUND); x.stroke();
+    // 地砖缝
+    x.strokeStyle='rgba(255,255,255,.025)';
+    for(let i=0;i<26;i++){ const xx=i*48; x.beginPath(); x.moveTo(xx,GROUND); x.lineTo(xx+(xx-W/2)*0.35,H); x.stroke(); }
+    for(let i=0;i<4;i++){ const yy=GROUND+8+i*i*7; x.beginPath(); x.moveTo(0,yy); x.lineTo(W,yy); x.stroke(); }
+    return c;
+  }
+
+  /* ---------- 兵种可用性 ---------- */
+  canBuild(side, pathId, seq){
+    if(side==='left') return true;             // 未解锁可租借，费用上浮
+    return seq >= this.cfg.enemyTier;
+  }
+  costOf(side, pathId, seq){
+    const st = unitStats(pathId, seq);
+    if(side==='left' && !this.cfg.isUnlocked(pathId, seq)) return Math.round(st.cost*1.6);
+    return st.cost;
+  }
+  cdOf(side, pathId, seq){
+    const st = unitStats(pathId, seq);
+    return st.cd;
+  }
+  cdLeft(side, pathId, seq){
+    return this.cd[side][pathId+'_'+seq] || 0;
+  }
+  aliveCount(side, pathId, seq){
+    let n=0; for(const u of this.units){ if(!u.dead && u.side===side && u.pathId===pathId && u.seq===seq && !u.minion) n++; }
+    return n;
+  }
+
+  /* ---------- 造兵 ---------- */
+  build(side, pathId, seq){
+    if(this.over) return false;
+    if(!this.canBuild(side, pathId, seq)){ if(side==='left') toast('该兵种尚未解锁'); return false; }
+    const cost = this.costOf(side, pathId, seq);
+    const st = unitStats(pathId, seq);
+    if(this.gold[side] < cost){ if(side==='left') toast('金币不足'); return false; }
+    if(this.cdLeft(side,pathId,seq) > 0) return false;
+    if(this.aliveCount(side,pathId,seq) >= st.cap){ if(side==='left') toast('已达该序列同时在场上限'); return false; }
+    this.gold[side] -= cost;
+    this.cd[side][pathId+'_'+seq] = st.cd;
+    this.spawn(side, pathId, seq);
+    if(side==='left') SFX.spawn();
+    return true;
+  }
+
+  spawn(side, pathId, seq, isMinion){
+    const st = unitStats(pathId, seq);
+    const u = {
+      id: ++this.uid, side, pathId, seq, st, minion: !!isMinion,
+      name: st.name, color: st.color, arch: st.arch,
+      hp: st.hp, maxHp: st.hp, atk: st.atk, spd: st.spd,
+      range: st.range, interval: st.interval,
+      x: side==='left' ? LEFT_BASE+34 : RIGHT_BASE-34,
+      y: (() => {
+        const LANES = [266, 310, 354, 398, 442];
+        let best = LANES[0], bc = 1e9;
+        for(const ly of LANES){
+          let c = 0;
+          for(const o of this.units) if(!o.dead && o.side===side && Math.abs(o.y-ly) < 30) c++;
+          if(c < bc){ bc = c; best = ly; }
+        }
+        return best + rand(-6,6);
+      })(),
+      dir: side==='left' ? 1 : -1,
+      atkTimer: rand(0,0.3), hits: 0, dead: false,
+      slowT:0, slowV:0, stunT:0, fearT:0, burnT:0, burnD:0,
+      poiT:0, poiD:0, curseT:0, curseV:0, markT:0, markV:0,
+      shield:0, shieldCd:0, healCd:0, summonCd:2, blinkCd:1.5,
+      revives:0, thorns:0, regenP:0, loot:0, pierce:0, execTh:0,
+      critC:0, critM:1, dodge:0, ls:0, trueD:0, firstM:1,
+      splashR:0, splashP:0, chainN:0, chainP:0, boomD:0, boomR:0,
+      rageT:0, rageP:0, taunt:false, stealth:false,
+      auraA:null, auraS:null, auraD:null,
+      burnOn:null, poiOn:null, slowOn:null, stunOn:null, fearOn:null, curseOn:null, markOn:null,
+      bob: rand(0,6.28), summons: 0, life: 0,
+      rankJ: (this.aliveCount(side,pathId,seq) % 4) * 42,
+      laneY: 0
+    };
+    u.laneY = u.y;
+    if(isMinion){
+      u.hp = u.maxHp = Math.round(st.hp*0.3); u.atk = st.atk*0.45; u.spd=st.spd*1.15;
+      u.range=Math.round(st.range*0.9); u.critC=0; u.cd=0;
+    }
+    // 解析技能
+    for(const sk of st.skills){
+      const k = sk[0];
+      if(k==='crit'){ u.critC=sk[1]; u.critM=sk[2]; }
+      else if(k==='dodge'){ u.dodge=sk[1]; }
+      else if(k==='ls'){ u.ls=sk[1]; }
+      else if(k==='splash'){ u.splashR=sk[1]; u.splashP=sk[2]; }
+      else if(k==='burn'){ u.burnOn=[sk[1],sk[2]]; }
+      else if(k==='poi'){ u.poiOn=[sk[1],sk[2]]; }
+      else if(k==='slow'){ u.slowOn=[sk[1],sk[2]]; }
+      else if(k==='stun'){ u.stunOn=[sk[1],sk[2]]; }
+      else if(k==='fear'){ u.fearOn=[sk[1],sk[2]]; }
+      else if(k==='curse'){ u.curseOn=[sk[1],sk[2]]; }
+      else if(k==='mark'){ u.markOn=[sk[1],sk[2]]; }
+      else if(k==='shield'){ u.shield=sk[1]; u.shieldMax=sk[1]; u.shieldCdMax=sk[2]; u.shieldCd=sk[2]; }
+      else if(k==='heal'){ u.healAmt=sk[1]; u.healCdMax=sk[2]; u.healCd=rand(0.8,2); }
+      else if(k==='auraA'){ u.auraA=sk; }
+      else if(k==='auraS'){ u.auraS=sk; }
+      else if(k==='auraD'){ u.auraD=sk; }
+      else if(k==='summon'){ u.summonCdMax=sk[1]; u.summonN=sk[2]; u.summonCd=rand(1,2.4); }
+      else if(k==='revive'){ u.revives=sk[1]; }
+      else if(k==='boom'){ u.boomD=sk[1]; u.boomR=sk[2]; }
+      else if(k==='chain'){ u.chainN=sk[1]; u.chainP=sk[2]; }
+      else if(k==='trueD'){ u.trueD=sk[1]; }
+      else if(k==='exec'){ u.execTh=sk[1]; }
+      else if(k==='taunt'){ u.taunt=true; }
+      else if(k==='stealth'){ u.stealth=true; }
+      else if(k==='thorns'){ u.thorns=sk[1]; }
+      else if(k==='regen'){ u.regenP=sk[1]; }
+      else if(k==='curse'){ u.curseOn=sk[1]; }
+      else if(k==='loot'){ u.loot=sk[1]; }
+      else if(k==='pierce'){ u.pierce=sk[1]; }
+      else if(k==='blink'){ u.blinkCdMax=sk[1]; u.blinkCd=rand(0.6,2); }
+      else if(k==='rage'){ u.rageT=sk[1]; u.rageP=sk[2]; }
+      else if(k==='first'){ u.firstM=sk[1]; }
+    }
+    this.units.push(u);
+    this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:34, life:.45, max:.45, color:u.color});
+    return u;
+  }
+
+  /* ---------- 光环计算 ---------- */
+  computeAuras(){
+    this.aura = {left:{atk:0,spd:0,def:0}, right:{atk:0,spd:0,def:0}};
+    for(const s of this.units){
+      if(s.dead) continue;
+      const pickBuf = [s.auraA, s.auraS, s.auraD];
+      if(!s.auraA && !s.auraS && !s.auraD) continue;
+      for(const t of this.units){
+        if(t.dead || t.side!==s.side) continue;
+        if(Math.abs(t.x-s.x) > 240 || Math.abs(t.y-s.y) > 160) continue;
+        if(s.auraA) this.aura[s.side].atk = Math.max(this.aura[s.side].atk, s.auraA[1]);
+        if(s.auraS) this.aura[s.side].spd = Math.max(this.aura[s.side].spd, s.auraS[1]);
+        if(s.auraD) this.aura[s.side].def = Math.max(this.aura[s.side].def, s.auraD[1]);
+      }
+    }
+  }
+
+  /* ---------- 目标选择 ---------- */
+  findTarget(u){
+    const dir = u.dir;
+    let best=null, bestD=1e9;
+    for(const t of this.units){
+      if(t.dead || t.side===u.side) continue;
+      if(t.stealth) continue;
+      const dx = (t.x-u.x)*dir;
+      if(dx < -26) continue;                    // 只打前方/贴身
+      const d = Math.abs(t.x-u.x) + Math.abs(t.y-u.y)*0.35;
+      // 嘲讽优先
+      if(t.taunt) return t;
+      if(d < bestD){ bestD=d; best=t; }
+    }
+    return best;
+  }
+  baseOf(side){ return side==='left' ? {x:LEFT_BASE, side:'left'} : {x:RIGHT_BASE, side:'right'}; }
+
+  /* ---------- 伤害 ---------- */
+  damage(src, tgt, amount, opt){
+    opt = opt || {};
+    if(tgt.dead) return 0;
+    let raw = amount;
+    if(tgt.markT>0) raw *= (1+tgt.markV);
+    const tp = raw * (src.trueD||0);
+    let np = raw - tp;
+    const def = this.aura[tgt.side].def;
+    np *= (1-def);
+    let dmg = np + tp;
+    if(tgt.shield>0){
+      const a = Math.min(tgt.shield, dmg);
+      tgt.shield -= a; dmg -= a; raw -= a;
+      if(a>0) this.fx.push({t:'ring',x:tgt.x,y:tgt.y,r:tgt.st.size*1.6,r2:tgt.st.size*2.2,life:.2,max:.2,color:'#9fd0ff'});
+    }
+    if(dmg<=0) return 0;
+    tgt.hp -= dmg;
+    this.dealt[src.side] += dmg;
+    // 吸血
+    if(src.ls && !opt.noLifesteal){
+      const heal = dmg*src.ls;
+      src.hp = Math.min(src.maxHp, src.hp+heal);
+    }
+    // 反伤
+    if(tgt.thorns && !opt.noThorns){
+      this.damage(tgt, src, dmg*tgt.thorns, {noThorns:true, noLifesteal:true});
+    }
+    // 伤害数字
+    if(dmg>=1){
+      this.fx.push({t:'dmg', x:tgt.x+rand(-6,6), y:tgt.y-tgt.st.size-6, vy:-32, life:.7, max:.7,
+        text:(opt.crit?'✦':'')+Math.round(dmg), color: opt.crit?'#ffd98a':'#e9dfc6', size: opt.crit?15:11});
+    }
+    if(tgt.hp<=0) this.kill(tgt, src.side, src);
+    return dmg;
+  }
+
+  kill(u, killerSide, killer){
+    if(u.dead) return;
+    if(u.revives>0 && !u.minion){
+      u.revives--; u.hp = u.maxHp*0.65; u.dead=false; u.stunT=0; u.stealth=false;
+      this.fx.push({t:'ring', x:u.x, y:u.y, r:8, r2:52, life:.55, max:.55, color:'#f0d79a'});
+      this.fx.push({t:'text', x:u.x, y:u.y-30, vy:-20, life:1, max:1, text:'复活', color:'#f0d79a', size:12});
+      return;
+    }
+    u.dead = true;
+    // 死亡爆炸
+    if(u.boomD){
+      this.fx.push({t:'boom', x:u.x, y:u.y, r:u.boomR, life:.5, max:.5, color:u.color});
+      for(const t of this.units){
+        if(t.dead || t.side===u.side) continue;
+        if(Math.abs(t.x-u.x) < u.boomR && Math.abs(t.y-u.y) < u.boomR*0.8)
+          this.damage({side:u.side, trueD:0, ls:0}, t, u.boomD);
+      }
+      this.camShake = Math.max(this.camShake, 5);
+      SFX.boom();
+    }
+    // 击杀奖励
+    const bounty = Math.round(u.st.cost*0.35);
+    this.gold[killerSide] = Math.min(9999, this.gold[killerSide] + bounty);
+    if(killer && killer.loot) this.gold[killer.side] = Math.min(9999, this.gold[killer.side]+killer.loot);
+    this.kills[killerSide]++;
+    this.fx.push({t:'text', x:u.x, y:u.y-20, vy:-26, life:.8, max:.8, text:'+'+bounty, color:'#f0d79a', size:11});
+    // 死亡碎片
+    for(let i=0;i<5;i++){
+      this.fx.push({t:'bit', x:u.x, y:u.y, vx:rand(-70,70), vy:rand(-90,-20), life:.6, max:.6, color:u.color, r:rand(1.5,3)});
+    }
+  }
+
+  /* ---------- 攻击 ---------- */
+  attack(u, tgt){
+    u.hits++;
+    let mult = 1;
+    if(u.hits===1 && u.firstM>1) mult *= u.firstM;
+    if(u.rageT>0 && u.hp/u.maxHp < u.rageT) mult *= (1+u.rageP);
+    if(u.curseT>0) mult *= (1-u.curseV);
+    const av = this.aura[u.side].atk;
+    mult *= (1+av);
+    let crit = false;
+    if(u.critC>0 && Math.random()<u.critC){ mult *= u.critM; crit = true; }
+    u.stealth = false;
+
+    const isRanged = u.range > 70 || u.arch==='ranged' || u.arch==='mage' || u.arch==='support';
+    if(isRanged){
+      this.projs.push({x:u.x, y:u.y-u.st.size, tx:tgt.x, ty:tgt.y, life:.18, max:.18, color:u.color, crit});
+    } else {
+      this.fx.push({t:'slash', x:(u.x+tgt.x)/2, y:(u.y+tgt.y)/2-6, a:Math.atan2(tgt.y-u.y,tgt.x-u.x), life:.16, max:.16, color:u.color});
+    }
+
+    const dmg = u.atk*mult;
+    const killedHp = tgt.hp;
+    this.damage(u, tgt, dmg, {crit});
+    // 斩杀
+    if(u.execTh>0 && !tgt.dead && tgt.hp>0 && tgt.hp < tgt.maxHp*u.execTh){
+      this.fx.push({t:'text', x:tgt.x, y:tgt.y-34, vy:-24, life:.9, max:.9, text:'处决', color:'#ff8a7a', size:13});
+      this.damage(u, tgt, tgt.hp+50, {crit:true});
+    }
+    // 命中附加
+    if(!tgt.dead){
+      if(u.burnOn){ tgt.burnT = u.burnOn[1]; tgt.burnD = u.burnOn[0]; }
+      if(u.poiOn){ tgt.poiT = u.poiOn[1]; tgt.poiD = u.poiOn[0]; }
+      if(u.slowOn){ tgt.slowT = u.slowOn[1]; tgt.slowV = u.slowOn[0]; }
+      if(u.stunOn && Math.random()<u.stunOn[0]) tgt.stunT = Math.max(tgt.stunT, u.stunOn[1]);
+      if(u.fearOn && Math.random()<u.fearOn[0]) tgt.fearT = Math.max(tgt.fearT, u.fearOn[1]);
+      if(u.curseOn){ tgt.curseT = u.curseOn[1]; tgt.curseV = u.curseOn[0]; }
+      if(u.markOn){ tgt.markT = u.markOn[1]; tgt.markV = u.markOn[0]; }
+      // 溅射
+      if(u.splashR>0){
+        this.fx.push({t:'boom', x:tgt.x, y:tgt.y, r:u.splashR, life:.32, max:.32, color:u.color});
+        for(const t of this.units){
+          if(t.dead || t===tgt || t.side===u.side) continue;
+          if(Math.abs(t.x-tgt.x) < u.splashR && Math.abs(t.y-tgt.y) < u.splashR*0.9)
+            this.damage(u, t, dmg*u.splashP, {});
+        }
+      }
+      // 连锁
+      if(u.chainN>0){
+        let from = tgt, used = [tgt];
+        for(let i=0;i<u.chainN;i++){
+          let nx=null, nd=1e9;
+          for(const t of this.units){
+            if(t.dead || t.side===u.side || used.indexOf(t)>=0) continue;
+            const d = Math.abs(t.x-from.x);
+            if(d<160 && d<nd){ nd=d; nx=t; }
+          }
+          if(!nx) break;
+          this.fx.push({t:'bolt', x1:from.x, y1:from.y-8, x2:nx.x, y2:nx.y-8, life:.18, max:.18, color:u.color});
+          this.damage(u, nx, dmg*u.chainP, {});
+          used.push(nx); from = nx;
+        }
+      }
+      // 穿透
+      if(u.pierce>0){
+        const list = this.units.filter(t=>!t.dead && t.side!==u.side && t!==tgt && Math.abs(t.x-tgt.x)<70 && Math.abs(t.y-tgt.y)<40);
+        list.slice(0,u.pierce).forEach(t=>this.damage(u, t, dmg*0.55, {}));
+      }
+    }
+    SFX.hit();
+  }
+
+  /* ---------- 主动技能 ---------- */
+  tickSkills(u, dt){
+    if(u.shieldCdMax){
+      u.shieldCd -= dt;
+      if(u.shieldCd<=0){ u.shieldCd = u.shieldCdMax; u.shield = u.shieldMax;
+        this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:26, life:.4, max:.4, color:'#9fd0ff'}); }
+    }
+    if(u.healCdMax){
+      u.healCd -= dt;
+      if(u.healCd<=0){
+        u.healCd = u.healCdMax;
+        let best=null, low=1;
+        for(const t of this.units){ if(t.dead||t.side!==u.side) continue; const r=t.hp/t.maxHp; if(r<low && r<0.92){low=r;best=t;} }
+        if(best){
+          best.hp = Math.min(best.maxHp, best.hp+u.healAmt);
+          this.fx.push({t:'text', x:best.x, y:best.y-30, vy:-26, life:.8, max:.8, text:'+'+u.healAmt, color:'#8fd6a0', size:12});
+          this.fx.push({t:'ring', x:best.x, y:best.y, r:4, r2:24, life:.4, max:.4, color:'#8fd6a0'});
+        }
+      }
+    }
+    if(u.summonCdMax){
+      u.summonCd -= dt;
+      if(u.summonCd<=0 && u.summons<6){
+        u.summonCd = u.summonCdMax; u.summons++;
+        const m = this.spawn(u.side, u.pathId, u.seq, true);
+        m.hp = m.maxHp = Math.round(u.maxHp*0.22); m.atk = u.atk*0.32; m.life = 14;
+        m.minion = true; m.color = u.color;
+        this.fx.push({t:'ring', x:u.x, y:u.y, r:4, r2:30, life:.4, max:.4, color:u.color});
+      }
+    }
+    if(u.blinkCdMax){
+      u.blinkCd -= dt;
+      if(u.blinkCd<=0){
+        u.blinkCd = u.blinkCdMax;
+        const enemies = this.units.filter(t=>!t.dead && t.side!==u.side);
+        if(enemies.length){
+          const farthest = enemies.reduce((a,b)=> (Math.abs(b.x-u.x)>Math.abs(a.x-u.x)?b:a));
+          if(Math.abs(farthest.x-u.x) > 90){
+            this.fx.push({t:'ring', x:u.x, y:u.y, r:4, r2:26, life:.3, max:.3, color:u.color});
+            u.x = farthest.x - u.dir*40;
+            this.fx.push({t:'ring', x:u.x, y:u.y, r:4, r2:26, life:.3, max:.3, color:u.color});
+          }
+        }
+      }
+    }
+    if(u.pierce && u.pierceOn){} // 保留
+  }
+
+  /* ---------- 每帧 ---------- */
+  update(dt){
+    if(this.over || this.paused) return;
+    this.t += dt;
+    this.camShake *= 0.88;
+    // 金币
+    const incL = 11 + Math.min(15, this.t*0.025);
+    const incR = this.cfg.enemyIncome + Math.min(12, this.t*0.015);
+    this.gold.left = Math.min(9999, this.gold.left + incL*dt);
+    this.gold.right = Math.min(9999, this.gold.right + incR*dt);
+    // CD
+    for(const side of ['left','right']){
+      for(const k in this.cd[side]){ if(this.cd[side][k]>0) this.cd[side][k] = Math.max(0, this.cd[side][k]-dt); }
+    }
+    this.computeAuras();
+
+    // AI
+    this.aiTimer -= dt;
+    if(this.aiTimer<=0) this.aiThink();
+
+    // 单位
+    for(const u of this.units){
+      if(u.dead) continue;
+      u.life += dt;
+      if(u.minion && u.life>16){ u.dead = true; continue; }
+      // DOT
+      if(u.burnT>0){ u.burnT-=dt; u.hp -= u.burnD*dt; if(u.hp<=0){ this.kill(u, u.side==='left'?'right':'left', null); continue; } }
+      if(u.poiT>0){ u.poiT-=dt; u.hp -= u.poiD*dt; if(u.hp<=0){ this.kill(u, u.side==='left'?'right':'left', null); continue; } }
+      if(u.regenP>0) u.hp = Math.min(u.maxHp, u.hp + u.maxHp*u.regenP*dt);
+      // 状态
+      if(u.markT>0) u.markT-=dt;
+      if(u.curseT>0) u.curseT-=dt;
+      if(u.slowT>0) u.slowT-=dt;
+      if(u.fearT>0) u.fearT-=dt;
+      if(u.stunT>0){ u.stunT-=dt; continue; }
+      this.tickSkills(u, dt);
+
+      const tgt = this.findTarget(u);
+      const dir = u.dir;
+      let spd = u.spd * (1 + this.aura[u.side].spd) * (1 - (u.slowT>0?u.slowV:0));
+      const tgtIsBase = !tgt;
+
+      if(tgt){
+        const dx = (tgt.x - u.x)*dir;
+        const dy = Math.abs(tgt.y - u.y);
+        const inRange = dx <= u.range + 6;
+        if(inRange && dy < 132 && dx > -10){
+          u.atkTimer -= dt;
+          if(u.atkTimer<=0){ u.atkTimer = u.interval; this.attack(u, tgt); }
+        } else if(inRange){
+          // 已在射程内但高度差过大：回到自己的道，不越过敌人
+          u.y += Math.sign(u.laneY-u.y) * Math.min(spd*1.1, 66) * dt;
+          if(dy > 170) u.x += dir*spd*0.30*dt;
+        } else {
+          let jam = false;
+          for(const o of this.units){
+            if(o===u || o.dead || o.side!==u.side) continue;
+            const gx = (o.x-u.x)*dir;
+            if(gx>0 && gx<40 && Math.abs(o.y-u.y)<24){ jam = true; break; }
+          }
+          u.x += dir*spd*(jam?0.14:1)*dt;
+          if(Math.abs(u.laneY-u.y) > 4) u.y += Math.sign(u.laneY-u.y) * Math.min(spd*0.7, 44) * dt;
+        }
+        if(u.fearT>0) u.x -= dir*spd*1.2*dt;
+      } else {
+        const bx = dir>0 ? RIGHT_BASE : LEFT_BASE;
+        if(Math.abs(u.x-bx) <= 44 + u.range + (u.rankJ||0)){
+          u.atkTimer -= dt;
+          if(u.atkTimer<=0){
+            u.atkTimer = u.interval;
+            const side = u.side==='left'?'right':'left';
+            let mult = 1;
+            if(u.curseT>0) mult *= (1-u.curseV);
+            mult *= (1+this.aura[u.side].atk);
+            if(u.rageT>0 && u.hp/u.maxHp<u.rageT) mult *= (1+u.rageP);
+            let crit=false;
+            if(u.critC>0 && Math.random()<u.critC){ mult*=u.critM; crit=true; }
+            const dmg = u.atk*mult;
+            this.hp[side] = Math.max(0, this.hp[side]-dmg);
+            this.camShake = Math.max(this.camShake, crit?4:1.5);
+            this.fx.push({t:'dmg', x:bx+rand(-14,14), y:GROUND-rand(40,90), vy:-34, life:.7, max:.7, text:(crit?'✦':'')+Math.round(dmg), color:'#ffb0a0', size: crit?16:12});
+            if(u.chainN){} // 对基地不连锁
+            if(this.hp[side]<=0) this.finish(side==='right');
+          }
+        } else {
+          u.x += dir*spd*dt;
+        }
+      }
+      // 边界
+      u.x = Math.max(LEFT_BASE+18, Math.min(RIGHT_BASE-18, u.x));
+      u.y = Math.max(252, Math.min(GROUND-8, u.y));
+    }
+
+    // 队列分离：同阵营单位错开站位，避免叠成一团
+    const arr = this.units;
+    for(let i=0;i<arr.length;i++){
+      const a = arr[i]; if(a.dead) continue;
+      for(let j=i+1;j<arr.length;j++){
+        const b = arr[j]; if(b.dead) continue;
+        const ax = Math.abs(b.x-a.x), ay = Math.abs(b.y-a.y);
+        const minGap = (a.st.size + b.st.size) * 0.74;
+        if(ax < (a.st.size+b.st.size)*0.6 && ay < minGap){
+          const sgn = ay===0 ? (i<j?-1:1) : Math.sign(b.y-a.y);
+          const amt = (minGap-ay) * dt * 3.2;
+          a.y -= sgn*amt; b.y += sgn*amt;
+        }
+      }
+    }
+
+    // 清理
+    if(this.units.length>260) this.units = this.units.filter(u=>!u.dead || Math.random()<0.5);
+    else this.units = this.units.filter(u=>!u.dead);
+
+    // 特效
+    for(const f of this.fx){ f.life -= dt; if(f.vy!==undefined) f.y += f.vy*dt; if(f.vx!==undefined){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=260*dt; } }
+    this.fx = this.fx.filter(f=>f.life>0);
+    if(this.fx.length>220) this.fx.splice(0, this.fx.length-220);
+    for(const p of this.projs){ p.life -= dt; }
+    this.projs = this.projs.filter(p=>p.life>0);
+
+    // 结算
+    if(!this.over){
+      if(this.hp.right<=0) this.finish(true);
+      else if(this.hp.left<=0) this.finish(false);
+    }
+  }
+
+  aiThink(){
+    const cfg = this.cfg;
+    const side = 'right';
+    const opts = [];
+    for(let s=cfg.enemyTier; s<=9; s++){
+      const st = unitStats(cfg.enemyPath, s);
+      if(this.gold[side] >= st.cost && this.cdLeft(side,cfg.enemyPath,s)<=0 && this.aliveCount(side,cfg.enemyPath,s) < st.cap)
+        opts.push(s);
+    }
+    if(!opts.length){ this.aiTimer = 0.45; return; }
+    let s;
+    if(Math.random() < cfg.aiSmart) s = opts[0];
+    else s = opts[Math.floor(Math.random()*Math.min(opts.length,3))];
+    this.build(side, cfg.enemyPath, s);
+    this.aiTimer = rand(0.55, 1.5) * cfg.aiPace;
+  }
+
+  finish(win){
+    if(this.over) return;
+    this.over = true;
+    this.win = win;
+    setTimeout(()=>{ if(window.onBattleEnd) window.onBattleEnd(win, this); }, 900);
+  }
+
+  /* ---------- 渲染 ---------- */
+  render(ctx, cw, ch, dpr){
+    const scale = Math.min(cw/W, ch/H);
+    const ox = (cw - W*scale)/2, oy = (ch - H*scale)/2;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle = '#050409';
+    ctx.fillRect(0,0,cw,ch);
+    const shake = this.camShake;
+    ctx.setTransform(dpr*scale,0,0,dpr*scale, dpr*(ox + (Math.random()-.5)*shake), dpr*(oy + (Math.random()-.5)*shake));
+    ctx.drawImage(this.bg, 0, 0);
+
+    this.drawBase(ctx, 'left');
+    this.drawBase(ctx, 'right');
+
+    // 单位按 y 排序
+    const arr = this.units.filter(u=>!u.dead).slice().sort((a,b)=>a.y-b.y);
+    for(const u of arr) this.drawUnit(ctx, u);
+
+    // 投射物
+    for(const p of this.projs){
+      const k = 1 - p.life/p.max;
+      const x = lerp(p.x, p.tx, k), y = lerp(p.y, p.ty, k);
+      ctx.globalAlpha = Math.max(0, p.life/p.max);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(x, y, p.crit?5:3, 0, 6.29); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // 特效
+    for(const f of this.fx) this.drawFx(ctx, f);
+
+    // 边界光
+    const lg = ctx.createLinearGradient(0,0,60,0);
+    lg.addColorStop(0,'rgba(201,168,106,.10)'); lg.addColorStop(1,'rgba(201,168,106,0)');
+    ctx.fillStyle=lg; ctx.fillRect(0,280,60,240);
+    const rg = ctx.createLinearGradient(W,0,W-60,0);
+    rg.addColorStop(0,'rgba(192,80,77,.10)'); rg.addColorStop(1,'rgba(192,80,77,0)');
+    ctx.fillStyle=rg; ctx.fillRect(W-60,280,60,240);
+  }
+
+  drawBase(ctx, side){
+    const x = side==='left'?LEFT_BASE:RIGHT_BASE;
+    const col = side==='left'?'#c9a86a':'#c0504d';
+    const hp = this.hp[side]/this.hpMax[side];
+    ctx.save();
+    // 光柱
+    const g = ctx.createLinearGradient(x,GROUND,x,GROUND-230);
+    g.addColorStop(0, side==='left'?'rgba(201,168,106,.22)':'rgba(192,80,77,.22)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.fillRect(x-42, GROUND-230, 84, 230);
+    // 塔身
+    ctx.fillStyle='rgba(18,15,28,.95)';
+    ctx.strokeStyle=col; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(x-30, GROUND); ctx.lineTo(x-24, GROUND-120); ctx.lineTo(x-14, GROUND-150);
+    ctx.lineTo(x, GROUND-176); ctx.lineTo(x+14, GROUND-150); ctx.lineTo(x+24, GROUND-120); ctx.lineTo(x+30, GROUND);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 窗
+    ctx.fillStyle = col;
+    ctx.globalAlpha = .35 + .35*Math.abs(Math.sin(this.t*1.6));
+    ctx.beginPath(); ctx.arc(x, GROUND-110, 5, 0, 6.29); ctx.fill();
+    ctx.globalAlpha=1;
+    // 基座
+    ctx.fillStyle='rgba(10,8,16,.95)';
+    ctx.fillRect(x-40, GROUND-8, 80, 16);
+    ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.strokeRect(x-40, GROUND-8, 80, 16);
+    // 血量环
+    ctx.beginPath();
+    ctx.arc(x, GROUND-176, 17, -Math.PI/2, -Math.PI/2 + Math.PI*2*hp);
+    ctx.strokeStyle=col; ctx.lineWidth=3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, GROUND-176, 17, 0, 6.29);
+    ctx.strokeStyle='rgba(255,255,255,.10)'; ctx.lineWidth=3; ctx.stroke();
+    ctx.restore();
+  }
+
+  drawUnit(ctx, u){
+    const s = u.st.size;
+    const t = this.t;
+    const bob = Math.sin(t*3 + u.bob)*1.2;
+    ctx.save();
+    ctx.translate(u.x, u.y + bob);
+    // 影子
+    ctx.fillStyle='rgba(0,0,0,.4)';
+    ctx.beginPath(); ctx.ellipse(0, s*0.95, s*0.95, s*0.34, 0, 0, 6.29); ctx.fill();
+    // 阵营地环
+    ctx.strokeStyle = u.side==='left' ? 'rgba(240,215,154,.38)' : 'rgba(224,96,86,.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, s*0.95, s*1.02, s*0.37, 0, 0, 6.29); ctx.stroke();
+    if(u.stealth) ctx.globalAlpha = 0.32;
+    // 光环
+    if(u.auraA||u.auraS||u.auraD){
+      ctx.strokeStyle=u.color; ctx.globalAlpha=(u.stealth?0.12:0.18);
+      ctx.beginPath(); ctx.arc(0,0,s*2.1,0,6.29); ctx.stroke();
+      ctx.globalAlpha = u.stealth?0.32:1;
+    }
+    // 护盾
+    if(u.shield>0){
+      ctx.strokeStyle='rgba(159,208,255,.65)'; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.arc(0,0,s*1.5,0,6.29); ctx.stroke();
+    }
+    const rim = u.side==='left' ? '#f0d79a' : '#e06056';
+    ctx.lineCap='round';
+    // 身后持物
+    if(u.arch==='mage'){
+      ctx.strokeStyle='rgba(214,192,148,.9)'; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(s*0.64, s*0.06); ctx.lineTo(s*0.78,-s*1.84); ctx.stroke();
+      ctx.shadowColor=u.color; ctx.shadowBlur=14;
+      ctx.fillStyle=u.color; ctx.beginPath(); ctx.arc(s*0.78,-s*1.93, s*0.2, 0, 6.29); ctx.fill();
+      ctx.shadowBlur=0;
+    } else if(u.arch==='fly'){
+      ctx.fillStyle='rgba(232,228,216,.18)';
+      ctx.strokeStyle='rgba(232,228,216,.42)'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.moveTo(-s*0.26,-s*1.06);
+      ctx.quadraticCurveTo(-s*1.3,-s*1.5,-s*1.02,-s*0.42);
+      ctx.quadraticCurveTo(-s*0.7,-s*0.6,-s*0.26,-s*0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*0.26,-s*1.06);
+      ctx.quadraticCurveTo(s*1.3,-s*1.5,s*1.02,-s*0.42);
+      ctx.quadraticCurveTo(s*0.7,-s*0.6,s*0.26,-s*0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // 长袍
+    const robe = ctx.createLinearGradient(0,-s*1.66,0,s*0.14);
+    robe.addColorStop(0, u.color);
+    const dark1 = u.side==='left' ? 'rgba(28,21,44,.97)' : 'rgba(46,16,24,.97)';
+    const dark2 = u.side==='left' ? 'rgba(9,7,16,.99)' : 'rgba(15,6,9,.99)';
+    robe.addColorStop(0.5, dark1);
+    robe.addColorStop(1, dark2);
+    ctx.beginPath();
+    ctx.moveTo(-s*0.52, s*0.04);
+    ctx.quadraticCurveTo(-s*0.5,-s*0.84,-s*0.29,-s*1.28);
+    ctx.lineTo(s*0.29,-s*1.28);
+    ctx.quadraticCurveTo(s*0.5,-s*0.84,s*0.52,s*0.04);
+    ctx.quadraticCurveTo(0,s*0.22,-s*0.52,s*0.04);
+    ctx.closePath();
+    ctx.shadowColor=u.color; ctx.shadowBlur=10;
+    ctx.fillStyle=robe; ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle=rim; ctx.lineWidth=1.8; ctx.stroke();
+    // 领口
+    ctx.strokeStyle = u.side==='left' ? 'rgba(240,215,154,.55)' : 'rgba(224,96,86,.6)';
+    ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(-s*0.19,-s*1.22); ctx.lineTo(0,-s*1.05); ctx.lineTo(s*0.19,-s*1.22); ctx.stroke();
+    // 头
+    ctx.beginPath(); ctx.arc(0,-s*1.52, s*0.26, 0, 6.29);
+    ctx.fillStyle='rgba(17,12,26,.97)'; ctx.fill();
+    ctx.strokeStyle=rim; ctx.lineWidth=1.2; ctx.stroke();
+    // 兜帽
+    ctx.beginPath();
+    ctx.arc(0,-s*1.52, s*0.36, Math.PI*1.02, Math.PI*1.92);
+    ctx.quadraticCurveTo(-s*0.5,-s*1.86,-s*0.12,-s*1.94);
+    ctx.quadraticCurveTo(-s*0.34,-s*1.6,-s*0.34,-s*1.36);
+    ctx.closePath();
+    ctx.fillStyle='rgba(13,9,21,.97)'; ctx.fill();
+    ctx.strokeStyle=u.color; ctx.lineWidth=1.8; ctx.stroke();
+    // 兜帽下两点幽光
+    ctx.fillStyle='#f6ecd0'; ctx.shadowColor=u.color; ctx.shadowBlur=9;
+    ctx.beginPath(); ctx.arc(-s*0.093,-s*1.52,s*0.046,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(s*0.093,-s*1.52,s*0.046,0,6.29); ctx.fill();
+    ctx.shadowBlur=0;
+    // 序列徽记
+    ctx.beginPath(); ctx.arc(0,-s*0.86, s*0.27, 0, 6.29);
+    ctx.fillStyle='rgba(8,6,14,.94)'; ctx.fill();
+    ctx.strokeStyle=rim; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle='#efe6d2';
+    ctx.font='700 '+Math.round(s*0.4)+'px "Noto Serif SC",serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(u.seq),0,-s*0.85);
+    // 前景武器
+    if(u.arch==='melee'){
+      ctx.strokeStyle='rgba(242,238,222,.92)'; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(s*0.4,-s*0.74); ctx.lineTo(s*1.16,-s*1.46); ctx.stroke();
+      ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(s*0.26,-s*0.9); ctx.lineTo(s*0.6,-s*0.58); ctx.stroke();
+    } else if(u.arch==='tank'){
+      ctx.beginPath();
+      ctx.moveTo(s*0.4,-s*1.26); ctx.lineTo(s*0.94,-s*1.2); ctx.lineTo(s*0.99,-s*0.16);
+      ctx.quadraticCurveTo(s*0.69,s*0.24,s*0.37,-s*0.14); ctx.closePath();
+      ctx.fillStyle='rgba(14,11,24,.94)'; ctx.fill();
+      ctx.fillStyle=u.color; ctx.globalAlpha=0.42; ctx.fill(); ctx.globalAlpha=1;
+      ctx.strokeStyle=rim; ctx.lineWidth=2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*0.68,-s*1.0); ctx.lineTo(s*0.68,-s*0.24); ctx.stroke();
+    } else if(u.arch==='ranged'){
+      ctx.strokeStyle='rgba(232,214,170,.92)'; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(s*0.16,-s*0.58); ctx.lineTo(s*1.24,-s*1.52); ctx.stroke();
+      ctx.fillStyle='rgba(246,240,220,.95)';
+      ctx.beginPath();
+      ctx.moveTo(s*1.32,-s*1.6); ctx.lineTo(s*1.06,-s*1.46); ctx.lineTo(s*1.2,-s*1.32);
+      ctx.closePath(); ctx.fill();
+    } else if(u.arch==='assassin'){
+      ctx.strokeStyle='rgba(236,230,214,.92)'; ctx.lineWidth=2.4;
+      ctx.beginPath(); ctx.moveTo(-s*0.44,-s*0.52); ctx.lineTo(-s*0.94,-s*0.96); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*0.44,-s*0.52); ctx.lineTo(s*0.94,-s*0.96); ctx.stroke();
+    } else if(u.arch==='support'){
+      ctx.save();
+      ctx.translate(0,-s*2.0); ctx.rotate(Math.PI/4);
+      ctx.shadowColor=u.color; ctx.shadowBlur=12;
+      ctx.fillStyle=u.color; ctx.fillRect(-s*0.15,-s*0.15,s*0.3,s*0.3);
+      ctx.shadowBlur=0;
+      ctx.strokeStyle=rim; ctx.lineWidth=1.3; ctx.strokeRect(-s*0.15,-s*0.15,s*0.3,s*0.3);
+      ctx.restore();
+    }
+    // 状态点
+    let sy = -s*2.42;
+    const dots = [];
+    if(u.burnT>0) dots.push('#e08a3a');
+    if(u.poiT>0) dots.push('#7fbd8f');
+    if(u.stunT>0) dots.push('#e8d3a0');
+    if(u.fearT>0) dots.push('#9a7ae0');
+    if(u.curseT>0) dots.push('#a05a8a');
+    if(u.slowT>0) dots.push('#6fa8dc');
+    dots.slice(0,4).forEach((c,i)=>{
+      ctx.fillStyle=c; ctx.beginPath(); ctx.arc(-s+3+i*6, sy, 2.1, 0, 6.29); ctx.fill();
+    });
+    // 血条
+    if(u.hp < u.maxHp*0.999 || u.shield>0){
+      const w = s*1.72, h = 3;
+      ctx.fillStyle='rgba(0,0,0,.62)';
+      ctx.fillRect(-w/2, -s*2.24, w, h);
+      ctx.fillStyle = u.side==='left' ? '#6fbd7f' : '#c0504d';
+      ctx.fillRect(-w/2, -s*2.24, w*Math.max(0,u.hp/u.maxHp), h);
+      if(u.shield>0){
+        ctx.fillStyle='rgba(159,208,255,.85)';
+        ctx.fillRect(-w/2, -s*2.24-2.4, w*Math.min(1, u.shield/(u.maxHp*0.4)), 1.8);
+      }
+    }
+    ctx.restore();
+  }
+
+  drawFx(ctx, f){
+    const k = f.life/f.max;
+    ctx.save();
+    if(f.t==='dmg' || f.t==='text'){
+      ctx.globalAlpha = Math.min(1, k*1.8);
+      ctx.fillStyle = f.color || '#fff';
+      ctx.font = '600 ' + (f.size||11) + 'px "Noto Sans SC",sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(f.text, f.x, f.y);
+    } else if(f.t==='boom'){
+      const r = f.r * (1-k*0.9);
+      const g = ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,Math.max(1,r));
+      g.addColorStop(0,'rgba(255,240,200,'+(k*0.55)+')');
+      g.addColorStop(.4, f.color);
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha = k*0.75;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.fill();
+      ctx.globalAlpha = k*0.5; ctx.strokeStyle=f.color; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.stroke();
+    } else if(f.t==='ring'){
+      const r = lerp(f.r, f.r2, 1-k);
+      ctx.globalAlpha = k*0.8;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.stroke();
+    } else if(f.t==='slash'){
+      ctx.globalAlpha = k*0.9;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 16, f.a-1.0, f.a+1.0);
+      ctx.stroke();
+    } else if(f.t==='bolt'){
+      ctx.globalAlpha = k;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(f.x1,f.y1);
+      const seg = 4;
+      for(let i=1;i<seg;i++){
+        const tt=i/seg;
+        ctx.lineTo(lerp(f.x1,f.x2,tt)+rand(-6,6), lerp(f.y1,f.y2,tt)+rand(-6,6));
+      }
+      ctx.lineTo(f.x2,f.y2); ctx.stroke();
+    } else if(f.t==='bit'){
+      ctx.globalAlpha = k;
+      ctx.fillStyle = f.color;
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,6.29); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* =======================================================================
+   状态与路由
+   ======================================================================= */
+const state = {
+  view:'menu', slots: loadSaves(), slotIdx:-1, selPath:null,
+  battle:null, raf:null, ctx:null, cw:0, ch:0, dpr:1, codexPath:'diviner', last:0
+};
+function curSave(){ return state.slots[state.slotIdx] || null; }
+function go(v, silent){
+  state.view = v;
+  if(!silent){ try{ history.replaceState(null,'','#'+v); }catch(e){} }
+  render();
+}
+
+/* =======================================================================
+   视图渲染
+   ======================================================================= */
+function render(){
+  if(state.view==='battle') return;
+  $('#app').style.display='block';
+  const app = $('#app');
+  switch(state.view){
+    case 'menu': app.innerHTML = menuHtml(); break;
+    case 'saves': app.innerHTML = savesHtml(); break;
+    case 'pathway': app.innerHTML = pathwayHtml(); break;
+    case 'hub': app.innerHTML = hubHtml(); break;
+    case 'story': app.innerHTML = storyHtml(); break;
+    case 'rank': app.innerHTML = rankHtml(); break;
+    case 'codex': app.innerHTML = codexHtml(); break;
+    default: app.innerHTML = menuHtml();
+  }
+}
+
+function menuHtml(){
+  const has = state.slots.some(s=>s);
+  return `<section class="screen on">
+    <div class="logo-wrap">
+      <div class="logo">诡秘对抗赛</div>
+      <div class="logo-en">MYSTERY&nbsp;&nbsp;DUEL</div>
+      <div class="rule"><i></i><b>二十二途径 · 十阶序列</b><i></i></div>
+    </div>
+    <div class="menu">
+      <button class="btn" data-act="toSaves">单 机 模 式<span class="badge-soon">故事 · 人机</span></button>
+      <button class="btn" data-act="online">联 机 模 式<span class="badge-soon">筹备中</span></button>
+      <button class="btn ghost" data-act="toCodex">途 径 图 鉴</button>
+      <button class="btn ghost" data-act="sponsor">赞 助 作 者</button>
+    </div>
+    <div class="foot">同人作品 · 背景来自《诡秘之主》</div>
+  </section>`;
+}
+
+function savesHtml(){
+  let cards='';
+  for(let i=0;i<3;i++){
+    const s = state.slots[i];
+    if(!s){
+      cards += `<div class="slot empty" data-act="newSlot" data-i="${i}">
+        <div class="plus">+</div><div class="st">空 白 存 档</div>
+        <div class="st" style="margin-top:6px;color:#4e4858">选择一条神之途径开始</div>
+      </div>`;
+    } else {
+      const p = PATH_BY_ID[s.pathId];
+      const unr = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
+      cards += `<div class="slot" data-act="openSlot" data-i="${i}">
+        <div class="del" data-act="delSlot" data-i="${i}">删除</div>
+        <div>
+          <div class="st">存 档 ${i+1}</div>
+          <div class="pn" style="color:${p.color}">${p.name}</div>
+          <div class="pg">序列 0 · ${p.seqs[9][0]}</div>
+          <div class="meta">
+            金币 <b>${fmt(s.gold)}</b> · 已解锁 <b>${unr}</b> 个兵种<br>
+            故事 ${s.story}/10 · 段位 ${s.rank<0?'未定级':'序列'+(9-s.rank)}
+          </div>
+        </div>
+      </div>`;
+    }
+  }
+  return `<section class="screen on">
+    <div class="head"><div><h2>存档</h2><p>每个存档只能拥有一条主途径，但可花费金币转跳相邻途径</p></div>
+      <div class="acts"><button class="btn small ghost" data-act="back">返回</button></div></div>
+    <div class="slots">${cards}</div>
+  </section>`;
+}
+
+function pathwayHtml(){
+  let cards='';
+  PATHS.forEach(p=>{
+    cards += `<div class="pcard ${state.selPath===p.id?'sel':''}" data-act="pickPath" data-id="${p.id}" style="--c:${p.color}">
+      <div class="pn">${p.name}</div>
+      <div class="pg">序列 0 · ${p.seqs[9][0]}</div>
+      <div class="pgrp">${p.group} · 相邻 ${neighbors(p.id).length} 条</div>
+      <div class="pdesc">${p.desc}</div>
+    </div>`;
+  });
+  const sel = state.selPath ? PATH_BY_ID[state.selPath] : null;
+  return `<section class="screen on" style="justify-content:flex-start;padding-top:34px">
+    <div class="head">
+      <div><h2>选择你的途径</h2><p>开局仅解锁序列 9，其余九个序列需以金币逐步解锁</p></div>
+      <div class="acts"><button class="btn small ghost" data-act="back">返回</button></div>
+    </div>
+    <div class="grid" style="margin-bottom:20px">${cards}</div>
+    <div style="display:flex;gap:12px;align-items:center;padding:6px 0 20px">
+      <span class="mini-tip">${sel?'已选：<b style="color:'+sel.color+'">'+sel.name+'</b> · 序列 0「'+sel.seqs[9][0]+'」':'尚未选择途径'}</span>
+      <button class="btn small" data-act="createSave" ${sel?'':'disabled'}>创 建 存 档</button>
+    </div>
+  </section>`;
+}
+
+function hubHtml(){
+  const s = curSave();
+  if(!s) return savesHtml();
+  const p = PATH_BY_ID[s.pathId];
+  const total = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
+  const knownN = Object.keys(s.known||{}).length;
+  const cost = transferCost(s);
+  return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
+    <div class="head">
+      <div><h2 style="color:${p.color}">${p.name}</h2><p>序列 0 · ${p.seqs[9][0]} &nbsp;|&nbsp; ${p.group}</p></div>
+      <div class="acts">
+        <button class="btn small ghost" data-act="toSaves">切换存档</button>
+        <button class="btn small ghost" data-act="toCodex">图鉴</button>
+      </div>
+    </div>
+    <div class="hub">
+      <div class="panel">
+        <h3>状 态</h3>
+        <div class="gold-big">${fmt(s.gold)}<small>金币</small></div>
+        <div style="height:12px"></div>
+        <div class="kv"><span>主途径</span><span style="color:${p.color}">${p.name}</span></div>
+        <div class="kv"><span>已解锁兵种</span><span>${total} / ${knownN*10}</span></div>
+        <div class="kv"><span>故事进度</span><span>${s.story} / 10</span></div>
+        <div class="kv"><span>对战段位</span><span>${s.rank<0?'未定级':'序列 '+(9-s.rank)+' · '+RANKS[s.rank].title}</span></div>
+        <div class="kv" style="border:0"><span>战绩</span><span>${s.wins} 胜 / ${s.losses} 负</span></div>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn small" style="flex:1" data-act="toTroops">兵 种</button>
+          <button class="btn small" style="flex:1" data-act="transfer">转跳途径</button>
+        </div>
+        <div class="mini-tip" style="margin-top:9px;line-height:1.6">转跳相邻途径需 ${fmt(cost)} 金币，转跳后解锁该途径序列 9，已解锁兵种保留。</div>
+      </div>
+      <div>
+        <div class="mode-cards">
+          <div class="mcard" data-act="toStory">
+            <div class="mi">卷</div>
+            <div class="mt">故事模式</div>
+            <div class="ms">重走克莱恩的路。<br>十场改编自原著的战斗，胜利获得全额金币，失败获得该关奖励的十分之一。</div>
+          </div>
+          <div class="mcard" data-act="toRank">
+            <div class="mi">阶</div>
+            <div class="mt" style="color:#d9a35b">人机对抗</div>
+            <div class="ms">从序列 9 一路打到序列 0。<br>十个段位，对手会使用与你相同的途径，逐级解锁更高序列。</div>
+          </div>
+          <div class="mcard lock" data-act="online">
+            <div class="mi">联</div>
+            <div class="mt" style="color:#8b8494">联机模式</div>
+            <div class="ms">双人在线对抗。<br>窗口已预留，等待后续版本接入。</div>
+          </div>
+          <div class="mcard" data-act="toTroops">
+            <div class="mi">兵</div>
+            <div class="mt" style="color:#7fbd8f">兵种解锁</div>
+            <div class="ms">查看本途径十个序列，<br>花费金币解锁更强的兵种。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+const REPO_URL = 'https://github.com/HYGH-MAX/mystery-duel';
+
+function sponsorHtml(){
+  return `<h2 style="font-size:22px;color:#d9a35b">赞 助 作 者</h2>
+    <div class="sub">SPONSOR · 感谢每一份心意</div>
+    <div class="qr-note">本作是免费的同人作品，没有内购，也没有广告。<br>如果它让你玩得开心，可以扫码请作者喝杯咖啡。</div>
+    <img class="qr" src="sponsor.png" alt="微信赞助码" data-act="zoomQr">
+    <div class="qr-tip">微信扫码 · 金额随意 · 全凭心意</div>
+    <div class="qr-tip" style="color:#6f6879;margin-top:6px">源码开源：github.com/HYGH-MAX/mystery-duel</div>
+    <div class="acts">
+      <button class="btn ghost" data-act="closeModal">关 闭</button>
+      <button class="btn" data-act="openRepo">前往 GitHub</button>
+    </div>`;
+}
+
+function storyHtml(){
+  const s = curSave();
+  let rows='';
+  STORY.forEach((st,i)=>{
+    const unlocked = i <= s.story;
+    const cleared = i < s.story;
+    const p = PATH_BY_ID[st.enemy];
+    rows += `<div class="lv ${unlocked?'':'lock'}" ${unlocked?'data-act="playStory" data-i="'+i+'"':''}>
+      <div class="no">${String(st.n).padStart(2,'0')}</div>
+      <div class="body">
+        <div class="t">${st.title}<em>${st.sub}</em></div>
+        <div class="d">${st.desc}</div>
+      </div>
+      <div class="tag" style="color:${p.color};border-color:${p.color}55">${p.name}</div>
+      <div class="tag ${cleared?'ok':''}">${cleared?'已通过':(unlocked?'可挑战':'未解锁')}</div>
+      <div class="rw">${fmt(st.reward)}<small>金币</small></div>
+    </div>`;
+  });
+  return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
+    <div class="head"><div><h2>故事模式</h2><p>胜利获得全额金币 · 失败获得该关奖励的 1/10</p></div>
+      <div class="acts"><button class="btn small ghost" data-act="toHub">返回</button></div></div>
+    <div class="levels scroll" style="max-height:72vh;overflow-y:auto">${rows}</div>
+  </section>`;
+}
+
+function rankHtml(){
+  const s = curSave();
+  let rows='';
+  RANKS.forEach((r,i)=>{
+    const unlocked = i <= s.rank+1;
+    const cleared = i <= s.rank;
+    const p = PATH_BY_ID[s.pathId];
+    rows += `<div class="lv ${unlocked?'':'lock'}" ${unlocked?'data-act="playRank" data-i="'+i+'"':''}>
+      <div class="no">${r.tier===0?'0':r.tier}</div>
+      <div class="body">
+        <div class="t">${r.name} · ${r.title}<em>${r.note}</em></div>
+        <div class="d">敌方序列上限：${'序列 '+r.tier} 及以下 · 对手途径：${p.name}</div>
+      </div>
+      <div class="tag ${cleared?'ok':''}">${cleared?'已通过':(unlocked?'可挑战':'未解锁')}</div>
+      <div class="rw">${fmt(r.reward)}<small>金币</small></div>
+    </div>`;
+  });
+  return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
+    <div class="head"><div><h2>人机对抗</h2><p>由低到高十个段位 · 胜利晋级并获全额金币 · 失败获 1/10</p></div>
+      <div class="acts"><button class="btn small ghost" data-act="toHub">返回</button></div></div>
+    <div class="levels scroll" style="max-height:72vh;overflow-y:auto">${rows}</div>
+  </section>`;
+}
+
+function codexHtml(){
+  let list='';
+  PATHS.forEach(p=>{
+    list += `<div class="${state.codexPath===p.id?'on':''}" data-act="codexPick" data-id="${p.id}">
+      <span style="color:${state.codexPath===p.id?p.color:'inherit'}">${p.name}</span>
+      <span style="float:right;font-size:10px;color:#5e5769">${p.group}</span></div>`;
+  });
+  const p = PATH_BY_ID[state.codexPath];
+  let rows='';
+  p.seqs.forEach((sq,i)=>{
+    const seq = 9-i;
+    const st = unitStats(p.id, seq);
+    rows += `<div class="crow">
+      <div class="sq" style="color:${p.color};border-color:${p.color}55">${seq}</div>
+      <div class="cn">${sq[0]}</div>
+      <div class="cd2">${sq[3]}
+        <div style="margin-top:3px;color:#5f586d;font-size:10px">${st.archLabel} · 生命 ${st.hp} · 攻击 ${st.atk.toFixed(0)} · 射程 ${st.range} · 费用 ${st.cost}</div>
+      </div>
+      <div class="cs">${neighbors(p.id).length?'':'独系'}</div>
+    </div>`;
+  });
+  return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
+    <div class="head"><div><h2>途径图鉴</h2><p>22 条神之途径 · 每条 10 个序列 · 共 220 个兵种</p></div>
+      <div class="acts"><button class="btn small ghost" data-act="back">返回</button></div></div>
+    <div class="codex">
+      <div class="clist scroll">${list}</div>
+      <div class="cbody scroll">
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">
+          <span style="font-family:'Noto Serif SC',serif;font-size:20px;color:${p.color}">${p.name}</span>
+          <span style="font-size:11px;color:#7d7590">序列 0 · ${p.seqs[9][0]} · ${p.group}</span>
+        </div>
+        <div style="font-size:11.5px;color:#8b8494;margin-bottom:12px">相邻途径：${neighbors(p.id).map(id=>'<span style="color:'+PATH_BY_ID[id].color+'">'+pathName(id)+'</span>').join('、')||'无（独系）'}</div>
+        ${rows}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* =======================================================================
+   兵种解锁弹窗
+   ======================================================================= */
+function openTroops(){
+  const s = curSave();
+  const p = PATH_BY_ID[s.pathId];
+  let rows='';
+  p.seqs.forEach((sq,i)=>{
+    const seq = 9-i;
+    const st = unitStats(p.id, seq);
+    const un = isUnlocked(s, p.id, seq);
+    const cost = unlockCost(seq);
+    rows += `<div class="crow">
+      <div class="sq" style="color:${p.color};border-color:${p.color}55">${seq}</div>
+      <div class="cn">${sq[0]}</div>
+      <div class="cd2">${sq[3]}</div>
+      <div style="flex:0 0 auto">
+        ${un ? '<span style="font-size:10.5px;color:#7fbd8f">已解锁</span>'
+             : (seq===9 ? '<span style="font-size:10.5px;color:#7fbd8f">初始</span>'
+                        : '<button class="btn small" style="padding:4px 10px;font-size:11px;letter-spacing:0" data-act="unlock" data-seq="'+seq+'">'+fmt(cost)+'</button>')}
+      </div>
+    </div>`;
+  });
+  openModal(`<h2 style="font-size:20px;color:${p.color}">${p.name} · 兵种</h2>
+    <div class="sub">当前金币 ${fmt(s.gold)}</div>
+    <div style="max-height:52vh;overflow-y:auto">${rows}</div>
+    <div class="acts"><button class="btn" data-act="closeModal">关 闭</button></div>`);
+}
+
+/* =======================================================================
+   战斗界面
+   ======================================================================= */
+function battleHtml(cfg){
+  const leftName = PATH_BY_ID[cfg.pathId].name;
+  return `<div class="hud">
+    <div class="sidebar">
+      <div class="base-row">
+        <span class="pname" style="color:${PATH_BY_ID[cfg.pathId].color}">${leftName} · 你</span>
+        <div class="hpbar"><div class="hpfill hi" id="hpL" style="width:100%"></div></div>
+        <span class="hptxt" id="hptxL"></span>
+      </div>
+    </div>
+    <div class="grow" id="goldL"><i></i><span>0</span></div>
+    <div class="center-hud">
+      <div class="clock" id="clock">00:00</div>
+      <div class="clock-sub" id="clockSub">${cfg.mode==='story'?'故事':'段位'}</div>
+    </div>
+    <div class="grow" id="goldR"><i></i><span>0</span></div>
+    <div class="sidebar r">
+      <div class="base-row">
+        <span class="pname" style="color:${PATH_BY_ID[cfg.enemyPath].color}">${cfg.enemyName}</span>
+        <div class="hpbar"><div class="hpfill" id="hpR" style="width:100%"></div></div>
+        <span class="hptxt" id="hptxR"></span>
+      </div>
+    </div>
+    <div class="hud-btns">
+      <div class="ibtn" data-act="pause" id="btnPause">❚❚</div>
+      <div class="ibtn" data-act="speed" id="btnSpeed">1×</div>
+      <div class="ibtn" data-act="snd" id="btnSnd">♪</div>
+      <div class="ibtn" data-act="quit">✕</div>
+    </div>
+  </div>
+  <div class="arena">
+    <canvas id="cv"></canvas>
+    <div id="pauseMask" style="display:none;position:absolute;inset:0;background:rgba(4,3,9,.55);align-items:center;justify-content:center;flex-direction:column;gap:14px;backdrop-filter:blur(3px)">
+      <div style="font-family:'Noto Serif SC',serif;font-size:26px;letter-spacing:.3em;color:#e8d3a0">已 暂 停</div>
+      <button class="btn small" data-act="pause">继续</button>
+    </div>
+  </div>
+  <div class="dock">
+    <div class="dock-top">
+      <span id="dockTabs"></span>
+      <span class="sp"></span>
+      <span class="mini-tip">点击造兵 · 未解锁序列可租借（费用 ×1.6）</span>
+    </div>
+    <div class="ucards" id="ucards"></div>
+  </div>`;
+}
+
+function startBattle(cfg){
+  state.view = 'battle';
+  try{ history.replaceState(null,'','#battle'); }catch(e){}
+  $('#app').style.display = 'none';
+  const bEl = $('#battle');
+  bEl.classList.add('on');
+  bEl.innerHTML = battleHtml(cfg);
+  closeModal();
+  const b = new Battle(cfg);
+  b.dockPath = cfg.pathId;
+  state.battle = b;
+  state.last = 0;
+  fitCanvas();
+  renderDock(b);
+  window.addEventListener('resize', fitCanvas);
+  cancelAnimationFrame(state.raf);
+  state.raf = requestAnimationFrame(loop);
+  SFX.click();
+}
+
+function fitCanvas(){
+  const cv = $('#cv'); if(!cv) return;
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  cv.width = Math.max(320, Math.floor(r.width*dpr));
+  cv.height = Math.max(200, Math.floor(r.height*dpr));
+  state.ctx = cv.getContext('2d');
+  state.cw = r.width; state.ch = r.height; state.dpr = dpr;
+}
+
+function renderDock(b){
+  const paths = b.availPath.left;
+  let tabs = '';
+  if(paths.length>1){
+    tabs = paths.map(id=>{
+      const p = PATH_BY_ID[id];
+      const on = id===b.dockPath;
+      return `<span data-act="dockPath" data-id="${id}" style="cursor:pointer;padding:2px 8px;margin-right:4px;font-size:11px;
+        border:1px solid ${on?p.color:'rgba(255,255,255,.12)'};color:${on?p.color:'#7d7590'};${on?'background:'+p.color+'14':''}">${p.name}</span>`;
+    }).join('');
+  } else {
+    const p = PATH_BY_ID[b.dockPath];
+    tabs = `<span style="color:${p.color};letter-spacing:.1em">${p.name}途径</span>`;
+  }
+  $('#dockTabs').innerHTML = tabs;
+
+  const p = PATH_BY_ID[b.dockPath];
+  const wrap = $('#ucards');
+  wrap.innerHTML = '';
+  b.cardEls = [];
+  for(let seq=9; seq>=0; seq--){
+    const st = unitStats(b.dockPath, seq);
+    const un = b.cfg.isUnlocked(b.dockPath, seq);
+    const cost = b.costOf('left', b.dockPath, seq);
+    const div = el(`<div class="ucard ${un?'':'locked'}" data-act="build" data-path="${b.dockPath}" data-seq="${seq}" style="--c:${p.color}">
+      <div class="sn">序列 ${seq}</div>
+      <div class="un">${st.name}</div>
+      <div class="ug">${cost}${un?'':' <span style="font-size:9px">租</span>'}</div>
+      <div class="alive"></div>
+      <div class="cd" style="display:none"><i></i><span>0</span></div>
+    </div>`);
+    wrap.appendChild(div);
+    b.cardEls.push({root:div, cdEl:div.querySelector('.cd'), cdBar:div.querySelector('.cd i'),
+      cdTxt:div.querySelector('.cd span'), costEl:div.querySelector('.ug'), alive:div.querySelector('.alive'), seq});
+  }
+}
+
+function tickDock(b){
+  if(!b.cardEls) return;
+  for(const c of b.cardEls){
+    const left = b.cdLeft('left', b.dockPath, c.seq);
+    const cost = b.costOf('left', b.dockPath, c.seq);
+    if(left>0){
+      c.cdEl.style.display='flex';
+      c.cdTxt.textContent = left.toFixed(1);
+      const total = unitStats(b.dockPath, c.seq).cd;
+      c.cdBar.style.height = Math.max(0, Math.min(100, (left/total)*100))+'%';
+    } else {
+      c.cdEl.style.display = 'none';
+      c.cdBar.style.height = '0';
+    }
+    const n = b.aliveCount('left', b.dockPath, c.seq);
+    c.alive.textContent = n>1 ? n : '';
+    c.costEl.style.color = cost>b.gold.left ? '#8a5a56' : (b.cfg.isUnlocked(b.dockPath,c.seq)?'#f0d79a':'#d9a35b');
+  }
+}
+
+function updateHud(b){
+  const pl = Math.max(0, b.hp.left/b.hpMax.left*100);
+  const pr = Math.max(0, b.hp.right/b.hpMax.right*100);
+  const hl = $('#hpL'), hr = $('#hpR');
+  if(hl) hl.style.width = pl+'%';
+  if(hr) hr.style.width = pr+'%';
+  const tl = $('#hptxL'), tr = $('#hptxR');
+  if(tl) tl.textContent = Math.ceil(b.hp.left)+' / '+b.hpMax.left;
+  if(tr) tr.textContent = Math.ceil(b.hp.right)+' / '+b.hpMax.right;
+  const gl = $('#goldL'), gr = $('#goldR');
+  if(gl) gl.lastElementChild.textContent = Math.floor(b.gold.left);
+  if(gr) gr.lastElementChild.textContent = Math.floor(b.gold.right);
+  const ck = $('#clock');
+  if(ck){
+    const m = Math.floor(b.t/60), s = Math.floor(b.t%60);
+    ck.textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  }
+}
+
+function loop(ts){
+  const b = state.battle;
+  if(!b) return;
+  if(!state.last) state.last = ts;
+  let dt = (ts-state.last)/1000;
+  state.last = ts;
+  dt = Math.min(0.06, Math.max(0, dt));
+  if(!b.paused && !b.over){
+    const steps = b.speed===2?2:1;
+    for(let i=0;i<steps;i++) b.update(dt);
+  } else {
+    for(const f of b.fx){ f.life -= dt; if(f.vx!==undefined){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=260*dt; } }
+    b.fx = b.fx.filter(f=>f.life>0);
+  }
+  if(state.ctx) b.render(state.ctx, state.cw, state.ch, state.dpr);
+  updateHud(b);
+  tickDock(b);
+  state.raf = requestAnimationFrame(loop);
+}
+
+function endBattle(){
+  cancelAnimationFrame(state.raf);
+  state.battle = null;
+  $('#battle').classList.remove('on');
+  $('#battle').innerHTML = '';
+  $('#app').style.display = 'block';
+  window.removeEventListener('resize', fitCanvas);
+}
+
+/* =======================================================================
+   战斗配置
+   ======================================================================= */
+function baseCfg(){
+  const s = curSave();
+  const paths = Object.keys(s.known);
+  return {
+    pathId: s.pathId,
+    playerPaths: paths,
+    isUnlocked: (p, seq)=> isUnlocked(s, p, seq),
+    enemyName: '', enemyPath: s.pathId, enemyTier: 9, enemyIncome: 8,
+    baseHp: 3200, reward: 200, aiSmart: .6, aiPace: 1,
+    mode:'story', stage:0, title:''
+  };
+}
+function startStory(idx){
+  const st = STORY[idx];
+  const c = baseCfg();
+  c.mode='story'; c.stage=idx; c.title = st.title+' · '+st.sub;
+  c.enemyPath = st.enemy; c.enemyTier = st.tier; c.enemyIncome = st.income;
+  c.baseHp = st.hp; c.reward = st.reward;
+  c.enemyName = PATH_BY_ID[st.enemy].name+' · 敌';
+  c.aiSmart = 0.35 + idx*0.045;
+  c.aiPace = 1.45 - idx*0.07;
+  startBattle(c);
+}
+function startRank(idx){
+  const r = RANKS[idx];
+  const c = baseCfg();
+  c.mode='rank'; c.stage=idx; c.title = r.name+' · '+r.title;
+  c.enemyPath = c.pathId; c.enemyTier = r.tier; c.enemyIncome = r.income;
+  c.baseHp = r.hp; c.reward = r.reward;
+  c.enemyName = '镜像 · '+r.title;
+  c.aiSmart = 0.45 + (9-r.tier)*0.045;
+  c.aiPace = 1.30 - (9-r.tier)*0.06;
+  startBattle(c);
+}
+
+window.onBattleEnd = function(win, b){
+  if(state.battle !== b) return;
+  const cfg = b.cfg;
+  const s = curSave();
+  const reward = win ? cfg.reward : Math.round(cfg.reward*0.1);
+  let first = false;
+  if(s){
+    s.gold += reward;
+    if(win){
+      if(cfg.mode==='story'){ if(cfg.stage+1 > s.story) { s.story = cfg.stage+1; first = true; } }
+      if(cfg.mode==='rank'){ if(cfg.stage > s.rank) { s.rank = cfg.stage; first = true; } }
+      s.wins++;
+    } else s.losses++;
+    saveAll(state.slots);
+  }
+  win ? SFX.win() : SFX.lose();
+  const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
+  openModal(`<h2 class="${win?'win':'lose'}">${win?'胜  利':'失  败'}</h2>
+    <div class="sub">${cfg.title}</div>
+    <div class="statline"><span>战斗时长</span><b>${mins}:${String(secs).padStart(2,'0')}</b></div>
+    <div class="statline"><span>击杀</span><b>${b.kills.left} / ${b.kills.right}</b></div>
+    <div class="statline"><span>造成伤害</span><b>${fmt(b.dealt.left)}</b></div>
+    <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
+    <div class="rew"><span>金币奖励${win?'':'（失败：该关奖励的 1/10）'}</span><b>+${fmt(reward)}</b></div>
+    ${first?'<div class="mini-tip" style="text-align:center;margin-top:8px;color:#7fbd8f">首次通关，后续关卡已解锁</div>':''}
+    <div class="acts">
+      <button class="btn ghost" data-act="toHub">返 回</button>
+      <button class="btn" data-act="retry">再 战</button>
+    </div>`);
+  state.resultCfg = cfg;
+};
+
+/* =======================================================================
+   弹窗
+   ======================================================================= */
+function openModal(html){
+  const m = $('#mask');
+  m.innerHTML = `<div class="modal">${html}</div>`;
+  m.classList.add('on');
+}
+function closeModal(){
+  const m = $('#mask');
+  m.classList.remove('on'); m.innerHTML='';
+}
+
+/* =======================================================================
+   转跳
+   ======================================================================= */
+function openTransfer(){
+  const s = curSave();
+  const cost = transferCost(s);
+  const ns = neighbors(s.pathId);
+  const rows = ns.map(id=>{
+    const p = PATH_BY_ID[id];
+    const known = !!s.known[id];
+    return `<div class="crow" data-act="doTransfer" data-id="${id}" style="cursor:pointer;align-items:center">
+      <div class="sq" style="color:${p.color};border-color:${p.color}55">0</div>
+      <div class="cn" style="color:${p.color}">${p.name}</div>
+      <div class="cd2">序列 0 · ${p.seqs[9][0]}<br><span style="font-size:10px;color:#5f586d">${known?'已接触，保留原有解锁':'新途径，转跳后解锁序列 9'}</span></div>
+      <div style="flex:0 0 auto;color:${s.gold>=cost?'#f0d79a':'#8a5a56'};font-size:12px">${fmt(cost)}</div>
+    </div>`;
+  }).join('');
+  openModal(`<h2 style="font-size:20px">转跳相邻途径</h2>
+    <div class="sub">源质 ${PATH_BY_ID[s.pathId].group}</div>
+    <div style="font-size:11.5px;color:#8b8494;line-height:1.7;margin-bottom:12px">
+      相邻途径共享同一源质，可相互转跳。转跳后主途径变更，已解锁的兵种全部保留，可在战斗前切换。</div>
+    <div style="max-height:46vh;overflow-y:auto">${rows}</div>
+    <div class="acts"><button class="btn" data-act="closeModal">关 闭</button></div>`);
+}
+function doTransfer(id){
+  const s = curSave();
+  const cost = transferCost(s);
+  if(s.gold < cost){ toast('金币不足，需要 '+fmt(cost)); return; }
+  s.gold -= cost;
+  s.pathId = id;
+  s.transitions++;
+  if(!s.known[id]) s.known[id] = [9];
+  saveAll(state.slots);
+  closeModal(); render(); SFX.click();
+  toast('已转跳至「'+pathName(id)+'」');
+}
+
+/* =======================================================================
+   事件
+   ======================================================================= */
+function onAct(ev){
+  const t = ev.target.closest('[data-act]');
+  if(!t) return;
+  const act = t.dataset.act;
+  const b = state.battle;
+  if(act==='toSaves'){ SFX.click(); go('saves'); }
+  else if(act==='back'){ SFX.click(); history.length>1?go('menu'):go('menu'); }
+  else if(act==='newSlot'){
+    const i = +t.dataset.i;
+    state.slotIdx = i; state.selPath = null; SFX.click(); go('pathway');
+  }
+  else if(act==='openSlot'){
+    state.slotIdx = +t.dataset.i; SFX.click(); go('hub');
+  }
+  else if(act==='delSlot'){
+    ev.stopPropagation();
+    const i = +t.dataset.i;
+    openModal(`<h2 style="font-size:20px">删除存档</h2>
+      <div class="sub">此操作不可撤销</div>
+      <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">确定删除 存档 ${i+1} 吗？<br>该途径的解锁进度与金币将全部清空。</div>
+      <div class="acts"><button class="btn ghost" data-act="closeModal">取消</button>
+      <button class="btn" data-act="confirmDel" data-i="${i}">删除</button></div>`);
+  }
+  else if(act==='confirmDel'){
+    state.slots[+t.dataset.i] = null;
+    saveAll(state.slots); closeModal(); render(); toast('存档已删除');
+  }
+  else if(act==='pickPath'){ state.selPath = t.dataset.id; SFX.click(); render(); }
+  else if(act==='createSave'){
+    if(!state.selPath) return;
+    state.slots[state.slotIdx] = newSave(state.selPath);
+    saveAll(state.slots); SFX.click(); go('hub');
+    toast('存档已创建 · 仅解锁序列 9');
+  }
+  else if(act==='toHub'){ closeModal(); endBattle(); go('hub'); }
+  else if(act==='toStory'){ SFX.click(); go('story'); }
+  else if(act==='toRank'){ SFX.click(); go('rank'); }
+  else if(act==='toCodex'){ SFX.click(); state.codexPath = curSave()?curSave().pathId:'diviner'; go('codex'); }
+  else if(act==='codexPick'){ state.codexPath = t.dataset.id; SFX.click(); render(); }
+  else if(act==='toTroops'){ SFX.click(); openTroops(); }
+  else if(act==='unlock'){
+    ev.stopPropagation();
+    const s = curSave(); const seq = +t.dataset.seq;
+    const cost = unlockCost(seq);
+    if(s.gold < cost){ toast('金币不足，需要 '+fmt(cost)); return; }
+    s.gold -= cost;
+    if(!s.known[s.pathId]) s.known[s.pathId]=[];
+    if(s.known[s.pathId].indexOf(seq)<0) s.known[s.pathId].push(seq);
+    s.known[s.pathId].sort((a,b)=>a-b);
+    saveAll(state.slots); openTroops(); toast('已解锁序列 '+seq);
+  }
+  else if(act==='transfer'){ SFX.click(); openTransfer(); }
+  else if(act==='doTransfer'){ doTransfer(t.dataset.id); }
+  else if(act==='playStory'){ startStory(+t.dataset.i); }
+  else if(act==='playRank'){ startRank(+t.dataset.i); }
+  else if(act==='sponsor'){ SFX.click(); openModal(sponsorHtml()); }
+  else if(act==='openRepo'){ SFX.click(); try{ window.open(REPO_URL,'_blank'); }catch(e){} }
+  else if(act==='zoomQr'){
+    openModal(`<img class="qr" style="width:min(58vh,380px);cursor:default" src="sponsor.png" alt="微信赞助码">
+      <div class="qr-tip">微信扫码 · 金额随意</div>
+      <div class="acts"><button class="btn ghost" data-act="closeModal">关 闭</button></div>`);
+  }
+  else if(act==='online'){
+    openModal(`<h2 style="font-size:22px;color:#d9a35b">联机模式</h2>
+      <div class="sub">ONLINE · 筹备中</div>
+      <div style="font-size:12.5px;color:#9b93a4;line-height:2;text-align:center">
+        双人在线对抗的入口已经预留。<br>
+        房间、匹配与同步将在后续版本接入。<br>
+        <span style="color:#5f586d">当前版本请先体验单机模式。</span></div>
+      <div class="acts"><button class="btn" data-act="closeModal">知道了</button></div>`);
+  }
+  else if(act==='closeModal'){ closeModal(); }
+  else if(act==='retry'){ const c=state.resultCfg; closeModal(); endBattle(); if(c) startBattle(c); }
+  else if(act==='pause'){
+    if(!b) return;
+    b.paused = !b.paused;
+    const pm = $('#pauseMask');
+    if(pm) pm.style.display = b.paused?'flex':'none';
+    const pb = $('#btnPause'); if(pb) pb.textContent = b.paused?'▶':'❚❚';
+  }
+  else if(act==='speed'){
+    if(!b) return;
+    b.speed = b.speed===1?2:1;
+    const sb = $('#btnSpeed'); if(sb) sb.textContent = b.speed+'×';
+  }
+  else if(act==='snd'){
+    const on = SFX.toggle();
+    const sb = $('#btnSnd'); if(sb) sb.textContent = on?'♪':'✕';
+  }
+  else if(act==='build'){
+    if(!b) return;
+    b.build('left', t.dataset.path, +t.dataset.seq);
+  }
+  else if(act==='dockPath'){
+    if(!b) return;
+    b.dockPath = t.dataset.id;
+    renderDock(b);
+  }
+  else if(act==='quit'){
+    openModal(`<h2 style="font-size:20px">退出战斗</h2>
+      <div class="sub">本局进度不会保存</div>
+      <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">确定要放弃这场对抗吗？</div>
+      <div class="acts"><button class="btn ghost" data-act="closeModal">继续战斗</button>
+      <button class="btn" data-act="toHub">退出</button></div>`);
+  }
+}
+document.addEventListener('click', onAct);
+$('#mask').addEventListener('click', ev=>{
+  if(ev.target.id==='mask') closeModal();
+});
+
+/* 键盘：空格暂停，1-0 造兵 */
+document.addEventListener('keydown', ev=>{
+  const b = state.battle;
+  if(!b) return;
+  if(ev.code==='Space'){ ev.preventDefault(); b.paused=!b.paused;
+    const pm=$('#pauseMask'); if(pm) pm.style.display=b.paused?'flex':'none';
+    const pb=$('#btnPause'); if(pb) pb.textContent=b.paused?'▶':'❚❚'; return; }
+  if(ev.key>='0' && ev.key<='9'){
+    const seq = ev.key==='0'?0:+ev.key;
+    const p = b.dockPath;
+    if(b.build('left', p, seq)){}
+  }
+});
+
+/* 启动 */
+(function boot(){
+  const h = (location.hash||'').replace('#','');
+  if(h==='saves') state.view='saves';
+  render();
+})();
+</script>
+</body>
+</html>
