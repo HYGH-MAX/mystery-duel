@@ -707,8 +707,13 @@ function drawUnitNew(ctx, u, t){
   ctx.translate(u.x, u.y);
 
   // —— 地面层（不随呼吸起伏）——
-  ctx.fillStyle = 'rgba(0,0,0,.38)';
-  ctx.beginPath(); ctx.ellipse(0, baseY, s*0.33, s*0.11, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.46)';
+  ctx.beginPath(); ctx.ellipse(0, baseY, s*0.40, s*0.13, 0, 0, 6.29); ctx.fill();
+  const sg2 = ctx.createRadialGradient(0, baseY, 1, 0, baseY, s*0.46);
+  sg2.addColorStop(0,'rgba(0,0,0,.30)');
+  sg2.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = sg2;
+  ctx.beginPath(); ctx.ellipse(0, baseY, s*0.46, s*0.16, 0, 0, 6.29); ctx.fill();
   if(!u.noRing){
     const c1 = isL ? 'rgba(240,215,154,' : 'rgba(216,95,88,';
     ctx.fillStyle = c1 + '0.055)';
@@ -2029,7 +2034,7 @@ function unitStats(pathId, seq){
    战斗引擎
    ======================================================================= */
 const SPD_K = 1.15;
-const W = 2600, H = 622, GROUND = 528, VW = 1200;
+const W = 2600, H = 622, GROUND = 528, VW = 1200, DECK = 268;
 const LEFT_BASE = 120, RIGHT_BASE = W - 120;
 
 class Battle {
@@ -3510,8 +3515,98 @@ function scnBlocks(x, type, baseY, hMin, hMax, color, seed, winColor, wMin, wMax
 }
 
 /* ---------- 地面 ---------- */
+function scnLanes(x, sc){
+  const LY = [324, 368, 412, 456, 500];
+  const BH = 44;
+  const road = sc.floor==='sand' ? 'rgba(212,176,120,' : sc.floor==='snow' ? 'rgba(198,212,240,' : 'rgba(196,206,236,';
+
+  // 地平线：远处压暗 + 一线天光
+  const hz = x.createLinearGradient(0, DECK-4, 0, DECK+40);
+  hz.addColorStop(0,'rgba(5,6,12,.60)');
+  hz.addColorStop(.34,'rgba(236,226,206,.055)');
+  hz.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle = hz; x.fillRect(0, DECK-4, W, 46);
+  x.strokeStyle = 'rgba(255,232,196,.20)'; x.lineWidth = 1.2;
+  x.beginPath(); x.moveTo(0, DECK); x.lineTo(W, DECK); x.stroke();
+
+  x.save();
+  x.beginPath(); x.rect(0, DECK, W, H-DECK); x.clip();
+
+  // 地面横纹（近疏远密的反向：越近越大）
+  let yy = DECK + 7, step = 8, k2 = 0;
+  while(yy < H + 40){
+    x.strokeStyle = 'rgba(255,255,255,' + Math.max(0.012, 0.052 - k2*0.004).toFixed(3) + ')';
+    x.lineWidth = 1;
+    x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 1.6;
+    x.beginPath(); x.moveTo(0, yy+1.6); x.lineTo(W, yy+1.6); x.stroke();
+    yy += step; step *= 1.22; k2++;
+  }
+  // 竖向透视缝
+  for(let xx=-260; xx<=W+260; xx+=72){
+    const sx = W/2 + (xx - W/2) * 0.46;
+    x.strokeStyle = 'rgba(255,255,255,.042)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(sx, DECK); x.lineTo(xx, H); x.stroke();
+  }
+
+  // 地面杂物：碎石、积水、裂纹，让"地"有实体感
+  for(let i=0;i<160;i++){
+    const px = scnHash(i*13+7)*W;
+    const py = DECK + 12 + Math.pow(scnHash(i*29+3), 1.35) * (H-DECK-16);
+    const rw = 2 + scnHash(i*17+11)*10;
+    x.fillStyle = 'rgba(6,7,13,' + (0.24 + scnHash(i*5+2)*0.26).toFixed(2) + ')';
+    x.beginPath(); x.ellipse(px, py, rw, rw*0.42, scnHash(i+3)*3.14, 0, 6.29); x.fill();
+    if(scnHash(i*23+9) > 0.72){
+      x.fillStyle = 'rgba(255,255,255,.05)';
+      x.beginPath(); x.ellipse(px-rw*0.3, py-rw*0.16, rw*0.7, rw*0.2, 0, 0, 6.29); x.fill();
+    }
+  }
+  // 湿痕反光（雨天/港口）
+  if(sc.weather==='rain' || sc.weather==='storm' || sc.k==='tide'){
+    for(let i=0;i<22;i++){
+      const px = scnHash(i*41+5)*W;
+      const py = 300 + scnHash(i*7+1)*(H-330);
+      const rw = 46 + scnHash(i*3+8)*130;
+      const rg = x.createLinearGradient(px, py-14, px, py+14);
+      rg.addColorStop(0, road + '0)');
+      rg.addColorStop(.5, road + (0.045 + scnHash(i+13)*0.045).toFixed(3) + ')');
+      rg.addColorStop(1, road + '0)');
+      x.fillStyle = rg;
+      x.beginPath(); x.ellipse(px, py, rw, 11, 0, 0, 6.29); x.fill();
+    }
+  }
+
+  // 5 条战道：交替明暗 + 台阶前缘（暗影+高光）
+  LY.forEach((ly, i) => {
+    const dark = i % 2 === 0;
+    const g = x.createLinearGradient(0, ly-BH/2, 0, ly+BH/2);
+    g.addColorStop(0, dark ? 'rgba(3,4,9,.40)' : 'rgba(255,255,255,.022)');
+    g.addColorStop(.60, dark ? 'rgba(3,4,9,.18)' : 'rgba(255,255,255,.008)');
+    g.addColorStop(1, dark ? 'rgba(3,4,9,.34)' : 'rgba(255,255,255,.016)');
+    x.fillStyle = g; x.fillRect(0, ly-BH/2, W, BH);
+
+    const eg = x.createLinearGradient(0, ly+BH/2-5, 0, ly+BH/2+11);
+    eg.addColorStop(0,'rgba(2,3,7,0)');
+    eg.addColorStop(.45,'rgba(2,3,7,.50)');
+    eg.addColorStop(1,'rgba(2,3,7,0)');
+    x.fillStyle = eg; x.fillRect(0, ly+BH/2-5, W, 16);
+    x.strokeStyle = 'rgba(255,232,196,' + (sc.floor==='sand'||sc.floor==='snow' ? '.085' : '.11') + ')'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(0, ly+BH/2-1.4); x.lineTo(W, ly+BH/2-1.4); x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,.30)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(0, ly-BH/2); x.lineTo(W, ly-BH/2); x.stroke();
+  });
+
+  x.restore();
+
+  // 近处压暗
+  const front = x.createLinearGradient(0, 512, 0, H);
+  front.addColorStop(0,'rgba(2,3,8,0)');
+  front.addColorStop(1,'rgba(2,3,8,.55)');
+  x.fillStyle = front; x.fillRect(0, 512, W, H-512);
+}
+
 function scnFloor(x, sc){
-  const gy = GROUND;
+  const gy = DECK;
   const g = x.createLinearGradient(0, gy-14, 0, H);
   g.addColorStop(0, sc.ground[0]);
   g.addColorStop(.18, sc.ground[1]);
@@ -3682,20 +3777,20 @@ function SCN_BUILD(sc){
   }
 
   // 远景
-  scnBlocks(x, sc.far, GROUND-4, 96, 228, 'rgba(8,9,18,.54)', 11, 'rgba(255,214,150,.045)', 44, 116);
+  scnBlocks(x, sc.far, DECK-10, 96, 228, 'rgba(8,9,18,.54)', 11, 'rgba(255,214,150,.045)', 44, 116);
   // 中景
-  scnBlocks(x, sc.mid, GROUND-1, 32, 96, 'rgba(4,5,11,.90)', 77, sc.k==='fog'?'rgba(255,196,120,.07)':sc.k==='utopia'?'rgba(255,190,220,.09)':'rgba(255,214,150,.06)', 34, 78);
+  scnBlocks(x, sc.mid, DECK-2, 32, 96, 'rgba(4,5,11,.90)', 77, sc.k==='fog'?'rgba(255,196,120,.07)':sc.k==='utopia'?'rgba(255,190,220,.09)':'rgba(255,214,150,.06)', 34, 78);
 
   // 背景压暗，托出前景
-  const dgn = x.createLinearGradient(0, GROUND-210, 0, GROUND+10);
+  const dgn = x.createLinearGradient(0, DECK-150, 0, DECK+40);
   dgn.addColorStop(0,'rgba(2,3,8,0)');
-  dgn.addColorStop(.7,'rgba(2,3,8,.32)');
-  dgn.addColorStop(1,'rgba(2,3,8,.56)');
-  x.fillStyle = dgn; x.fillRect(0, GROUND-210, W, 220);
+  dgn.addColorStop(.6,'rgba(2,3,8,.30)');
+  dgn.addColorStop(1,'rgba(2,3,8,.58)');
+  x.fillStyle = dgn; x.fillRect(0, DECK-150, W, 192);
 
   // 雾带
   for(let i=0;i<4;i++){
-    const yy = GROUND-30-i*24;
+    const yy = DECK+4-i*22;
     const fg = x.createLinearGradient(0, yy-34, 0, yy+34);
     fg.addColorStop(0,'rgba(120,124,160,0)');
     fg.addColorStop(.5,'rgba(120,124,160,'+(0.05*sc.fog - i*0.008).toFixed(3)+')');
@@ -3705,6 +3800,9 @@ function SCN_BUILD(sc){
 
   // 地面
   scnFloor(x, sc);
+
+  // 分道台面：让 5 条战道看得见，兵站在"地"上
+  scnLanes(x, sc);
 
   // 煤气灯 / 街灯点缀
   if(sc.k==='tingen' || sc.k==='utopia'){
