@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.7.0</title>
+<title>诡秘对抗赛 v1.8.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -717,6 +717,28 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 /* 悬浮介绍：提高可读性 */
 #utip{padding:12px 14px!important;font-size:11.5px!important;line-height:1.7!important}
 
+/* ================= v1.8 摄像机自由操控 ================= */
+.arena{cursor:grab}
+.arena:active{cursor:grabbing}
+.camtools{position:absolute;right:14px;bottom:42px;z-index:7;display:flex;gap:6px;align-items:center}
+.camtools .ct{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;color:#d9cfae;background:rgba(12,10,20,.8);
+  border:1px solid rgba(201,168,106,.32);backdrop-filter:blur(6px);cursor:pointer;
+  transition:border-color .16s,color .16s,background .16s;user-select:none}
+.camtools .ct:hover{border-color:rgba(201,168,106,.75);color:#f5e9c6;background:rgba(28,22,42,.92)}
+.camtools .ct.wide{width:auto;padding:0 11px;font-size:11.5px;letter-spacing:1.5px}
+.camtools .ct.on{border-color:rgba(201,168,106,.7);color:#f2e3ba;background:rgba(46,37,26,.72)}
+.camtip{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:7;
+  font-size:11.5px;letter-spacing:.6px;color:#cdbf9a;background:rgba(10,8,16,.74);
+  border:1px solid rgba(201,168,106,.22);border-radius:999px;padding:5px 15px;
+  backdrop-filter:blur(5px);pointer-events:none;opacity:0;animation:camTip 8s ease forwards}
+@keyframes camTip{
+  0%{opacity:0;transform:translate(-50%,8px)}
+  8%,58%{opacity:1;transform:translate(-50%,0)}
+  100%{opacity:0;transform:translate(-50%,-4px)}
+}
+@media(max-height:760px){.camtools{bottom:34px}.camtip{bottom:66px;font-size:11px}}
+
 /* ================= v1.6.0 主菜单主视觉 ================= */
 .menu-art{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .menu-art img{position:absolute;bottom:-2vh;height:74vh;width:auto;opacity:.9;
@@ -731,9 +753,14 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 @media(max-height:760px){.menu-art img{height:66vh}}
 
 /* ================= v1.6.0 主视觉微调 ================= */
-.menu-art img{height:68vh!important;opacity:.82!important}
-.menu-art .a1{left:-5vw!important;bottom:-4vh!important}
-.menu-art .a2{right:-5vw!important;bottom:-4vh!important}
+/* v1.8：改用 1300px 高清主视觉（assets/heroes），不再放大 248px 战斗立绘 */
+.menu-art img{height:77vh!important;max-width:31vw!important;opacity:.95!important;
+  filter:drop-shadow(0 16px 54px rgba(0,0,0,.92)) saturate(.97) contrast(1.03)!important;
+  -webkit-mask:linear-gradient(180deg,#000 74%,rgba(0,0,0,.55) 91%,transparent 99%);
+  mask:linear-gradient(180deg,#000 74%,rgba(0,0,0,.55) 91%,transparent 99%)}
+.menu-art .a1{left:1vw!important;bottom:-3.5vh!important}
+.menu-art .a2{right:1vw!important;bottom:-3.5vh!important}
+.menu-art .a2{transform:scaleX(-1)}
 .menu-art:after{background:radial-gradient(ellipse 42% 66% at 50% 52%,
   rgba(6,5,12,.97) 34%,rgba(6,5,12,.86) 58%,rgba(6,5,12,.35) 76%,transparent 86%)!important}
 .menu-main{z-index:6!important}
@@ -2608,6 +2635,9 @@ class Battle {
     this.rankTier = cfg.enemyTier;
     this.camShake = 0;
     this.camX = 0;
+    this.camY = 0;
+    this.zoom = 1;        // 摄像机缩放 1 ~ 2.2
+    this.freeCam = false; // 手动操控后暂停自动跟随
     this.tickAcc = 0;
     this.scene = SCN_OF(cfg);
     this.bg = this.makeBg();
@@ -3108,7 +3138,9 @@ class Battle {
   }
 
   updateCam(dt){
+    if(this.freeCam) return; // 手动操控期间不抢镜头
     // 跟随我方前线：我方最前单位固定在视口 30% 处，后方基地自然留在画面里
+    const visW = VW / this.zoom, visH = H / this.zoom;
     let mf = -1, ef = -1;
     for(const u of this.units){
       if(u.dead) continue;
@@ -3116,34 +3148,61 @@ class Battle {
       else { if(ef < 0 || u.x < ef) ef = u.x; }
     }
     let tgt;
-    if(mf >= 0) tgt = mf - VW*0.30;
-    else if(ef >= 0) tgt = ef - VW*0.70;
+    if(mf >= 0) tgt = mf - visW*0.30;
+    else if(ef >= 0) tgt = ef - visW*0.70;
     else tgt = 0;
-    tgt = Math.max(0, Math.min(W - VW, tgt));
+    tgt = Math.max(0, Math.min(W - visW, tgt));
     this.camX += (tgt - this.camX) * Math.min(1, dt*3.4);
+    const ty = Math.max(0, (H - visH)/2);
+    this.camY += (ty - this.camY) * Math.min(1, dt*3.4);
+  }
+
+  /* ---------- 摄像机：自由平移与缩放 ---------- */
+  camClamp(){
+    const visW = VW / this.zoom, visH = H / this.zoom;
+    this.camX = Math.max(0, Math.min(Math.max(0, W - visW), this.camX));
+    this.camY = Math.max(0, Math.min(Math.max(0, H - visH), this.camY));
+  }
+  moveCam(dx, dy){
+    this.camX += dx; this.camY += dy; this.camClamp();
+  }
+  setZoom(z){
+    z = Math.max(1, Math.min(2, Math.round(z*100)/100));
+    const oldW = VW / this.zoom, oldH = H / this.zoom;
+    const cx = this.camX + oldW/2, cy = this.camY + oldH/2;
+    this.zoom = z;
+    const visW = VW/z, visH = H/z;
+    this.camX = cx - visW/2; this.camY = cy - visH/2;
+    this.camClamp();
+  }
+  resetCam(){
+    this.zoom = 1; this.camY = 0; this.freeCam = false; this.camClamp();
   }
 
   /* ---------- 渲染 ---------- */
   render(ctx, cw, ch, dpr){
-    const scale = Math.min(cw/VW, ch/H);
-    const ox = (cw - VW*scale)/2, oy = (ch - H*scale)/2;
+    const z = this.zoom || 1;
+    // 虚拟视口 VW×H 等比放进画布；缩放时保持同一画面框，只缩小取景范围
+    const boxW = Math.min(cw, ch*VW/H), boxH = boxW*H/VW;
+    const ox = (cw - boxW)/2, oy = (ch - boxH)/2;
+    const scale = boxW / (VW/z);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.fillStyle = '#050409';
     ctx.fillRect(0,0,cw,ch);
     const shake = (OPTS && OPTS.shake === 0) ? 0 : this.camShake;
     const jx = (Math.random()-.5)*shake, jy = (Math.random()-.5)*shake;
-    const cam = Math.max(0, Math.min(W - VW, Math.round(this.camX)));
-    ctx.setTransform(dpr*scale,0,0,dpr*scale, dpr*(ox+jx), dpr*(oy+jy));
+    const visW = VW / z, visH = H / z;
+    const cam = Math.max(0, Math.min(Math.max(0, W - visW), this.camX));
+    const camY = Math.max(0, Math.min(Math.max(0, H - visH), this.camY || 0));
+    ctx.setTransform(dpr*scale,0,0,dpr*scale, dpr*(ox - cam*scale + jx), dpr*(oy - camY*scale + jy));
 
-    // 背景：按镜头切片
+    // 背景：整张场景底图（随镜头与缩放一起动）
     if(this.bg){
-      const bw = Math.min(VW, this.bg.width - cam);
-      ctx.drawImage(this.bg, cam, 0, bw, H, 0, 0, bw, H);
+      ctx.drawImage(this.bg, 0, 0);
     }
 
     // 世界层
     ctx.save();
-    ctx.translate(-cam, 0);
 
     scnWeather(ctx, this.t, this.scene);
 
@@ -3313,7 +3372,7 @@ function menuHtml(){
   return `<section class="screen on menu-screen">
     <canvas class="menu-bg" id="menuBg"></canvas>
     <div class="vignette"></div>
-    <div class="menu-art"><img class="a1" src="assets/units/${artId}_0.webp" alt=""><img class="a2" src="assets/units/${artId}_6.webp" alt=""></div>
+    <div class="menu-art"><img class="a1" src="assets/heroes/${artId}_0.webp" alt="" onerror="this.onerror=null;this.src='assets/units/${artId}_0.webp'"><img class="a2" src="assets/heroes/${artId}_6.webp" alt="" onerror="this.onerror=null;this.src='assets/units/${artId}_6.webp'"></div>
     <div class="menu-top">
       <div class="brand-mini"><b>诡秘对抗赛</b><span>v${APP_VER}</span></div>
       <div class="top-acts">
@@ -3744,6 +3803,12 @@ function battleHtml(cfg){
       <b class="ws-me" id="wsMe" style="left:4.62%"></b>
       <b class="ws-en" id="wsEn" style="left:95.38%"></b>
     </div></div>
+    <div class="camtools">
+      <div class="ct" data-act="uiZoomOut" title="缩小（滚轮向下 / -）">−</div>
+      <div class="ct" data-act="uiZoomIn" title="放大（滚轮向上 / +）">＋</div>
+      <div class="ct wide on" data-act="uiCamFollow" title="回到自动跟随（C）">跟随</div>
+    </div>
+    <div class="camtip" id="camTip">拖动画面平移 · 滚轮缩放 · 双击回中</div>
     <div id="pauseMask" class="pausemask">
       <div class="pause-card">
         <div class="pc-title">已 暂 停</div>
@@ -3797,6 +3862,8 @@ function startBattle(cfg){
   state.last = 0;
   fitCanvas();
   renderDock(b);
+  bindCamera(b);
+  camUI();
   window.addEventListener('resize', fitCanvas);
   cancelAnimationFrame(state.raf);
   state.raf = requestAnimationFrame(loop);
@@ -3812,6 +3879,67 @@ function fitCanvas(){
   cv.height = Math.max(200, Math.floor(r.height*dpr));
   state.ctx = cv.getContext('2d');
   state.cw = r.width; state.ch = r.height; state.dpr = dpr;
+}
+
+/* ---------- 摄像机操控（拖拽 / 滚轮 / 双击 / 键盘 / 按钮） ---------- */
+function camUI(){
+  const b = state.battle; if(!b) return;
+  const el = document.querySelector('.camtools [data-act="uiCamFollow"]');
+  if(el) el.classList.toggle('on', !b.freeCam);
+  const zi = document.querySelector('.camtools [data-act="uiZoomIn"]');
+  const zo = document.querySelector('.camtools [data-act="uiZoomOut"]');
+  if(zi) zi.style.opacity = b.zoom >= 2.2 ? '.38' : '';
+  if(zo) zo.style.opacity = b.zoom <= 1 ? '.38' : '';
+}
+
+function bindCamera(b){
+  const cv = $('#cv'); if(!cv) return;
+  const pxScale = () => Math.min((state.cw||1)/VW, (state.ch||1)/H) * b.zoom;
+  let dragging = false, sx = 0, sy = 0, cx0 = 0, cy0 = 0, moved = false;
+
+  cv.addEventListener('pointerdown', e=>{
+    if(e.button !== 0 || b.over) return;
+    dragging = true; moved = false;
+    sx = e.clientX; sy = e.clientY; cx0 = b.camX; cy0 = b.camY;
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    cv.classList.add('drag');
+  });
+  cv.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if(!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    moved = true;
+    b.freeCam = true; camUI();
+    const s = pxScale();
+    b.camX = cx0 - dx/s; b.camY = cy0 - dy/s; b.camClamp();
+  });
+  const up = e=>{
+    if(!dragging) return;
+    dragging = false; cv.classList.remove('drag');
+    try{ cv.releasePointerCapture(e.pointerId); }catch(err){}
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+
+  cv.addEventListener('wheel', e=>{
+    if(b.over) return;
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    const s = pxScale();
+    const wx = b.camX + (e.clientX - r.left)/s;
+    const wy = b.camY + (e.clientY - r.top)/s;
+    const z0 = b.zoom;
+    b.setZoom(b.zoom * (e.deltaY < 0 ? 1.12 : 1/1.12));
+    if(b.zoom !== z0){
+      b.freeCam = true;
+      const s2 = pxScale();
+      b.camX = wx - (e.clientX - r.left)/s2;
+      b.camY = wy - (e.clientY - r.top)/s2;
+      b.camClamp(); camUI();
+    }
+  }, { passive:false });
+
+  cv.addEventListener('dblclick', ()=>{ b.resetCam(); camUI(); });
 }
 
 /* =======================================================================
@@ -5144,7 +5272,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.7.0';
+const APP_VER = '1.8.0';
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
@@ -5292,6 +5420,9 @@ document.addEventListener('click', ev=>{
     b.speed = b.speed===1 ? 1.5 : (b.speed===1.5 ? 2 : 1);
     const sb = $('#btnSpeed'); if(sb) sb.innerHTML = (b.speed===1?'1×':b.speed+'×')+'<em>倍速</em>';
   }
+  else if(act==='uiZoomIn'){ if(!b) return; b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); }
+  else if(act==='uiZoomOut'){ if(!b) return; b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); }
+  else if(act==='uiCamFollow'){ if(!b) return; b.resetCam(); camUI(); SFX.click(); }
   else if(act==='uiQuit'){ SFX.click(); if(b && b.paused) uiPauseState(false); openQuitConfirm(); }
   else if(act==='uiSurrender' || act==='uiSurrenderNow'){ closeModal(); endBattle(); go('hub'); }
   else if(act==='uiRetry'){
@@ -5368,6 +5499,15 @@ document.addEventListener('keydown', ev=>{
     return;
   }
   if(modalOpen || b.paused) return;
+  if(ev.key==='c' || ev.key==='C'){ b.resetCam(); camUI(); return; }
+  if(ev.key==='+' || ev.key==='='){ b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); return; }
+  if(ev.key==='-' || ev.key==='_'){ b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); return; }
+  if(ev.key==='ArrowLeft' || ev.key==='ArrowRight'){
+    ev.preventDefault();
+    b.freeCam = true; camUI();
+    b.moveCam(ev.key==='ArrowLeft' ? -110 : 110, 0);
+    return;
+  }
   if(ev.key>='0' && ev.key<='9'){
     const seq = ev.key==='0' ? 0 : +ev.key;
     b.build('left', b.dockPath, seq);
@@ -5607,12 +5747,18 @@ function helpHtml(){
         '<div class="help-card"><h4>人 机 对 抗</h4>' +
           '<p>没有固定关卡，对手强度跟着你的段位走。<br>' +
           '十个段位对应序列 9 至序列 0，每个段位需累积若干胜场才升段：胜 +1 星，败 -1 星，不降段。</p></div>' +
+        '<div class="help-card"><h4>镜 头</h4>' +
+          '<p>战场可以自由看：<b>按住左键拖动</b>平移，<b>滚轮</b>以指针为中心缩放（1×–2.2×），<b>双击</b>或按 <span class="keycap">C</span> 回到自动跟随。<br>' +
+          '手动动过镜头后自动跟随会暂停，避免和你的操作抢画面。</p></div>' +
       '</div>' +
       '<div class="help-card" style="margin-top:12px"><h4>操 作</h4>' +
         '<p><span class="keycap">1</span>–<span class="keycap">0</span> 造兵（0 对应序列 0）　' +
         '<span class="keycap">空格</span> 暂停 / 继续　' +
         '<span class="keycap">ESC</span> 暂停 或 返回　' +
         '<span class="keycap">F11</span> 全屏<br>' +
+        '<span class="keycap">←</span><span class="keycap">→</span> 平移镜头　' +
+        '<span class="keycap">+</span><span class="keycap">-</span> 缩放　' +
+        '<span class="keycap">C</span> 镜头复位<br>' +
         '鼠标悬停兵种卡查看完整介绍，点击卡片直接造兵。</p></div>' +
     '</div></section>';
 }
