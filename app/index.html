@@ -236,6 +236,7 @@ body{
 .crow .cn{flex:0 0 96px;font-size:12.5px;color:#e2d8c0;letter-spacing:.04em;font-family:'Noto Serif SC',serif}
 .crow .cd2{flex:1;font-size:11px;color:#8b8494;line-height:1.6}
 .crow .cs{flex:0 0 auto;font-size:10px;color:#6d6678}
+.crow .cprev{flex:0 0 50px;height:58px;display:block}
 .scroll::-webkit-scrollbar{width:5px;height:5px}
 .scroll::-webkit-scrollbar-thumb{background:rgba(201,168,106,.2)}
 .scroll::-webkit-scrollbar-track{background:transparent}
@@ -282,14 +283,1146 @@ const SEQ_UNL  = [0, 220, 480, 850, 1400, 2100, 3000, 4200, 5800, 8000];
 const SEQ_CAP  = [99, 12, 10, 9, 8, 7, 6, 5, 3, 1];
 
 const ARCH = {
-  melee:   {hp:1.12, atk:1.00, spd:1.05, rng:1.00, cost:1.00, size:24, label:'近战'},
-  tank:    {hp:1.75, atk:0.74, spd:0.86, rng:1.00, cost:1.14, size:30, label:'重装'},
-  ranged:  {hp:0.82, atk:0.96, spd:0.96, rng:2.55, cost:1.05, size:21, label:'远程'},
-  mage:    {hp:0.74, atk:1.26, spd:0.94, rng:2.20, cost:1.14, size:22, label:'秘法'},
-  support: {hp:0.84, atk:0.70, spd:1.00, rng:2.05, cost:1.02, size:21, label:'辅助'},
-  assassin:{hp:0.72, atk:1.36, spd:1.46, rng:0.92, cost:1.06, size:21, label:'刺杀'},
-  fly:     {hp:0.86, atk:1.06, spd:1.26, rng:1.00, cost:1.10, size:22, label:'飞行'}
+  melee:   {hp:1.12, atk:1.00, spd:1.05, rng:1.00, cost:1.00, size:28, label:'近战'},
+  tank:    {hp:1.75, atk:0.74, spd:0.86, rng:1.00, cost:1.14, size:34, label:'重装'},
+  ranged:  {hp:0.82, atk:0.96, spd:0.96, rng:2.55, cost:1.05, size:25, label:'远程'},
+  mage:    {hp:0.74, atk:1.26, spd:0.94, rng:2.20, cost:1.14, size:26, label:'秘法'},
+  support: {hp:0.84, atk:0.70, spd:1.00, rng:2.05, cost:1.02, size:25, label:'辅助'},
+  assassin:{hp:0.72, atk:1.36, spd:1.46, rng:0.92, cost:1.06, size:25, label:'刺杀'},
+  fly:     {hp:0.86, atk:1.06, spd:1.26, rng:1.00, cost:1.10, size:26, label:'飞行'}
 };
+
+/* =======================================================================
+   兵种外观表：22 途径 × 10 序列 = 220 套独立形象
+   k=躯干骨 kind  h=头饰  w=手持物  x=周身特效  a=该兵种强调色
+   顺序：序列 9 → 序列 0
+   ======================================================================= */
+const LOOKS = {
+diviner:[
+ {k:'robe',h:'cap',w:'orb',x:'stars',a:'#cbb8ff'},
+ {k:'suit',h:'jester',w:'dagger',x:'none',a:'#ff8b9a'},
+ {k:'suit',h:'tophat',w:'cards',x:'petals',a:'#e8dcc0'},
+ {k:'robe',h:'mask',w:'dagger',x:'fog',a:'#bfc7d6'},
+ {k:'coat',h:'hat',w:'chain',x:'fog',a:'#c9b48a'},
+ {k:'robe',h:'hood',w:'staff',x:'fog',a:'#9fb4ff'},
+ {k:'robe',h:'lens',w:'book',x:'runes',a:'#d9c08a'},
+ {k:'suit',h:'tophat',w:'orb',x:'stars',a:'#fff0c0'},
+ {k:'suit',h:'hood',w:'lantern',x:'fog',a:'#c9b8a0'},
+ {k:'robe',h:'mask',w:'scepter',x:'fog',a:'#ffd98a'}
+],
+apprentice:[
+ {k:'coat',h:'cap',w:'none',x:'none',a:'#9cc0e8'},
+ {k:'suit',h:'cap',w:'cards',x:'petals',a:'#7fd4ff'},
+ {k:'robe',h:'hood',w:'orb',x:'stars',a:'#a8c8ff'},
+ {k:'coat',h:'none',w:'book',x:'runes',a:'#cdd9ee'},
+ {k:'coat',h:'hat',w:'staff',x:'fog',a:'#b8a888'},
+ {k:'robe',h:'hood',w:'staff',x:'runes',a:'#7fa8ff'},
+ {k:'winged',h:'hood',w:'none',x:'stars',a:'#9fd8ff'},
+ {k:'robe',h:'hood',w:'scepter',x:'runes',a:'#8fb8ff'},
+ {k:'robe',h:'tiara',w:'scepter',x:'stars',a:'#dfe9ff'},
+ {k:'winged',h:'halo',w:'scepter',x:'stars',a:'#a8e0ff'}
+],
+thief:[
+ {k:'coat',h:'hood',w:'dagger',x:'none',a:'#b99a7a'},
+ {k:'suit',h:'hat',w:'pistol',x:'none',a:'#e8c66a'},
+ {k:'coat',h:'lens',w:'orb',x:'runes',a:'#c0a8e0'},
+ {k:'ragged',h:'hood',w:'lantern',x:'flame',a:'#ff9a4a'},
+ {k:'robe',h:'cap',w:'orb',x:'fog',a:'#b8a0ff'},
+ {k:'organic',h:'hood',w:'claw',x:'tentacle',a:'#8a6ab0'},
+ {k:'suit',h:'mask',w:'staff',x:'runes',a:'#c9a0ff'},
+ {k:'mech',h:'gear',w:'dagger',x:'gears',a:'#d0a060'},
+ {k:'mech',h:'gear',w:'none',x:'gears',a:'#e0c070'},
+ {k:'mech',h:'gear',w:'scepter',x:'gears',a:'#b090ff'}
+],
+spectator:[
+ {k:'coat',h:'hat',w:'book',x:'none',a:'#cfd8e0'},
+ {k:'coat',h:'lens',w:'none',x:'eye',a:'#b8d0e0'},
+ {k:'coat',h:'none',w:'bell',x:'runes',a:'#e8e0d0'},
+ {k:'robe',h:'hood',w:'scepter',x:'fog',a:'#a890d0'},
+ {k:'robe',h:'cap',w:'orb',x:'fog',a:'#b0c0f0'},
+ {k:'robe',h:'mask',w:'chain',x:'tentacle',a:'#a898c8'},
+ {k:'robe',h:'veil',w:'chain',x:'runes',a:'#d8d0f0'},
+ {k:'holy',h:'halo',w:'none',x:'eye',a:'#e8e8f0'},
+ {k:'suit',h:'none',w:'book',x:'runes',a:'#e0d8c8'},
+ {k:'winged',h:'crown',w:'book',x:'stars',a:'#d8d0e8'}
+],
+bard:[
+ {k:'holy',h:'hood',w:'book',x:'petals',a:'#ffe9b0'},
+ {k:'holy',h:'cowl',w:'lantern',x:'flame',a:'#ffe0a0'},
+ {k:'holy',h:'tiara',w:'scepter',x:'flame',a:'#ffd070'},
+ {k:'suit',h:'hat',w:'book',x:'runes',a:'#f0e8d8'},
+ {k:'holy',h:'halo',w:'spear',x:'spark',a:'#fff0c0'},
+ {k:'holy',h:'halo',w:'scepter',x:'spark',a:'#ffffff'},
+ {k:'holy',h:'tiara',w:'shield',x:'runes',a:'#fff4d0'},
+ {k:'winged',h:'halo',w:'wingblade',x:'stars',a:'#ffe8b0'},
+ {k:'winged',h:'halo',w:'scepter',x:'stars',a:'#fff8e8'},
+ {k:'winged',h:'crown',w:'scepter',x:'flame',a:'#ffd24a'}
+],
+reader:[
+ {k:'coat',h:'lens',w:'book',x:'none',a:'#e0d0b0'},
+ {k:'coat',h:'cap',w:'orb',x:'none',a:'#d8c8a8'},
+ {k:'robe',h:'hood',w:'chain',x:'runes',a:'#c8b090'},
+ {k:'robe',h:'hood',w:'book',x:'runes',a:'#e8dcc0'},
+ {k:'robe',h:'cowl',w:'staff',x:'runes',a:'#b8a888'},
+ {k:'robe',h:'veil',w:'cards',x:'eye',a:'#e8d8a8'},
+ {k:'robe',h:'lens',w:'none',x:'eye',a:'#c8b8a0'},
+ {k:'winged',h:'halo',w:'scepter',x:'eye',a:'#e8e4d8'},
+ {k:'winged',h:'halo',w:'orb',x:'eye',a:'#fff0c8'},
+ {k:'giant',h:'tiara',w:'scepter',x:'runes',a:'#ece4d4'}
+],
+sailor:[
+ {k:'coat',h:'cap',w:'none',x:'none',a:'#8fb8d8'},
+ {k:'ragged',h:'none',w:'ax',x:'none',a:'#c88a6a'},
+ {k:'coat',h:'hat',w:'orb',x:'fog',a:'#d0b070'},
+ {k:'winged',h:'hood',w:'wingblade',x:'spark',a:'#a8e0f0'},
+ {k:'robe',h:'none',w:'bell',x:'drip',a:'#6fc8e0'},
+ {k:'robe',h:'hood',w:'staff',x:'spark',a:'#90b0d8'},
+ {k:'armor',h:'crown',w:'spear',x:'drip',a:'#4fc0e8'},
+ {k:'wraith',h:'hood',w:'staff',x:'spark',a:'#7090c0'},
+ {k:'armor',h:'crown',w:'spear',x:'spark',a:'#c0a0ff'},
+ {k:'giant',h:'crown',w:'scepter',x:'spark',a:'#a070ff'}
+],
+mystic:[
+ {k:'robe',h:'hood',w:'dagger',x:'runes',a:'#c88a96'},
+ {k:'robe',h:'none',w:'bell',x:'runes',a:'#d0c0c0'},
+ {k:'monk',h:'cowl',w:'chain',x:'fog',a:'#8a7880'},
+ {k:'monk',h:'tiara',w:'staff',x:'petals',a:'#d06070'},
+ {k:'monk',h:'hood',w:'staff',x:'fog',a:'#d8d0c0'},
+ {k:'armor',h:'helm',w:'spear',x:'fog',a:'#a05060'},
+ {k:'armor',h:'helm',w:'greatsword',x:'runes',a:'#c8a060'},
+ {k:'monk',h:'cowl',w:'staff',x:'tentacle',a:'#b05060'},
+ {k:'winged',h:'halo',w:'wingblade',x:'fog',a:'#a07090'},
+ {k:'wraith',h:'none',w:'chain',x:'drip',a:'#c05060'}
+],
+undertaker:[
+ {k:'coat',h:'cap',w:'claw',x:'none',a:'#9098a0'},
+ {k:'ragged',h:'cap',w:'hammer',x:'none',a:'#a89070'},
+ {k:'robe',h:'hood',w:'bell',x:'fog',a:'#a0b0c0'},
+ {k:'robe',h:'hood',w:'staff',x:'runes',a:'#d8d0c0'},
+ {k:'armor',h:'helm',w:'shield',x:'none',a:'#8898a8'},
+ {k:'ragged',h:'helm',w:'sword',x:'drip',a:'#c8c0b0'},
+ {k:'wraith',h:'hood',w:'staff',x:'fog',a:'#708090'},
+ {k:'robe',h:'crown',w:'scythe',x:'fog',a:'#b0a8a0'},
+ {k:'robe',h:'tiara',w:'scepter',x:'fog',a:'#e0dcd0'},
+ {k:'winged',h:'crown',w:'scythe',x:'fog',a:'#d0d0c8'}
+],
+insomniac:[
+ {k:'coat',h:'none',w:'lantern',x:'none',a:'#9aa8c8'},
+ {k:'suit',h:'none',w:'book',x:'petals',a:'#b8c8e8'},
+ {k:'wraith',h:'hood',w:'claw',x:'fog',a:'#8a6aa8'},
+ {k:'robe',h:'veil',w:'bell',x:'fog',a:'#c8c8d8'},
+ {k:'wraith',h:'hood',w:'staff',x:'drip',a:'#a0c0d0'},
+ {k:'coat',h:'hat',w:'lantern',x:'fog',a:'#8898b8'},
+ {k:'monk',h:'crown',w:'staff',x:'fog',a:'#6a5a8a'},
+ {k:'wraith',h:'mask',w:'dagger',x:'fog',a:'#5a5a7a'},
+ {k:'armor',h:'helm',w:'spear',x:'fog',a:'#7a7a9a'},
+ {k:'wraith',h:'none',w:'scepter',x:'fog',a:'#4a4a6a'}
+],
+warrior:[
+ {k:'armor',h:'helm',w:'sword',x:'none',a:'#b0c0d0'},
+ {k:'ragged',h:'none',w:'claw',x:'none',a:'#c8b090'},
+ {k:'coat',h:'cap',w:'ax',x:'none',a:'#a8b0c0'},
+ {k:'armor',h:'crest',w:'sword',x:'spark',a:'#d0dce8'},
+ {k:'armor',h:'helm',w:'shield',x:'none',a:'#8aa0c0'},
+ {k:'coat',h:'hat',w:'sword',x:'none',a:'#c0c8d0'},
+ {k:'armor',h:'crest',w:'spear',x:'spark',a:'#e0e8f0'},
+ {k:'armor',h:'crown',w:'greatsword',x:'stars',a:'#f0e8d0'},
+ {k:'giant',h:'helm',w:'greatsword',x:'spark',a:'#e8d0a0'},
+ {k:'giant',h:'crown',w:'greatsword',x:'flame',a:'#c8a070'}
+],
+hunter:[
+ {k:'coat',h:'cap',w:'bow',x:'none',a:'#d8a070'},
+ {k:'ragged',h:'none',w:'dagger',x:'none',a:'#c88060'},
+ {k:'ragged',h:'cap',w:'lantern',x:'flame',a:'#ff8040'},
+ {k:'coat',h:'hat',w:'pistol',x:'none',a:'#a08080'},
+ {k:'ragged',h:'hat',w:'scythe',x:'drip',a:'#d06040'},
+ {k:'armor',h:'helm',w:'greatsword',x:'flame',a:'#b05040'},
+ {k:'holy',h:'crown',w:'bell',x:'flame',a:'#e0b060'},
+ {k:'robe',h:'hood',w:'staff',x:'spark',a:'#a0a8c0'},
+ {k:'armor',h:'crown',w:'greatsword',x:'flame',a:'#e0a050'},
+ {k:'robe',h:'crown',w:'scepter',x:'flame',a:'#ff5030'}
+],
+assassin:[
+ {k:'suit',h:'mask',w:'dagger',x:'none',a:'#e08a9a'},
+ {k:'robe',h:'veil',w:'dagger',x:'fog',a:'#b07090'},
+ {k:'skirt',h:'tophat',w:'staff',x:'flame',a:'#c060e0'},
+ {k:'skirt',h:'veil',w:'dagger',x:'petals',a:'#ff90b0'},
+ {k:'robe',h:'hood',w:'whip',x:'drip',a:'#d05060'},
+ {k:'wraith',h:'veil',w:'none',x:'fog',a:'#a0a0b0'},
+ {k:'skirt',h:'tiara',w:'dagger',x:'stars',a:'#f0d0e0'},
+ {k:'robe',h:'hood',w:'scepter',x:'spark',a:'#a04060'},
+ {k:'wraith',h:'crown',w:'scepter',x:'flame',a:'#e05030'},
+ {k:'skirt',h:'crown',w:'scepter',x:'drip',a:'#e03060'}
+],
+lawyer:[
+ {k:'suit',h:'none',w:'book',x:'none',a:'#c0a070'},
+ {k:'ragged',h:'none',w:'ax',x:'none',a:'#b09070'},
+ {k:'suit',h:'hat',w:'orb',x:'none',a:'#e8c860'},
+ {k:'suit',h:'tiara',w:'sword',x:'none',a:'#b090a0'},
+ {k:'robe',h:'mask',w:'staff',x:'runes',a:'#a070c0'},
+ {k:'suit',h:'crown',w:'scepter',x:'runes',a:'#9060a0'},
+ {k:'robe',h:'mask',w:'staff',x:'flame',a:'#c060a0'},
+ {k:'robe',h:'crown',w:'scepter',x:'fog',a:'#8070a0'},
+ {k:'suit',h:'crown',w:'dagger',x:'runes',a:'#d0b070'},
+ {k:'giant',h:'crown',w:'scepter',x:'runes',a:'#e8c060'}
+],
+arbiter:[
+ {k:'coat',h:'cap',w:'hammer',x:'none',a:'#a0a8b0'},
+ {k:'coat',h:'cap',w:'pistol',x:'none',a:'#c0c8d0'},
+ {k:'coat',h:'none',w:'lantern',x:'none',a:'#d0d8e0'},
+ {k:'suit',h:'wig',w:'hammer',x:'runes',a:'#e0d8c8'},
+ {k:'armor',h:'helm',w:'chain',x:'spark',a:'#a0a8b8'},
+ {k:'robe',h:'tiara',w:'book',x:'runes',a:'#e8e0c0'},
+ {k:'ragged',h:'hood',w:'chain',x:'fog',a:'#908890'},
+ {k:'holy',h:'tiara',w:'scepter',x:'runes',a:'#e8e4d8'},
+ {k:'giant',h:'helm',w:'scepter',x:'runes',a:'#f0e8d0'},
+ {k:'winged',h:'crown',w:'hammer',x:'spark',a:'#fff0d0'}
+],
+farmer:[
+ {k:'ragged',h:'hat',w:'hammer',x:'petals',a:'#c8c070'},
+ {k:'coat',h:'cap',w:'flask',x:'petals',a:'#e8e8d0'},
+ {k:'robe',h:'tiara',w:'scythe',x:'petals',a:'#e0c060'},
+ {k:'coat',h:'lens',w:'flask',x:'tentacle',a:'#a8b880'},
+ {k:'organic',h:'horns',w:'staff',x:'tentacle',a:'#7aa050'},
+ {k:'robe',h:'hood',w:'flask',x:'flame',a:'#d0b060'},
+ {k:'giant',h:'hat',w:'none',x:'fog',a:'#807870'},
+ {k:'organic',h:'hood',w:'staff',x:'tentacle',a:'#a0b080'},
+ {k:'organic',h:'horns',w:'staff',x:'petals',a:'#6ab060'},
+ {k:'giant',h:'tiara',w:'scepter',x:'petals',a:'#c8d070'}
+],
+apothecary:[
+ {k:'coat',h:'cap',w:'flask',x:'none',a:'#e0a0b0'},
+ {k:'coat',h:'hat',w:'whip',x:'tentacle',a:'#c09060'},
+ {k:'suit',h:'none',w:'claw',x:'drip',a:'#e04060'},
+ {k:'robe',h:'hood',w:'flask',x:'fog',a:'#b060a0'},
+ {k:'robe',h:'hood',w:'book',x:'drip',a:'#c03050'},
+ {k:'robe',h:'crown',w:'staff',x:'drip',a:'#a02040'},
+ {k:'robe',h:'hood',w:'staff',x:'runes',a:'#c060c0'},
+ {k:'organic',h:'none',w:'staff',x:'tentacle',a:'#e07090'},
+ {k:'skirt',h:'tiara',w:'scepter',x:'petals',a:'#f0c0d0'},
+ {k:'robe',h:'crown',w:'orb',x:'petals',a:'#e04070'}
+],
+criminal:[
+ {k:'ragged',h:'none',w:'dagger',x:'drip',a:'#a07060'},
+ {k:'winged',h:'none',w:'wingblade',x:'drip',a:'#c8a0a0'},
+ {k:'coat',h:'hat',w:'sword',x:'none',a:'#a08080'},
+ {k:'organic',h:'horns',w:'claw',x:'flame',a:'#c04030'},
+ {k:'robe',h:'veil',w:'none',x:'petals',a:'#e080b0'},
+ {k:'giant',h:'horns',w:'scepter',x:'flame',a:'#a03020'},
+ {k:'wraith',h:'hood',w:'staff',x:'fog',a:'#907090'},
+ {k:'suit',h:'tiara',w:'scepter',x:'drip',a:'#e03040'},
+ {k:'organic',h:'crown',w:'scepter',x:'drip',a:'#90a050'},
+ {k:'giant',h:'horns',w:'scepter',x:'tentacle',a:'#c03030'}
+],
+prisoner:[
+ {k:'ragged',h:'none',w:'chain',x:'none',a:'#b0a080'},
+ {k:'ragged',h:'none',w:'dagger',x:'none',a:'#a09080'},
+ {k:'beast',h:'animal',w:'claw',x:'none',a:'#a09070'},
+ {k:'ragged',h:'helm',w:'claw',x:'drip',a:'#90a080'},
+ {k:'wraith',h:'none',w:'none',x:'fog',a:'#a0c0c0'},
+ {k:'mech',h:'none',w:'none',x:'gears',a:'#c0a080'},
+ {k:'monk',h:'cowl',w:'none',x:'fog',a:'#807880'},
+ {k:'organic',h:'horns',w:'claw',x:'tentacle',a:'#908870'},
+ {k:'giant',h:'horns',w:'claw',x:'drip',a:'#b08080'},
+ {k:'giant',h:'hood',w:'chain',x:'runes',a:'#c8c0a0'}
+],
+seer:[
+ {k:'robe',h:'hood',w:'orb',x:'stars',a:'#a090e0'},
+ {k:'coat',h:'cap',w:'claw',x:'runes',a:'#b0a090'},
+ {k:'robe',h:'tophat',w:'staff',x:'flame',a:'#9070d0'},
+ {k:'robe',h:'hood',w:'book',x:'runes',a:'#d0c090'},
+ {k:'robe',h:'tiara',w:'orb',x:'stars',a:'#8070d0'},
+ {k:'robe',h:'mask',w:'staff',x:'runes',a:'#a080e0'},
+ {k:'robe',h:'veil',w:'cards',x:'eye',a:'#c0a0f0'},
+ {k:'holy',h:'none',w:'book',x:'stars',a:'#e8e0f0'},
+ {k:'robe',h:'crown',w:'scepter',x:'runes',a:'#c0a0ff'},
+ {k:'robe',h:'hood',w:'lantern',x:'stars',a:'#7050a0'}
+],
+polymath:[
+ {k:'coat',h:'cap',w:'hammer',x:'gears',a:'#d0b080'},
+ {k:'coat',h:'hat',w:'hammer',x:'none',a:'#c0a070'},
+ {k:'coat',h:'lens',w:'orb',x:'none',a:'#d8c090'},
+ {k:'mech',h:'gear',w:'none',x:'gears',a:'#d0a060'},
+ {k:'robe',h:'hood',w:'orb',x:'stars',a:'#8090c0'},
+ {k:'robe',h:'mask',w:'flask',x:'flame',a:'#c09060'},
+ {k:'armor',h:'helm',w:'book',x:'runes',a:'#c0a070'},
+ {k:'robe',h:'none',w:'book',x:'runes',a:'#d8c8a8'},
+ {k:'holy',h:'halo',w:'book',x:'stars',a:'#f0e0b0'},
+ {k:'winged',h:'gear',w:'greatsword',x:'gears',a:'#e0c070'}
+],
+monster:[
+ {k:'organic',h:'none',w:'claw',x:'tentacle',a:'#a8a8a0'},
+ {k:'mech',h:'gear',w:'hammer',x:'gears',a:'#a0a0a8'},
+ {k:'suit',h:'cap',w:'cards',x:'petals',a:'#e8e0a0'},
+ {k:'monk',h:'cowl',w:'none',x:'fog',a:'#806060'},
+ {k:'suit',h:'tophat',w:'cards',x:'none',a:'#e0c060'},
+ {k:'robe',h:'hood',w:'staff',x:'fog',a:'#707080'},
+ {k:'wraith',h:'mask',w:'none',x:'runes',a:'#a090b0'},
+ {k:'robe',h:'veil',w:'orb',x:'eye',a:'#d8d8e0'},
+ {k:'beast',h:'none',w:'none',x:'gears',a:'#d0d8e0'},
+ {k:'mech',h:'gear',w:'scepter',x:'gears',a:'#e8d090'}
+]
+};
+
+/* =======================================================================
+   兵种形象绘制：按 LOOKS 表给 220 个兵种各自的外观
+   ======================================================================= */
+const LOOK_AT = (function(){
+  const m = {};
+  for(const pid in LOOKS){
+    LOOKS[pid].forEach(function(v,i){ m[pid+'|'+(9-i)] = v; });
+  }
+  return m;
+})();
+function lookOf(pathId, seq){
+  return LOOK_AT[pathId+'|'+seq] || {k:'robe',h:'hood',w:'none',x:'none',a:'#d8d0c0'};
+}
+
+function hexA(hex, a){
+  let h = (hex||'#cccccc').replace('#','');
+  if(h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  const n = parseInt(h,16)||0;
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
+
+function drawUnitNew(ctx, u, t){
+  const s = u.st.size * 1.12;
+  const L = lookOf(u.pathId, u.seq);
+  const C = u.color, A = L.a;
+  const rimB = u.side==='left' ? '#f0d79a' : '#e06056';
+  const rim = u.side==='left' ? 'rgba(240,215,154,.60)' : 'rgba(224,96,86,.64)';
+  const dk1 = u.side==='left' ? 'rgba(46,38,68,.97)' : 'rgba(72,30,38,.97)';
+  const dk2 = u.side==='left' ? 'rgba(12,9,22,.99)' : 'rgba(20,8,12,.99)';
+  const bob = Math.sin(t*3 + u.bob)*1.2;
+  ctx.save();
+  ctx.translate(u.x, u.y + bob);
+  if(L.k==='giant') ctx.scale(1.12, 1.12);
+  if(u.side==='right') ctx.scale(-1, 1);
+  // 影子
+  ctx.fillStyle='rgba(0,0,0,.42)';
+  ctx.beginPath(); ctx.ellipse(0, s*0.95, s*0.86, s*0.30, 0, 0, 6.29); ctx.fill();
+  // 阵营地环
+  if(!u.noRing){
+    ctx.strokeStyle = u.side==='left' ? 'rgba(240,215,154,.34)' : 'rgba(224,96,86,.38)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(0, s*0.95, s*0.92, s*0.33, 0, 0, 6.29); ctx.stroke();
+  }
+  if(u.stealth) ctx.globalAlpha = 0.32;
+  if(u.auraA||u.auraS||u.auraD){
+    ctx.strokeStyle = C; ctx.globalAlpha = (u.stealth?0.12:0.18);
+    ctx.beginPath(); ctx.arc(0,0,s*2.1,0,6.29); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  }
+  if(u.shield>0){
+    ctx.strokeStyle='rgba(159,208,255,.65)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(0,0,s*1.5,0,6.29); ctx.stroke();
+  }
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  drawSigLayer(ctx, s, L, A, C, t, true);
+  drawBody(ctx, s, L, C, A, rim, dk1, dk2, u);
+  drawHead(ctx, s, L, C, A, rim, t);
+  drawHand(ctx, s, L, C, A, rim, t);
+  drawSigLayer(ctx, s, L, A, C, t, false);
+  // 序列徽记
+  ctx.beginPath(); ctx.arc(0, -s*0.99, s*0.205, 0, 6.29);
+  ctx.fillStyle='rgba(6,4,12,.97)'; ctx.fill();
+  ctx.strokeStyle=A; ctx.lineWidth=1.9; ctx.stroke();
+  ctx.fillStyle='#f7efda';
+  ctx.font='700 '+Math.round(s*0.30)+'px "Noto Serif SC",serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(u.side==='right'){ ctx.save(); ctx.scale(-1,1); ctx.fillText(String(u.seq), 0, -s*0.985); ctx.restore(); }
+  else ctx.fillText(String(u.seq), 0, -s*0.985);
+  // 状态点
+  const sy = -s*2.78;
+  const dots = [];
+  if(u.burnT>0) dots.push('#e08a3a');
+  if(u.poiT>0) dots.push('#7fbd8f');
+  if(u.stunT>0) dots.push('#e8d3a0');
+  if(u.fearT>0) dots.push('#9a7ae0');
+  if(u.curseT>0) dots.push('#a05a8a');
+  if(u.slowT>0) dots.push('#6fa8dc');
+  dots.slice(0,4).forEach((c,i)=>{
+    ctx.fillStyle=c; ctx.beginPath(); ctx.arc(-s+3+i*6, sy, 2.1, 0, 6.29); ctx.fill();
+  });
+  // 血条
+  if(u.hp < u.maxHp*0.999 || u.shield>0){
+    const w = s*1.66, h = 3;
+    ctx.fillStyle='rgba(0,0,0,.62)';
+    ctx.fillRect(-w/2, -s*2.54, w, h);
+    ctx.fillStyle = u.side==='left' ? '#6fbd7f' : '#c0504d';
+    ctx.fillRect(-w/2, -s*2.54, w*Math.max(0,u.hp/u.maxHp), h);
+    if(u.shield>0){
+      ctx.fillStyle='rgba(159,208,255,.85)';
+      ctx.fillRect(-w/2, -s*2.54-2.4, w*Math.min(1, u.shield/(u.maxHp*0.4)), 1.8);
+    }
+  }
+  ctx.restore();
+}
+
+function bodyGrad(ctx, s, C, A, dk1, dk2){
+  const g = ctx.createLinearGradient(0, -s*1.72, 0, s*0.28);
+  g.addColorStop(0, A);
+  g.addColorStop(.28, C);
+  g.addColorStop(.64, dk1);
+  g.addColorStop(1, dk2);
+  return g;
+}
+
+/* ---------------- 躯干 ---------------- */
+function drawBody(ctx, s, L, C, A, rim, dk1, dk2, u){
+  const k = L.k;
+  const g = bodyGrad(ctx, s, C, A, dk1, dk2);
+  if(k==='winged'){
+    ctx.fillStyle = 'rgba(232,228,216,.16)';
+    ctx.strokeStyle = A; ctx.lineWidth = 1.3; ctx.globalAlpha = .62;
+    for(const dir of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(dir*s*0.24, -s*1.06);
+      ctx.quadraticCurveTo(dir*s*1.38, -s*1.66, dir*s*1.12, -s*0.32);
+      ctx.quadraticCurveTo(dir*s*0.72, -s*0.56, dir*s*0.24, -s*0.80);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(dir*s*0.30, -s*0.86);
+      ctx.quadraticCurveTo(dir*s*0.98, -s*1.18, dir*s*0.92, -s*0.54);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = u.stealth?0.32:1;
+  }
+  ctx.beginPath();
+  if(k==='coat'){
+    ctx.moveTo(-s*0.46, s*0.04);
+    ctx.lineTo(-s*0.43, -s*0.96);
+    ctx.quadraticCurveTo(-s*0.30, -s*1.24, 0, -s*1.26);
+    ctx.quadraticCurveTo(s*0.30, -s*1.24, s*0.43, -s*0.96);
+    ctx.lineTo(s*0.46, s*0.04);
+    ctx.closePath();
+  } else if(k==='armor'){
+    ctx.moveTo(-s*0.44, -s*1.18);
+    ctx.lineTo(-s*0.34, s*0.06);
+    ctx.lineTo(s*0.34, s*0.06);
+    ctx.lineTo(s*0.44, -s*1.18);
+    ctx.closePath();
+  } else if(k==='ragged'){
+    ctx.moveTo(-s*0.48, s*0.02);
+    ctx.quadraticCurveTo(-s*0.45, -s*0.90, -s*0.28, -s*1.26);
+    ctx.lineTo(s*0.28, -s*1.26);
+    ctx.quadraticCurveTo(s*0.45, -s*0.90, s*0.48, s*0.02);
+    ctx.lineTo(s*0.32, s*0.14); ctx.lineTo(s*0.17, 0);
+    ctx.lineTo(0, s*0.16); ctx.lineTo(-s*0.17, 0);
+    ctx.lineTo(-s*0.32, s*0.14);
+    ctx.closePath();
+  } else if(k==='suit'){
+    ctx.moveTo(-s*0.36, s*0.10);
+    ctx.lineTo(-s*0.38, -s*0.98);
+    ctx.quadraticCurveTo(-s*0.28, -s*1.24, 0, -s*1.26);
+    ctx.quadraticCurveTo(s*0.28, -s*1.24, s*0.38, -s*0.98);
+    ctx.lineTo(s*0.36, s*0.10);
+    ctx.lineTo(0, s*0.02);
+    ctx.closePath();
+  } else if(k==='holy'){
+    ctx.moveTo(-s*0.50, s*0.14);
+    ctx.quadraticCurveTo(-s*0.46, -s*0.80, -s*0.26, -s*1.24);
+    ctx.lineTo(s*0.26, -s*1.24);
+    ctx.quadraticCurveTo(s*0.46, -s*0.80, s*0.50, s*0.14);
+    ctx.quadraticCurveTo(0, s*0.30, -s*0.50, s*0.14);
+    ctx.closePath();
+  } else if(k==='monk'){
+    ctx.moveTo(-s*0.52, s*0.10);
+    ctx.quadraticCurveTo(-s*0.50, -s*0.86, -s*0.30, -s*1.22);
+    ctx.lineTo(s*0.30, -s*1.22);
+    ctx.quadraticCurveTo(s*0.50, -s*0.86, s*0.52, s*0.10);
+    ctx.closePath();
+  } else if(k==='organic'){
+    ctx.moveTo(-s*0.48, s*0.06);
+    ctx.bezierCurveTo(-s*0.60, -s*0.50, -s*0.36, -s*1.20, -s*0.04, -s*1.24);
+    ctx.bezierCurveTo(s*0.34, -s*1.28, s*0.58, -s*0.60, s*0.48, s*0.04);
+    ctx.bezierCurveTo(s*0.20, s*0.30, -s*0.20, s*0.28, -s*0.48, s*0.06);
+    ctx.closePath();
+  } else if(k==='skirt'){
+    ctx.moveTo(-s*0.28, -s*1.24);
+    ctx.lineTo(s*0.28, -s*1.24);
+    ctx.quadraticCurveTo(s*0.34, -s*0.70, s*0.68, s*0.02);
+    ctx.quadraticCurveTo(s*0.32, s*0.22, 0, s*0.08);
+    ctx.quadraticCurveTo(-s*0.32, s*0.22, -s*0.68, s*0.02);
+    ctx.quadraticCurveTo(-s*0.34, -s*0.70, -s*0.28, -s*1.24);
+    ctx.closePath();
+  } else if(k==='giant'){
+    ctx.moveTo(-s*0.58, s*0.10);
+    ctx.quadraticCurveTo(-s*0.56, -s*0.90, -s*0.34, -s*1.26);
+    ctx.lineTo(s*0.34, -s*1.26);
+    ctx.quadraticCurveTo(s*0.56, -s*0.90, s*0.58, s*0.10);
+    ctx.quadraticCurveTo(0, s*0.26, -s*0.58, s*0.10);
+    ctx.closePath();
+  } else {
+    ctx.moveTo(-s*0.52, s*0.04);
+    ctx.quadraticCurveTo(-s*0.50, -s*0.84, -s*0.29, -s*1.28);
+    ctx.lineTo(s*0.29, -s*1.28);
+    ctx.quadraticCurveTo(s*0.50, -s*0.84, s*0.52, s*0.04);
+    ctx.quadraticCurveTo(0, s*0.22, -s*0.52, s*0.04);
+    ctx.closePath();
+  }
+  if(k==='beast'){
+    ctx.save();
+    ctx.translate(-s*0.02, -s*0.62); ctx.rotate(-0.16);
+    ctx.beginPath(); ctx.ellipse(0,0,s*0.42,s*0.60,0,0,6.29);
+    ctx.restore();
+  }
+  if(k==='mech'){
+    ctx.rect(-s*0.40, -s*1.18, s*0.80, s*1.24);
+  }
+  if(k==='wraith'){
+    const g2 = ctx.createLinearGradient(0, -s*1.3, 0, s*0.46);
+    g2.addColorStop(0, A); g2.addColorStop(.24, C); g2.addColorStop(.55, dk1); g2.addColorStop(1, 'rgba(10,8,18,0)');
+    ctx.beginPath();
+    ctx.moveTo(-s*0.46, -s*0.10);
+    ctx.quadraticCurveTo(-s*0.44, -s*0.90, -s*0.26, -s*1.26);
+    ctx.lineTo(s*0.26, -s*1.26);
+    ctx.quadraticCurveTo(s*0.44, -s*0.90, s*0.46, -s*0.10);
+    ctx.quadraticCurveTo(s*0.24, s*0.38, 0, s*0.18);
+    ctx.quadraticCurveTo(-s*0.24, s*0.38, -s*0.46, -s*0.10);
+    ctx.closePath();
+    ctx.fillStyle = g2; ctx.fill();
+    ctx.strokeStyle = rim; ctx.lineWidth = 1.3; ctx.globalAlpha *= .8; ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else {
+    ctx.fillStyle = g;
+    ctx.shadowColor = C; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = rim; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  // ---- 细节 ----
+  ctx.lineWidth = 1.1;
+  if(k==='robe'){
+    ctx.strokeStyle='rgba(255,255,255,.20)';
+    ctx.beginPath(); ctx.moveTo(-s*0.19,-s*1.22); ctx.lineTo(0,-s*1.00); ctx.lineTo(s*0.19,-s*1.22); ctx.stroke();
+    ctx.strokeStyle=A; ctx.globalAlpha=.28;
+    ctx.beginPath(); ctx.moveTo(-s*0.20,-s*0.76); ctx.lineTo(-s*0.26,s*0.02); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.20,-s*0.76); ctx.lineTo(s*0.26,s*0.02); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='coat'){
+    ctx.strokeStyle='rgba(255,255,255,.20)';
+    ctx.beginPath(); ctx.moveTo(0,-s*1.20); ctx.lineTo(0,s*0.02); ctx.stroke();
+    ctx.fillStyle=A; ctx.globalAlpha=.85;
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(0,-s*0.92+i*s*0.22,s*0.04,0,6.29); ctx.fill(); }
+    ctx.globalAlpha = u.stealth?0.32:1;
+    ctx.strokeStyle=A; ctx.globalAlpha=.35;
+    ctx.beginPath(); ctx.moveTo(-s*0.26,-s*1.14); ctx.lineTo(-s*0.05,-s*0.70); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.26,-s*1.14); ctx.lineTo(s*0.05,-s*0.70); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='armor'){
+    ctx.fillStyle='rgba(255,255,255,.16)';
+    ctx.beginPath(); ctx.ellipse(-s*0.44,-s*1.04,s*0.20,s*0.13,0,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s*0.44,-s*1.04,s*0.20,s*0.13,0,0,6.29); ctx.fill();
+    ctx.strokeStyle=A; ctx.globalAlpha=.45;
+    ctx.beginPath(); ctx.moveTo(0,-s*1.10); ctx.lineTo(0,-s*0.50); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s*0.30,-s*0.42); ctx.lineTo(s*0.30,-s*0.42); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+    ctx.fillStyle=A; ctx.globalAlpha=.40;
+    ctx.fillRect(-s*0.30,-s*0.40,s*0.60,s*0.10);
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='ragged'){
+    ctx.strokeStyle='rgba(0,0,0,.55)';
+    ctx.beginPath(); ctx.moveTo(-s*0.14,-s*0.72); ctx.lineTo(-s*0.06,-s*0.36); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.18,-s*0.52); ctx.lineTo(s*0.24,-s*0.24); ctx.stroke();
+    ctx.strokeStyle=A; ctx.globalAlpha=.25;
+    ctx.beginPath(); ctx.moveTo(-s*0.30,-s*0.92); ctx.lineTo(-s*0.22,-s*0.20); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='suit'){
+    ctx.fillStyle=A; ctx.globalAlpha=.55;
+    ctx.beginPath(); ctx.moveTo(-s*0.13,-s*1.16); ctx.lineTo(s*0.13,-s*1.16); ctx.lineTo(0,-s*0.70); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = u.stealth?0.32:1;
+    ctx.strokeStyle='rgba(255,255,255,.22)';
+    ctx.beginPath(); ctx.moveTo(0,-s*0.64); ctx.lineTo(0,0); ctx.stroke();
+  } else if(k==='holy'){
+    ctx.fillStyle='rgba(255,255,255,.22)';
+    ctx.beginPath(); ctx.moveTo(-s*0.26,-s*1.24); ctx.lineTo(-s*0.10,-s*1.54); ctx.lineTo(-s*0.04,-s*1.18); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(s*0.26,-s*1.24); ctx.lineTo(s*0.10,-s*1.54); ctx.lineTo(s*0.04,-s*1.18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=A; ctx.globalAlpha=.62;
+    ctx.fillRect(-s*0.34,-s*0.50,s*0.68,s*0.11);
+    ctx.globalAlpha = u.stealth?0.32:1;
+    ctx.strokeStyle=A; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(0,-s*0.90,s*0.13,0,6.29); ctx.stroke();
+  } else if(k==='monk'){
+    ctx.strokeStyle=A; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(-s*0.44,-s*0.46); ctx.lineTo(s*0.44,-s*0.46); ctx.stroke();
+    ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-s*0.10,-s*0.46); ctx.lineTo(-s*0.16,-s*0.02); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.10,-s*0.46); ctx.lineTo(s*0.16,-s*0.02); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,-s*0.46,s*0.08,0,6.29); ctx.stroke();
+  } else if(k==='organic'){
+    ctx.fillStyle=A; ctx.globalAlpha=.34;
+    for(const p of [[-0.24,-0.86,0.11],[0.18,-0.60,0.14],[-0.10,-0.26,0.10],[0.26,-0.98,0.08]]){
+      ctx.beginPath(); ctx.arc(s*p[0],s*p[1],s*p[2],0,6.29); ctx.fill();
+    }
+    ctx.globalAlpha = u.stealth?0.32:1;
+    ctx.strokeStyle='rgba(255,255,255,.16)';
+    ctx.beginPath(); ctx.moveTo(-s*0.20,-s*1.02); ctx.quadraticCurveTo(-s*0.02,-s*0.58,-s*0.14,-s*0.08); ctx.stroke();
+  } else if(k==='skirt'){
+    ctx.strokeStyle='rgba(255,255,255,.18)';
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(s*i*0.10,-s*0.64); ctx.quadraticCurveTo(s*i*0.32,-s*0.28,s*i*0.50,s*0.02); ctx.stroke();
+    }
+    ctx.fillStyle=A; ctx.globalAlpha=.55;
+    ctx.fillRect(-s*0.27,-s*0.72,s*0.54,s*0.09);
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='giant'){
+    ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-s*0.12,-s*1.18); ctx.lineTo(-s*0.02,-s*0.78); ctx.lineTo(-s*0.16,-s*0.48); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.18,-s*1.08); ctx.lineTo(s*0.10,-s*0.60); ctx.stroke();
+    ctx.strokeStyle=A; ctx.globalAlpha=.55; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.moveTo(-s*0.34,-s*0.88); ctx.lineTo(s*0.34,-s*0.88); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='beast'){
+    ctx.fillStyle='rgba(12,9,18,.85)';
+    for(let i=0;i<4;i++){
+      const bx = -s*0.42 + i*s*0.10, by = -s*1.06 + i*s*0.06;
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx-s*0.15,by-s*0.15); ctx.lineTo(bx-s*0.02,by+s*0.10); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle='rgba(12,9,18,.9)'; ctx.lineWidth=s*0.13;
+    ctx.beginPath(); ctx.moveTo(s*0.16,-s*0.22); ctx.lineTo(s*0.20,s*0.06); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.36,-s*0.20); ctx.lineTo(s*0.42,s*0.06); ctx.stroke();
+    ctx.strokeStyle=A; ctx.globalAlpha=.4; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(-s*0.28,-s*0.92); ctx.lineTo(s*0.24,-s*0.80); ctx.stroke();
+    ctx.globalAlpha = u.stealth?0.32:1;
+  } else if(k==='mech'){
+    ctx.strokeStyle='rgba(255,255,255,.24)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(-s*0.40,-s*0.64); ctx.lineTo(s*0.40,-s*0.64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,-s*1.16); ctx.lineTo(0,-s*0.66); ctx.stroke();
+    ctx.fillStyle=A; ctx.globalAlpha=.85;
+    for(const p of [[-0.30,-0.96],[0.30,-0.96],[-0.30,-0.40],[0.30,-0.40]]){
+      ctx.beginPath(); ctx.arc(s*p[0],s*p[1],s*0.05,0,6.29); ctx.fill();
+    }
+    ctx.globalAlpha = u.stealth?0.32:1;
+    ctx.strokeStyle=A; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(-s*0.46,-s*1.08,s*0.11,0,6.29); ctx.stroke();
+    ctx.beginPath(); ctx.arc(s*0.46,-s*1.08,s*0.11,0,6.29); ctx.stroke();
+  } else if(k==='winged'){
+    ctx.strokeStyle='rgba(255,255,255,.20)';
+    ctx.beginPath(); ctx.moveTo(0,-s*1.18); ctx.lineTo(0,-s*0.10); ctx.stroke();
+  }
+}
+
+/* ---------------- 头部 ---------------- */
+function drawHead(ctx, s, L, C, A, rim, t){
+  const hy = -s*1.50, hr = s*0.285;
+  const h = L.h;
+  const k = L.k;
+  ctx.save();
+  if(k==='beast'){ ctx.translate(s*0.14, s*0.10); }
+  // 后层
+  if(h==='wig'){
+    ctx.fillStyle='rgba(24,18,34,.96)';
+    for(const dir of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(dir*hr*0.7, hy-hr*0.6);
+      ctx.quadraticCurveTo(dir*s*0.58, hy+s*0.14, dir*s*0.38, hy+s*0.72);
+      ctx.quadraticCurveTo(dir*s*0.14, hy+s*0.48, dir*hr*0.5, hy+hr*0.4);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  if(h==='horns'){
+    ctx.strokeStyle=A; ctx.lineWidth=Math.max(2, s*0.085);
+    for(const dir of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(dir*hr*0.72, hy-hr*0.60);
+      ctx.quadraticCurveTo(dir*s*0.50, hy-s*0.36, dir*s*0.38, hy-s*0.92);
+      ctx.stroke();
+    }
+  }
+  if(h==='veil'){
+    ctx.fillStyle=A; ctx.globalAlpha=.32;
+    ctx.beginPath();
+    ctx.moveTo(-hr*1.08, hy-hr*0.66);
+    ctx.lineTo(hr*1.08, hy-hr*0.66);
+    ctx.quadraticCurveTo(hr*1.55, hy+s*0.48, hr*0.54, hy+s*0.64);
+    ctx.lineTo(-hr*0.54, hy+s*0.64);
+    ctx.quadraticCurveTo(-hr*1.55, hy+s*0.48, -hr*1.08, hy-hr*0.66);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  if(h==='halo'){
+    ctx.strokeStyle=A; ctx.globalAlpha=.22; ctx.lineWidth=7;
+    ctx.beginPath(); ctx.ellipse(0, hy-hr*1.58, s*0.28, s*0.10, 0, 0, 6.29); ctx.stroke();
+    ctx.globalAlpha=.92; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(0, hy-hr*1.58, s*0.28, s*0.10, 0, 0, 6.29); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if(h==='gear'){
+    ctx.save(); ctx.translate(0, hy-hr*0.95); ctx.rotate(t*0.5);
+    ctx.strokeStyle=A; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.arc(0,0,s*0.23,0,6.29); ctx.stroke();
+    for(let i=0;i<6;i++){
+      const a = i/6*6.283;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*s*0.20, Math.sin(a)*s*0.20);
+      ctx.lineTo(Math.cos(a)*s*0.31, Math.sin(a)*s*0.31);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(h==='jester'){
+    for(const dir of [-1,1]){
+      ctx.fillStyle='rgba(30,20,40,.97)'; ctx.strokeStyle=A; ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.moveTo(dir*hr*0.35, hy-hr*0.70);
+      ctx.quadraticCurveTo(dir*s*0.46, hy-s*0.84, dir*s*0.56, hy-s*0.46);
+      ctx.quadraticCurveTo(dir*s*0.26, hy-s*0.60, dir*hr*0.20, hy-hr*0.88);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=A;
+      ctx.beginPath(); ctx.arc(dir*s*0.56, hy-s*0.46, s*0.06, 0, 6.29); ctx.fill();
+    }
+  }
+  // 头：竖椭圆，顶端受光，下颚沉入阴影
+  const hw = hr*0.86;
+  const hg = ctx.createLinearGradient(0, hy-hr*1.02, 0, hy+hr*1.10);
+  hg.addColorStop(0, hexA(A,.36));
+  hg.addColorStop(.46, hexA(A,.17));
+  hg.addColorStop(.82, 'rgba(44,36,58,.95)');
+  hg.addColorStop(1, 'rgba(20,14,30,.98)');
+  ctx.beginPath(); ctx.ellipse(0, hy, hw, hr, 0, 0, 6.29);
+  ctx.fillStyle=hg; ctx.fill();
+  ctx.strokeStyle=hexA(A,.92); ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.ellipse(0, hy, hw, hr, 0, 0, 6.29); ctx.stroke();
+  // 侧光
+  ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.ellipse(0, hy, hw*0.94, hr*0.94, 0, Math.PI*1.10, Math.PI*1.62); ctx.stroke();
+  // 两点幽光
+  if(h==='helm'){
+    ctx.fillStyle='rgba(150,220,255,.72)';
+    ctx.fillRect(-hr*0.62, hy+hr*0.06, hr*1.24, Math.max(1.8, s*0.05));
+  } else if(h==='mask'){
+    // 面具自带眼缝
+  } else {
+    ctx.fillStyle='rgba(214,238,255,.88)'; ctx.shadowColor=A; ctx.shadowBlur=7;
+    ctx.beginPath(); ctx.ellipse(-s*0.062, hy-hr*0.10, s*0.019, s*0.026, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( s*0.062, hy-hr*0.10, s*0.019, s*0.026, 0, 0, 6.29); ctx.fill();
+    ctx.shadowBlur=0;
+  }
+  // 前层
+  if(h==='hood'){
+    ctx.beginPath();
+    ctx.arc(0, hy, hr*1.42, Math.PI*1.02, Math.PI*1.92);
+    ctx.quadraticCurveTo(-s*0.54, hy-s*0.36, -s*0.12, hy-s*0.46);
+    ctx.quadraticCurveTo(-s*0.36, hy-s*0.08, -s*0.36, hy+s*0.18);
+    ctx.closePath();
+    ctx.fillStyle='rgba(13,9,21,.97)'; ctx.fill();
+    ctx.strokeStyle=A; ctx.lineWidth=1.8; ctx.stroke();
+  } else if(h==='cowl'){
+    // 开口兜帽：环形包住头顶与两侧，露出面部
+    ctx.beginPath();
+    ctx.arc(0, hy, s*0.46, Math.PI*0.88, Math.PI*2.12, false);
+    ctx.arc(0, hy, s*0.31, Math.PI*2.12, Math.PI*0.88, true);
+    ctx.closePath();
+    ctx.fillStyle='rgba(10,8,18,.98)'; ctx.fill();
+    ctx.strokeStyle=A; ctx.lineWidth=1.8; ctx.stroke();
+    ctx.fillStyle='rgba(216,238,255,.95)';
+    ctx.beginPath(); ctx.ellipse(-s*0.082, hy+hr*0.04, s*0.024, s*0.032, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( s*0.082, hy+hr*0.04, s*0.024, s*0.032, 0, 0, 6.29); ctx.fill();
+  } else if(h==='hat'){
+    ctx.beginPath(); ctx.ellipse(0, hy-hr*0.74, s*0.60, s*0.12, 0, 0, 6.29);
+    ctx.fillStyle='rgba(26,20,36,.98)'; ctx.fill();
+    ctx.strokeStyle=A; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='rgba(26,20,36,.98)';
+    ctx.fillRect(-s*0.23, hy-hr*0.74-s*0.44, s*0.46, s*0.44);
+    ctx.strokeRect(-s*0.23, hy-hr*0.74-s*0.44, s*0.46, s*0.44);
+    ctx.fillStyle=A; ctx.globalAlpha=.75;
+    ctx.fillRect(-s*0.23, hy-hr*0.74-s*0.12, s*0.46, s*0.06);
+    ctx.globalAlpha = 1;
+  } else if(h==='tophat'){
+    ctx.beginPath(); ctx.ellipse(0, hy-hr*0.78, s*0.44, s*0.10, 0, 0, 6.29);
+    ctx.fillStyle='rgba(20,15,28,.98)'; ctx.fill();
+    ctx.strokeStyle=A; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='rgba(20,15,28,.98)';
+    ctx.fillRect(-s*0.19, hy-hr*0.78-s*0.52, s*0.38, s*0.52);
+    ctx.strokeRect(-s*0.19, hy-hr*0.78-s*0.52, s*0.38, s*0.52);
+  } else if(h==='cap'){
+    ctx.beginPath(); ctx.arc(0, hy-hr*0.50, hr*1.18, Math.PI, 0);
+    ctx.closePath();
+    ctx.fillStyle='rgba(26,20,36,.98)'; ctx.fill();
+    ctx.strokeStyle=A; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle=A; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(hr*0.66, hy-hr*0.54); ctx.lineTo(hr*1.80, hy-hr*0.42); ctx.stroke();
+  } else if(h==='crown'){
+    const y0 = hy-hr*0.80, w = s*0.32;
+    ctx.beginPath(); ctx.moveTo(-w, y0);
+    for(let i=0;i<5;i++){
+      const x0 = -w + (i*2*w/5);
+      ctx.lineTo(x0 + w*0.10, y0-s*0.27);
+      ctx.lineTo(x0 + w*0.20, y0);
+      ctx.lineTo(x0 + w*0.30, y0-s*0.27);
+      ctx.lineTo(x0 + w*0.40, y0);
+    }
+    ctx.lineTo(w, y0); ctx.lineTo(w, y0+s*0.07); ctx.lineTo(-w, y0+s*0.07); ctx.closePath();
+    ctx.fillStyle=A; ctx.globalAlpha=.92; ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1.1; ctx.stroke();
+    ctx.fillStyle='#fff8e0';
+    ctx.beginPath(); ctx.arc(0, y0+s*0.02, s*0.05, 0, 6.29); ctx.fill();
+  } else if(h==='tiara'){
+    const y0 = hy-hr*0.80;
+    ctx.strokeStyle=A; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-s*0.24, y0); ctx.lineTo(s*0.24, y0); ctx.stroke();
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(i*s*0.15, y0); ctx.lineTo(i*s*0.15, y0-s*0.16); ctx.stroke();
+    }
+    ctx.fillStyle=A;
+    ctx.save(); ctx.translate(0,y0-s*0.05); ctx.rotate(Math.PI/4);
+    ctx.fillRect(-s*0.05,-s*0.05,s*0.10,s*0.10); ctx.restore();
+  } else if(h==='mask'){
+    ctx.beginPath(); ctx.ellipse(0, hy+hr*0.08, hr*0.96, hr*1.12, 0, 0, 6.29);
+    const mg = ctx.createLinearGradient(0, hy-hr*1.05, 0, hy+hr*1.20);
+    mg.addColorStop(0, hexA(A,.38));
+    mg.addColorStop(.55, hexA(A,.14));
+    mg.addColorStop(1, 'rgba(12,9,20,.99)');
+    ctx.fillStyle=mg; ctx.fill();
+    ctx.strokeStyle=hexA(A,.92); ctx.lineWidth=1.3; ctx.stroke();
+    ctx.fillStyle='rgba(4,3,8,.95)';
+    ctx.beginPath(); ctx.ellipse(-hr*0.34, hy-hr*0.04, hr*0.21, hr*0.13, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hr*0.34, hy-hr*0.04, hr*0.21, hr*0.13, 0, 0, 6.29); ctx.fill();
+    ctx.strokeStyle='rgba(8,6,14,.85)'; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.moveTo(-hr*0.34, hy+hr*0.46); ctx.quadraticCurveTo(0, hy+hr*0.62, hr*0.34, hy+hr*0.46); ctx.stroke();
+  } else if(h==='helm'){
+    ctx.beginPath();
+    ctx.arc(0, hy, hr*1.18, Math.PI*0.92, Math.PI*2.08);
+    ctx.lineTo(hr*1.04, hy+hr*0.88);
+    ctx.lineTo(-hr*1.04, hy+hr*0.88);
+    ctx.closePath();
+    ctx.fillStyle='rgba(28,26,36,.98)'; ctx.fill();
+    ctx.strokeStyle=rim; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.strokeStyle=A; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(0, hy-hr*1.18); ctx.lineTo(0, hy-hr*0.34); ctx.stroke();
+    ctx.strokeStyle='rgba(150,210,250,.65)'; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.moveTo(-hr*0.60, hy+hr*0.12); ctx.lineTo(hr*0.60, hy+hr*0.12); ctx.stroke();
+  } else if(h==='animal'){
+    ctx.fillStyle='rgba(16,12,24,.97)';
+    for(const dir of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(dir*hr*0.72, hy-hr*0.54);
+      ctx.lineTo(dir*hr*1.42, hy-hr*1.58);
+      ctx.lineTo(dir*hr*0.22, hy-hr*0.92);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(hr*0.80, hy-hr*0.16);
+    ctx.lineTo(hr*1.66, hy+hr*0.26);
+    ctx.lineTo(hr*0.78, hy+hr*0.60);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=rim; ctx.lineWidth=1.1; ctx.stroke();
+    ctx.fillStyle='rgba(210,236,255,.9)';
+    ctx.beginPath(); ctx.ellipse(hr*0.24, hy-hr*0.12, s*0.020, s*0.028, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-hr*0.24, hy-hr*0.12, s*0.020, s*0.028, 0, 0, 6.29); ctx.fill();
+  } else if(h==='lens'){
+    ctx.strokeStyle=A; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.arc(hr*0.50, hy-hr*0.02, s*0.11, 0, 6.29); ctx.stroke();
+    ctx.globalAlpha=.4; ctx.strokeStyle='#fff'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(hr*0.50, hy-hr*0.02, s*0.08, -2.2, 0.4); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle=A; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(hr*0.58, hy+s*0.08); ctx.lineTo(hr*0.86, hy+s*0.44); ctx.stroke();
+  } else if(h==='crest'){
+    ctx.strokeStyle=A; ctx.lineWidth=2.2;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*hr*0.32, hy-hr*0.92);
+      ctx.quadraticCurveTo(i*hr*0.60, hy-hr*1.80, i*hr*0.22, hy-hr*2.02);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------------- 手持物 ---------------- */
+function drawHand(ctx, s, L, C, A, rim, t){
+  const w = L.w;
+  const W1 = Math.max(1.8, s*0.09);
+  ctx.save();
+  ctx.translate(s*0.45, -s*0.90); ctx.scale(1.14,1.14); ctx.translate(-s*0.45, s*0.90);
+  if(w!=='none'){
+    // 持握的手
+    ctx.beginPath(); ctx.arc(s*0.38, -s*0.86, s*0.10, 0, 6.29);
+    ctx.fillStyle=A; ctx.globalAlpha=.92; ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=1; ctx.stroke();
+  }
+  if(w==='sword' || w==='greatsword'){
+    const big = w==='greatsword';
+    const ex = big ? 1.36 : 1.12, ey = big ? -1.74 : -1.50;
+    ctx.strokeStyle='rgba(246,242,228,.96)'; ctx.lineWidth = big ? s*0.19 : s*0.12;
+    ctx.beginPath(); ctx.moveTo(s*0.34, -s*0.70); ctx.lineTo(s*ex, s*ey); ctx.stroke();
+    ctx.lineWidth = big ? s*0.10 : Math.max(1.3, s*0.065);
+    ctx.beginPath(); ctx.moveTo(s*0.14, -s*(big?0.98:0.90)); ctx.lineTo(s*(big?0.68:0.62), -s*(big?0.46:0.54)); ctx.stroke();
+    ctx.fillStyle=A; ctx.beginPath(); ctx.arc(s*ex, s*ey, s*0.06, 0, 6.29); ctx.fill();
+  } else if(w==='dagger'){
+    ctx.strokeStyle='rgba(240,236,222,.94)'; ctx.lineWidth=s*0.11;
+    ctx.beginPath(); ctx.moveTo(s*0.38, -s*0.76); ctx.lineTo(s*0.86, -s*1.14); ctx.stroke();
+    ctx.lineWidth=Math.max(1.2,s*0.055);
+    ctx.beginPath(); ctx.moveTo(s*0.30, -s*0.86); ctx.lineTo(s*0.50, -s*0.68); ctx.stroke();
+  } else if(w==='staff'){
+    ctx.strokeStyle='rgba(214,194,152,.94)'; ctx.lineWidth=W1;
+    ctx.beginPath(); ctx.moveTo(s*0.50, -s*0.22); ctx.lineTo(s*0.62, -s*2.00); ctx.stroke();
+    ctx.fillStyle=A; ctx.shadowColor=A; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.arc(s*0.62, -s*2.06, s*0.18, 0, 6.29); ctx.fill();
+    ctx.shadowBlur=0;
+  } else if(w==='bow'){
+    ctx.strokeStyle='rgba(216,192,148,.94)'; ctx.lineWidth=W1;
+    ctx.beginPath(); ctx.arc(s*0.24, -s*0.96, s*0.66, -1.05, 1.05); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.1;
+    ctx.beginPath();
+    ctx.moveTo(s*0.24+Math.cos(-1.05)*s*0.66, -s*0.96+Math.sin(-1.05)*s*0.66);
+    ctx.lineTo(s*0.24+Math.cos(1.05)*s*0.66, -s*0.96+Math.sin(1.05)*s*0.66);
+    ctx.stroke();
+  } else if(w==='orb'){
+    ctx.fillStyle=A; ctx.shadowColor=A; ctx.shadowBlur=14;
+    ctx.beginPath(); ctx.arc(s*0.64, -s*1.02, s*0.18, 0, 6.29); ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=1.1;
+    ctx.beginPath(); ctx.ellipse(s*0.64, -s*1.02, s*0.26, s*0.10, t*0.8, 0, 6.29); ctx.stroke();
+  } else if(w==='book'){
+    ctx.fillStyle='rgba(240,230,206,.96)';
+    ctx.beginPath(); ctx.moveTo(s*0.28,-s*0.98); ctx.lineTo(s*0.58,-s*1.10); ctx.lineTo(s*0.58,-s*0.70); ctx.lineTo(s*0.28,-s*0.62); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(s*0.60,-s*1.10); ctx.lineTo(s*0.88,-s*0.96); ctx.lineTo(s*0.88,-s*0.58); ctx.lineTo(s*0.60,-s*0.70); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=A; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(s*0.59,-s*1.10); ctx.lineTo(s*0.59,-s*0.70); ctx.stroke();
+  } else if(w==='hammer'){
+    ctx.strokeStyle='rgba(208,188,152,.94)'; ctx.lineWidth=W1;
+    ctx.beginPath(); ctx.moveTo(s*0.32,-s*0.50); ctx.lineTo(s*0.86,-s*1.52); ctx.stroke();
+    ctx.save(); ctx.translate(s*0.88,-s*1.56); ctx.rotate(-0.6);
+    ctx.fillStyle=A; ctx.globalAlpha=.92;
+    ctx.fillRect(-s*0.18,-s*0.11,s*0.36,s*0.22);
+    ctx.globalAlpha=1; ctx.strokeStyle=rim; ctx.lineWidth=1.1; ctx.strokeRect(-s*0.18,-s*0.11,s*0.36,s*0.22);
+    ctx.restore();
+  } else if(w==='scythe'){
+    ctx.strokeStyle='rgba(200,182,148,.94)'; ctx.lineWidth=W1;
+    ctx.beginPath(); ctx.moveTo(s*0.66,-s*0.16); ctx.lineTo(s*0.54,-s*2.08); ctx.stroke();
+    ctx.fillStyle=A; ctx.globalAlpha=.9;
+    ctx.beginPath(); ctx.moveTo(s*0.54,-s*2.06);
+    ctx.quadraticCurveTo(s*1.38,-s*2.14,s*1.42,-s*1.46);
+    ctx.quadraticCurveTo(s*1.00,-s*1.82,s*0.54,-s*1.86);
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle=rim; ctx.lineWidth=1; ctx.stroke();
+  } else if(w==='scepter'){
+    ctx.strokeStyle='rgba(216,196,152,.94)'; ctx.lineWidth=W1;
+    ctx.beginPath(); ctx.moveTo(s*0.48,-s*0.34); ctx.lineTo(s*0.60,-s*1.88); ctx.stroke();
+    ctx.save(); ctx.translate(s*0.60,-s*1.98); ctx.rotate(Math.PI/4);
+    ctx.fillStyle=A; ctx.globalAlpha=.96;
+    ctx.fillRect(-s*0.11,-s*0.11,s*0.22,s*0.22);
+    ctx.globalAlpha=1; ctx.strokeStyle=rim; ctx.lineWidth=1; ctx.strokeRect(-s*0.11,-s*0.11,s*0.22,s*0.22);
+    ctx.restore();
+  } else if(w==='claw'){
+    ctx.strokeStyle='rgba(242,234,216,.92)'; ctx.lineWidth=Math.max(1.5,s*0.065);
+    for(const p of [[0.64,-0.48],[0.68,-0.76],[0.58,-1.04]]){
+      ctx.beginPath(); ctx.moveTo(s*0.18,-s*0.90);
+      ctx.quadraticCurveTo(s*0.50,-s*0.94,s*p[0],s*p[1]); ctx.stroke();
+    }
+  } else if(w==='lantern'){
+    ctx.strokeStyle='rgba(202,192,172,.9)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(s*0.62,-s*1.12,s*0.11,Math.PI,0); ctx.stroke();
+    ctx.fillStyle=A; ctx.globalAlpha=.46;
+    ctx.fillRect(s*0.48,-s*1.08,s*0.28,s*0.34);
+    ctx.globalAlpha=1; ctx.strokeStyle=rim; ctx.lineWidth=1.2;
+    ctx.strokeRect(s*0.48,-s*1.08,s*0.28,s*0.34);
+    ctx.fillStyle='#fff3c0'; ctx.shadowColor='#ffd070'; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.arc(s*0.62,-s*0.92,s*0.07,0,6.29); ctx.fill();
+    ctx.shadowBlur=0;
+  } else if(w==='chain'){
+    ctx.strokeStyle='rgba(200,200,210,.92)'; ctx.lineWidth=Math.max(1.2,s*0.055);
+    for(let i=0;i<3;i++){
+      ctx.beginPath(); ctx.ellipse(s*(0.46+0.04*(i%2)), -s*(0.94+i*0.26), s*0.06, s*0.12, 0, 0, 6.29); ctx.stroke();
+    }
+  } else if(w==='cards'){
+    for(let i=-1;i<=1;i++){
+      ctx.save(); ctx.translate(s*0.58, -s*0.96); ctx.rotate(i*0.42);
+      ctx.fillStyle='rgba(248,244,232,.97)';
+      ctx.fillRect(-s*0.06,-s*0.18,s*0.12,s*0.36);
+      ctx.strokeStyle=A; ctx.lineWidth=1.1; ctx.strokeRect(-s*0.06,-s*0.18,s*0.12,s*0.36);
+      ctx.restore();
+    }
+  } else if(w==='spear'){
+    ctx.strokeStyle='rgba(218,198,162,.94)'; ctx.lineWidth=Math.max(1.5,s*0.065);
+    ctx.beginPath(); ctx.moveTo(s*0.06,-s*0.28); ctx.lineTo(s*1.30,-s*1.64); ctx.stroke();
+    ctx.fillStyle='rgba(246,242,228,.96)';
+    ctx.beginPath(); ctx.moveTo(s*1.46,-s*1.78); ctx.lineTo(s*1.20,-s*1.64); ctx.lineTo(s*1.32,-s*1.46); ctx.closePath(); ctx.fill();
+  } else if(w==='shield'){
+    ctx.beginPath();
+    ctx.moveTo(s*0.34,-s*1.12); ctx.lineTo(s*0.86,-s*1.02); ctx.lineTo(s*0.90,-s*0.22);
+    ctx.quadraticCurveTo(s*0.62,s*0.16,s*0.34,-s*0.14);
+    ctx.closePath();
+    ctx.fillStyle='rgba(16,13,26,.95)'; ctx.fill();
+    ctx.fillStyle=A; ctx.globalAlpha=.38; ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle=rim; ctx.lineWidth=1.8; ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.32)'; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.moveTo(s*0.62,-s*0.96); ctx.lineTo(s*0.62,-s*0.22); ctx.stroke();
+  } else if(w==='pistol'){
+    ctx.strokeStyle='rgba(200,204,216,.96)'; ctx.lineWidth=Math.max(1.8,s*0.095);
+    ctx.beginPath(); ctx.moveTo(s*0.40,-s*0.94); ctx.lineTo(s*0.96,-s*1.04); ctx.stroke();
+    ctx.lineWidth=Math.max(1.3,s*0.07);
+    ctx.beginPath(); ctx.moveTo(s*0.66,-s*0.96); ctx.lineTo(s*0.58,-s*0.62); ctx.stroke();
+  } else if(w==='flask'){
+    ctx.fillStyle=A; ctx.globalAlpha=.65;
+    ctx.beginPath(); ctx.arc(s*0.56,-s*0.90,s*0.13,0,6.29); ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(232,232,244,.85)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.arc(s*0.56,-s*0.90,s*0.13,0,6.29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*0.52,-s*1.02); ctx.lineTo(s*0.52,-s*1.16); ctx.lineTo(s*0.60,-s*1.16); ctx.lineTo(s*0.60,-s*1.02); ctx.stroke();
+  } else if(w==='wingblade'){
+    ctx.fillStyle=A; ctx.globalAlpha=.6; ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1.2;
+    for(const dir of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(dir*s*0.22,-s*0.94);
+      ctx.quadraticCurveTo(dir*s*1.02,-s*1.38,dir*s*0.86,-s*0.42);
+      ctx.quadraticCurveTo(dir*s*0.42,-s*0.58,dir*s*0.22,-s*0.80);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  } else if(w==='whip'){
+    ctx.strokeStyle=A; ctx.lineWidth=Math.max(1.4,s*0.06);
+    ctx.beginPath(); ctx.moveTo(s*0.36,-s*0.74);
+    ctx.bezierCurveTo(s*0.92,-s*1.40,s*1.58,-s*0.92,s*1.66,-s*0.14); ctx.stroke();
+  } else if(w==='bell'){
+    ctx.fillStyle='rgba(228,208,142,.9)';
+    ctx.beginPath();
+    ctx.moveTo(s*0.44,-s*1.24); ctx.lineTo(s*0.80,-s*1.24);
+    ctx.lineTo(s*0.92,-s*0.88); ctx.quadraticCurveTo(s*0.62,-s*0.74,s*0.32,-s*0.88);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=rim; ctx.lineWidth=1.1; ctx.stroke();
+    ctx.fillStyle=A; ctx.beginPath(); ctx.arc(s*0.62,-s*0.78,s*0.06,0,6.29); ctx.fill();
+  } else if(w==='ax'){
+    ctx.strokeStyle='rgba(208,188,152,.94)'; ctx.lineWidth=W1;
+    ctx.beginPath(); ctx.moveTo(s*0.28,-s*0.48); ctx.lineTo(s*0.94,-s*1.54); ctx.stroke();
+    ctx.fillStyle='rgba(222,226,236,.92)';
+    ctx.beginPath();
+    ctx.moveTo(s*0.96,-s*1.56); ctx.quadraticCurveTo(s*1.42,-s*1.46,s*1.24,-s*1.08);
+    ctx.quadraticCurveTo(s*1.04,-s*1.24,s*0.86,-s*1.34);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=rim; ctx.lineWidth=1; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------------- 周身特效 ---------------- */
+function drawSigLayer(ctx, s, L, A, C, t, back){
+  const x = L.x;
+  if(back){
+    if(x==='tentacle'){
+      ctx.strokeStyle=A; ctx.globalAlpha=.6; ctx.lineWidth=Math.max(1.6,s*0.065);
+      for(const dir of [-1,1]){
+        ctx.beginPath(); ctx.moveTo(dir*s*0.18,-s*1.02);
+        ctx.bezierCurveTo(dir*s*0.94,-s*(1.52+0.10*Math.sin(t*2)),
+                          dir*s*0.74,-s*(0.30+0.12*Math.cos(t*1.7)),
+                          dir*s*1.00,-s*0.02);
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+    }
+    return;
+  }
+  if(x==='stars'){
+    ctx.fillStyle=A; ctx.shadowColor=A; ctx.shadowBlur=7;
+    for(let i=0;i<4;i++){
+      const a = t*0.9 + i*1.57;
+      const rx = s*(0.66+0.10*Math.sin(t+i)), ry = s*(1.74+0.14*Math.cos(t*0.8+i));
+      const px = Math.cos(a)*rx, py = -s*0.9 - Math.abs(Math.sin(a))*ry;
+      const r = s*0.055;
+      ctx.beginPath();
+      ctx.moveTo(px, py-r*2); ctx.lineTo(px+r*0.6, py); ctx.lineTo(px, py+r*2); ctx.lineTo(px-r*0.6, py);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.shadowBlur=0;
+  } else if(x==='fog'){
+    ctx.fillStyle=A; ctx.globalAlpha=.15;
+    for(const p of [[-0.44,0.10,0.44,0.17],[0.40,0.16,0.38,0.15]]){
+      const ox = Math.sin(t*0.9 + p[0]*6)*s*0.06;
+      ctx.beginPath(); ctx.ellipse(s*p[0]+ox, s*p[1], s*p[2], s*p[3], 0, 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if(x==='flame'){
+    for(let i=0;i<3;i++){
+      const px = s*(-0.38+i*0.38), hgt = s*(0.24+0.11*Math.sin(t*7+i));
+      ctx.fillStyle = i%2 ? A : 'rgba(255,196,110,.8)';
+      ctx.beginPath();
+      ctx.moveTo(px, s*0.06);
+      ctx.quadraticCurveTo(px-s*0.11, -hgt*0.4, px, -hgt);
+      ctx.quadraticCurveTo(px+s*0.11, -hgt*0.4, px, s*0.06);
+      ctx.fill();
+    }
+  } else if(x==='spark'){
+    ctx.strokeStyle=A; ctx.lineWidth=1.5; ctx.globalAlpha=.8;
+    for(let i=0;i<2;i++){
+      const a0 = t*3 + i*3.1;
+      const x0 = s*0.32*Math.cos(a0), y0 = -s*0.9 + s*0.42*Math.sin(a0);
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      ctx.lineTo(x0+s*0.11, y0-s*0.17);
+      ctx.lineTo(x0-s*0.02, y0-s*0.32);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  } else if(x==='runes'){
+    ctx.strokeStyle=A; ctx.globalAlpha=.42; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.ellipse(0, s*0.92, s*0.82, s*0.25, 0, 0.2, Math.PI-0.2); ctx.stroke();
+    ctx.globalAlpha=.8;
+    for(let i=0;i<3;i++){
+      const a = 0.5 + i*0.9;
+      const px = Math.cos(a)*s*0.78, py = s*0.92 + Math.sin(a)*s*0.21;
+      ctx.save(); ctx.translate(px,py); ctx.rotate(a);
+      ctx.strokeRect(-s*0.04,-s*0.04,s*0.08,s*0.08);
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  } else if(x==='gears'){
+    ctx.strokeStyle=A; ctx.globalAlpha=.65; ctx.lineWidth=1.3;
+    for(let i=0;i<2;i++){
+      const px = s*(i? 0.60 : -0.60), py = -s*(i? 1.44 : 1.66), r = s*(i?0.16:0.12);
+      ctx.save(); ctx.translate(px,py); ctx.rotate(t*(i?-1.2:0.8));
+      ctx.beginPath(); ctx.arc(0,0,r,0,6.29); ctx.stroke();
+      for(let j=0;j<5;j++){
+        const a = j/5*6.283;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r);
+        ctx.lineTo(Math.cos(a)*r*1.5, Math.sin(a)*r*1.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  } else if(x==='petals'){
+    ctx.fillStyle=A;
+    for(let i=0;i<3;i++){
+      const ph = (t*0.5 + i*0.33) % 1;
+      const px = s*(-0.54 + i*0.54 + 0.12*Math.sin(t*2+i));
+      const py = -s*(2.0 - ph*2.1);
+      ctx.globalAlpha = 0.9*(1-ph*0.6);
+      ctx.save(); ctx.translate(px,py); ctx.rotate(t*2+i);
+      ctx.beginPath(); ctx.ellipse(0,0,s*0.08,s*0.038,0,0,6.29); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  } else if(x==='snow'){
+    ctx.fillStyle='#eef2f8';
+    for(let i=0;i<4;i++){
+      const ph = (t*0.6 + i*0.25) % 1;
+      const px = s*(-0.6 + i*0.4 + 0.1*Math.sin(t+i));
+      const py = -s*(2.1 - ph*2.2);
+      ctx.globalAlpha = 0.85*(1-ph*0.5);
+      ctx.beginPath(); ctx.arc(px,py,s*0.038,0,6.29); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  } else if(x==='drip'){
+    ctx.strokeStyle=A; ctx.globalAlpha=.7; ctx.lineWidth=1.5;
+    for(let i=0;i<2;i++){
+      const px = s*(i?0.36:-0.32);
+      const len = s*(0.18+0.08*Math.sin(t*3+i));
+      ctx.beginPath(); ctx.moveTo(px, s*0.14); ctx.lineTo(px, s*0.14+len); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, s*0.14+len+s*0.045, s*0.04, 0, 6.29); ctx.fillStyle=A; ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  } else if(x==='eye'){
+    const py = -s*2.10 + Math.sin(t*1.6)*s*0.06;
+    ctx.fillStyle='rgba(240,232,208,.92)';
+    ctx.beginPath(); ctx.ellipse(0, py, s*0.22, s*0.12, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle=A;
+    ctx.beginPath(); ctx.arc(0, py, s*0.08, 0, 6.29); ctx.fill();
+    ctx.fillStyle='#0b0813';
+    ctx.beginPath(); ctx.arc(0, py, s*0.036, 0, 6.29); ctx.fill();
+  }
+}
+
 
 /* 途径定义：id, 名称, 序列0名, 主色, 源质组, 10 个序列 */
 const PATHS = [];
@@ -1386,157 +2519,7 @@ class Battle {
     ctx.restore();
   }
 
-  drawUnit(ctx, u){
-    const s = u.st.size;
-    const t = this.t;
-    const bob = Math.sin(t*3 + u.bob)*1.2;
-    ctx.save();
-    ctx.translate(u.x, u.y + bob);
-    // 影子
-    ctx.fillStyle='rgba(0,0,0,.4)';
-    ctx.beginPath(); ctx.ellipse(0, s*0.95, s*0.95, s*0.34, 0, 0, 6.29); ctx.fill();
-    // 阵营地环
-    ctx.strokeStyle = u.side==='left' ? 'rgba(240,215,154,.38)' : 'rgba(224,96,86,.42)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, s*0.95, s*1.02, s*0.37, 0, 0, 6.29); ctx.stroke();
-    if(u.stealth) ctx.globalAlpha = 0.32;
-    // 光环
-    if(u.auraA||u.auraS||u.auraD){
-      ctx.strokeStyle=u.color; ctx.globalAlpha=(u.stealth?0.12:0.18);
-      ctx.beginPath(); ctx.arc(0,0,s*2.1,0,6.29); ctx.stroke();
-      ctx.globalAlpha = u.stealth?0.32:1;
-    }
-    // 护盾
-    if(u.shield>0){
-      ctx.strokeStyle='rgba(159,208,255,.65)'; ctx.lineWidth=1.4;
-      ctx.beginPath(); ctx.arc(0,0,s*1.5,0,6.29); ctx.stroke();
-    }
-    const rim = u.side==='left' ? '#f0d79a' : '#e06056';
-    ctx.lineCap='round';
-    // 身后持物
-    if(u.arch==='mage'){
-      ctx.strokeStyle='rgba(214,192,148,.9)'; ctx.lineWidth=2.2;
-      ctx.beginPath(); ctx.moveTo(s*0.64, s*0.06); ctx.lineTo(s*0.78,-s*1.84); ctx.stroke();
-      ctx.shadowColor=u.color; ctx.shadowBlur=14;
-      ctx.fillStyle=u.color; ctx.beginPath(); ctx.arc(s*0.78,-s*1.93, s*0.2, 0, 6.29); ctx.fill();
-      ctx.shadowBlur=0;
-    } else if(u.arch==='fly'){
-      ctx.fillStyle='rgba(232,228,216,.18)';
-      ctx.strokeStyle='rgba(232,228,216,.42)'; ctx.lineWidth=1.2;
-      ctx.beginPath(); ctx.moveTo(-s*0.26,-s*1.06);
-      ctx.quadraticCurveTo(-s*1.3,-s*1.5,-s*1.02,-s*0.42);
-      ctx.quadraticCurveTo(-s*0.7,-s*0.6,-s*0.26,-s*0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(s*0.26,-s*1.06);
-      ctx.quadraticCurveTo(s*1.3,-s*1.5,s*1.02,-s*0.42);
-      ctx.quadraticCurveTo(s*0.7,-s*0.6,s*0.26,-s*0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    // 长袍
-    const robe = ctx.createLinearGradient(0,-s*1.66,0,s*0.14);
-    robe.addColorStop(0, u.color);
-    const dark1 = u.side==='left' ? 'rgba(28,21,44,.97)' : 'rgba(46,16,24,.97)';
-    const dark2 = u.side==='left' ? 'rgba(9,7,16,.99)' : 'rgba(15,6,9,.99)';
-    robe.addColorStop(0.5, dark1);
-    robe.addColorStop(1, dark2);
-    ctx.beginPath();
-    ctx.moveTo(-s*0.52, s*0.04);
-    ctx.quadraticCurveTo(-s*0.5,-s*0.84,-s*0.29,-s*1.28);
-    ctx.lineTo(s*0.29,-s*1.28);
-    ctx.quadraticCurveTo(s*0.5,-s*0.84,s*0.52,s*0.04);
-    ctx.quadraticCurveTo(0,s*0.22,-s*0.52,s*0.04);
-    ctx.closePath();
-    ctx.shadowColor=u.color; ctx.shadowBlur=10;
-    ctx.fillStyle=robe; ctx.fill();
-    ctx.shadowBlur=0;
-    ctx.strokeStyle=rim; ctx.lineWidth=1.8; ctx.stroke();
-    // 领口
-    ctx.strokeStyle = u.side==='left' ? 'rgba(240,215,154,.55)' : 'rgba(224,96,86,.6)';
-    ctx.lineWidth=1.2;
-    ctx.beginPath(); ctx.moveTo(-s*0.19,-s*1.22); ctx.lineTo(0,-s*1.05); ctx.lineTo(s*0.19,-s*1.22); ctx.stroke();
-    // 头
-    ctx.beginPath(); ctx.arc(0,-s*1.52, s*0.26, 0, 6.29);
-    ctx.fillStyle='rgba(17,12,26,.97)'; ctx.fill();
-    ctx.strokeStyle=rim; ctx.lineWidth=1.2; ctx.stroke();
-    // 兜帽
-    ctx.beginPath();
-    ctx.arc(0,-s*1.52, s*0.36, Math.PI*1.02, Math.PI*1.92);
-    ctx.quadraticCurveTo(-s*0.5,-s*1.86,-s*0.12,-s*1.94);
-    ctx.quadraticCurveTo(-s*0.34,-s*1.6,-s*0.34,-s*1.36);
-    ctx.closePath();
-    ctx.fillStyle='rgba(13,9,21,.97)'; ctx.fill();
-    ctx.strokeStyle=u.color; ctx.lineWidth=1.8; ctx.stroke();
-    // 兜帽下两点幽光
-    ctx.fillStyle='#f6ecd0'; ctx.shadowColor=u.color; ctx.shadowBlur=9;
-    ctx.beginPath(); ctx.arc(-s*0.093,-s*1.52,s*0.046,0,6.29); ctx.fill();
-    ctx.beginPath(); ctx.arc(s*0.093,-s*1.52,s*0.046,0,6.29); ctx.fill();
-    ctx.shadowBlur=0;
-    // 序列徽记
-    ctx.beginPath(); ctx.arc(0,-s*0.86, s*0.27, 0, 6.29);
-    ctx.fillStyle='rgba(8,6,14,.94)'; ctx.fill();
-    ctx.strokeStyle=rim; ctx.lineWidth=1.2; ctx.stroke();
-    ctx.fillStyle='#efe6d2';
-    ctx.font='700 '+Math.round(s*0.4)+'px "Noto Serif SC",serif';
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(String(u.seq),0,-s*0.85);
-    // 前景武器
-    if(u.arch==='melee'){
-      ctx.strokeStyle='rgba(242,238,222,.92)'; ctx.lineWidth=2.2;
-      ctx.beginPath(); ctx.moveTo(s*0.4,-s*0.74); ctx.lineTo(s*1.16,-s*1.46); ctx.stroke();
-      ctx.lineWidth=1.6;
-      ctx.beginPath(); ctx.moveTo(s*0.26,-s*0.9); ctx.lineTo(s*0.6,-s*0.58); ctx.stroke();
-    } else if(u.arch==='tank'){
-      ctx.beginPath();
-      ctx.moveTo(s*0.4,-s*1.26); ctx.lineTo(s*0.94,-s*1.2); ctx.lineTo(s*0.99,-s*0.16);
-      ctx.quadraticCurveTo(s*0.69,s*0.24,s*0.37,-s*0.14); ctx.closePath();
-      ctx.fillStyle='rgba(14,11,24,.94)'; ctx.fill();
-      ctx.fillStyle=u.color; ctx.globalAlpha=0.42; ctx.fill(); ctx.globalAlpha=1;
-      ctx.strokeStyle=rim; ctx.lineWidth=2; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(s*0.68,-s*1.0); ctx.lineTo(s*0.68,-s*0.24); ctx.stroke();
-    } else if(u.arch==='ranged'){
-      ctx.strokeStyle='rgba(232,214,170,.92)'; ctx.lineWidth=2.2;
-      ctx.beginPath(); ctx.moveTo(s*0.16,-s*0.58); ctx.lineTo(s*1.24,-s*1.52); ctx.stroke();
-      ctx.fillStyle='rgba(246,240,220,.95)';
-      ctx.beginPath();
-      ctx.moveTo(s*1.32,-s*1.6); ctx.lineTo(s*1.06,-s*1.46); ctx.lineTo(s*1.2,-s*1.32);
-      ctx.closePath(); ctx.fill();
-    } else if(u.arch==='assassin'){
-      ctx.strokeStyle='rgba(236,230,214,.92)'; ctx.lineWidth=2.4;
-      ctx.beginPath(); ctx.moveTo(-s*0.44,-s*0.52); ctx.lineTo(-s*0.94,-s*0.96); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(s*0.44,-s*0.52); ctx.lineTo(s*0.94,-s*0.96); ctx.stroke();
-    } else if(u.arch==='support'){
-      ctx.save();
-      ctx.translate(0,-s*2.0); ctx.rotate(Math.PI/4);
-      ctx.shadowColor=u.color; ctx.shadowBlur=12;
-      ctx.fillStyle=u.color; ctx.fillRect(-s*0.15,-s*0.15,s*0.3,s*0.3);
-      ctx.shadowBlur=0;
-      ctx.strokeStyle=rim; ctx.lineWidth=1.3; ctx.strokeRect(-s*0.15,-s*0.15,s*0.3,s*0.3);
-      ctx.restore();
-    }
-    // 状态点
-    let sy = -s*2.42;
-    const dots = [];
-    if(u.burnT>0) dots.push('#e08a3a');
-    if(u.poiT>0) dots.push('#7fbd8f');
-    if(u.stunT>0) dots.push('#e8d3a0');
-    if(u.fearT>0) dots.push('#9a7ae0');
-    if(u.curseT>0) dots.push('#a05a8a');
-    if(u.slowT>0) dots.push('#6fa8dc');
-    dots.slice(0,4).forEach((c,i)=>{
-      ctx.fillStyle=c; ctx.beginPath(); ctx.arc(-s+3+i*6, sy, 2.1, 0, 6.29); ctx.fill();
-    });
-    // 血条
-    if(u.hp < u.maxHp*0.999 || u.shield>0){
-      const w = s*1.72, h = 3;
-      ctx.fillStyle='rgba(0,0,0,.62)';
-      ctx.fillRect(-w/2, -s*2.24, w, h);
-      ctx.fillStyle = u.side==='left' ? '#6fbd7f' : '#c0504d';
-      ctx.fillRect(-w/2, -s*2.24, w*Math.max(0,u.hp/u.maxHp), h);
-      if(u.shield>0){
-        ctx.fillStyle='rgba(159,208,255,.85)';
-        ctx.fillRect(-w/2, -s*2.24-2.4, w*Math.min(1, u.shield/(u.maxHp*0.4)), 1.8);
-      }
-    }
-    ctx.restore();
-  }
+  drawUnit(ctx, u){ drawUnitNew(ctx, u, this.t); }
 
   drawFx(ctx, f){
     const k = f.life/f.max;
@@ -1616,7 +2599,7 @@ function render(){
     case 'hub': app.innerHTML = hubHtml(); break;
     case 'story': app.innerHTML = storyHtml(); break;
     case 'rank': app.innerHTML = rankHtml(); break;
-    case 'codex': app.innerHTML = codexHtml(); break;
+    case 'codex': app.innerHTML = codexHtml(); paintCodex(); break;
     default: app.innerHTML = menuHtml();
   }
 }
@@ -1819,6 +2802,27 @@ function rankHtml(){
   </section>`;
 }
 
+function paintCodex(){
+  const cvs = document.querySelectorAll('#app canvas.cprev');
+  for(const cv of cvs){
+    const pid = cv.dataset.p, seq = +cv.dataset.s;
+    const st = unitStats(pid, seq);
+    const u = {pathId:pid, seq:seq, side:'left', x:0, y:0, st:st, color:PATH_BY_ID[pid].color,
+      bob:0, hp:1, maxHp:1, shield:0, stealth:false, noRing:true,
+      burnT:0, poiT:0, stunT:0, fearT:0, curseT:0, slowT:0, auraA:0, auraS:0, auraD:0};
+    const c = cv.getContext('2d');
+    c.setTransform(1,0,0,1,0,0);
+    c.clearRect(0,0,cv.width,cv.height);
+    const s = st.size;
+    const k = Math.min(cv.width/(s*2.10), cv.height/(s*3.20));
+    c.save();
+    c.translate(cv.width/2, cv.height*0.865);
+    c.scale(k,k);
+    drawUnitNew(c, u, 0.3);
+    c.restore();
+  }
+}
+
 function codexHtml(){
   let list='';
   PATHS.forEach(p=>{
@@ -1832,6 +2836,7 @@ function codexHtml(){
     const seq = 9-i;
     const st = unitStats(p.id, seq);
     rows += `<div class="crow">
+      <canvas class="cprev" width="100" height="116" data-p="${p.id}" data-s="${seq}"></canvas>
       <div class="sq" style="color:${p.color};border-color:${p.color}55">${seq}</div>
       <div class="cn">${sq[0]}</div>
       <div class="cd2">${sq[3]}
