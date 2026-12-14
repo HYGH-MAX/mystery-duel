@@ -237,7 +237,7 @@ body{
 .crow .cn{flex:0 0 96px;font-size:12.5px;color:#e2d8c0;letter-spacing:.04em;font-family:'Noto Serif SC',serif}
 .crow .cd2{flex:1;font-size:11px;color:#8b8494;line-height:1.6}
 .crow .cs{flex:0 0 auto;font-size:10px;color:#6d6678}
-.crow .cprev{flex:0 0 50px;height:58px;display:block}
+.crow .cprev{flex:0 0 66px;height:78px;display:block;margin-top:-6px}
 .scroll::-webkit-scrollbar{width:5px;height:5px}
 .scroll::-webkit-scrollbar-thumb{background:rgba(201,168,106,.2)}
 .scroll::-webkit-scrollbar-track{background:transparent}
@@ -662,6 +662,35 @@ function rrPath(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 
+/* ===== 兵种立绘（豆包 AI 生成，220 张，assets/units/*.webp） ===== */
+const SPRITE = {};
+let SPR_POKE = false;
+function spriteURL(pathId, seq){ return 'assets/units/' + pathId + '_' + seq + '.webp'; }
+function unitSprite(pathId, seq){
+  const k = pathId + '_' + seq;
+  if(k in SPRITE) return SPRITE[k];
+  SPRITE[k] = null;
+  const im = new Image();
+  im.onload = function(){ SPRITE[k] = im; sprPoke(); };
+  im.onerror = function(){ SPRITE[k] = false; };
+  im.src = spriteURL(pathId, seq);
+  return null;
+}
+function sprPoke(){
+  if(SPR_POKE) return;
+  SPR_POKE = true;
+  setTimeout(function(){
+    SPR_POKE = false;
+    try{ if(document.querySelector('#ucards .ucard')) paintDock(); }catch(e){}
+    try{ if(document.querySelectorAll('#app canvas.cprev').length) paintCodex(); }catch(e){}
+  }, 80);
+}
+function preloadSprites(list){
+  for(const id of list){ if(!id) continue;
+    for(let q=9;q>=0;q--) unitSprite(id, q);
+  }
+}
+
 function drawUnitNew(ctx, u, t){
   const s = u.st.size * 1.12;
   const L = lookOf(u.pathId, u.seq);
@@ -711,14 +740,31 @@ function drawUnitNew(ctx, u, t){
     ctx.beginPath(); ctx.arc(0,0,s*1.5,0,6.29); ctx.fill();
   }
   ctx.lineCap='round'; ctx.lineJoin='round';
-  drawSigLayer(ctx, s, L, A, C, t, true);
-  drawBody(ctx, s, L, C, A, rim, dk1, dk2, u);
-  drawHead(ctx, s, L, C, A, rim, t);
-  drawHand(ctx, s, L, C, A, rim, t);
-  drawSigLayer(ctx, s, L, A, C, t, false);
+  const spr = unitSprite(u.pathId, u.seq);
+  if(spr && spr.width){
+    const ih = s*1.66, iw = ih * (spr.width/spr.height);
+    const bx0 = -iw*0.5, by0 = baseY - ih + s*0.10;
+    if(u.stealth) ctx.globalAlpha = 0.45;
+    ctx.drawImage(spr, bx0, by0, iw, ih);
+    if(!u.stealth){
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.13;
+      ctx.drawImage(spr, bx0, by0, iw, ih);
+      ctx.restore();
+    } else { ctx.globalAlpha = 0.32; }
+  } else {
+    drawSigLayer(ctx, s, L, A, C, t, true);
+    drawBody(ctx, s, L, C, A, rim, dk1, dk2, u);
+    drawHead(ctx, s, L, C, A, rim, t);
+    drawHand(ctx, s, L, C, A, rim, t);
+    drawSigLayer(ctx, s, L, A, C, t, false);
+  }
 
   // 序列徽记（带外辉）
-  const bx = 0, by = -s*0.99, br = s*0.205;
+  const sprTopY = (spr && spr.width) ? (s*0.32 - s*1.66) : (-s*1.02);
+  const bx = 0, by = sprTopY - s*0.15, br = s*0.17;
+  if(!u.noBadge){
   const halo = ctx.createRadialGradient(bx, by, br*0.6, bx, by, br*1.65);
   halo.addColorStop(0, A.replace(/[\d.]+\)$/, '0.20)'));
   halo.addColorStop(1, 'rgba(0,0,0,0)');
@@ -731,11 +777,12 @@ function drawUnitNew(ctx, u, t){
   ctx.fillStyle='#f7efda';
   ctx.font='700 '+Math.round(s*0.30)+'px "Noto Serif SC",serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  if(u.side==='right'){ ctx.save(); ctx.scale(-1,1); ctx.fillText(String(u.seq), 0, -s*0.985); ctx.restore(); }
-  else ctx.fillText(String(u.seq), 0, -s*0.985);
+  if(u.side==='right'){ ctx.save(); ctx.scale(-1,1); ctx.fillText(String(u.seq), 0, by); ctx.restore(); }
+  else ctx.fillText(String(u.seq), 0, by);
+  }
 
   // 状态点
-  const sy = -s*2.30;
+  const sy = sprTopY - s*0.62;
   const dots = [];
   if(u.burnT>0) dots.push('#e08a3a');
   if(u.poiT>0) dots.push('#7fbd8f');
@@ -749,7 +796,7 @@ function drawUnitNew(ctx, u, t){
 
   // 血条
   if(u.hp < u.maxHp*0.999 || u.shield>0){
-    const w = s*1.94, h = 4.2, hy = -s*1.99;
+    const w = s*1.42, h = 4.2, hy = sprTopY - s*0.34;
     ctx.fillStyle = 'rgba(4,3,10,.80)';
     rrPath(ctx, -w/2-1.2, hy-1.2, w+2.4, h+2.4, (h+2.4)/2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.09)';
@@ -2653,7 +2700,7 @@ function render(){
     case 'hub': app.innerHTML = hubHtml(); break;
     case 'story': app.innerHTML = storyHtml(); break;
     case 'rank': app.innerHTML = rankHtml(); break;
-    case 'codex': app.innerHTML = codexHtml(); paintCodex(); break;
+    case 'codex': app.innerHTML = codexHtml(); paintCodex(); preloadSprites([state.codexPath]); break;
     default: app.innerHTML = menuHtml(); paintMenuBg();
   }
 }
@@ -2884,15 +2931,15 @@ function paintCodex(){
     const pid = cv.dataset.p, seq = +cv.dataset.s;
     const st = unitStats(pid, seq);
     const u = {pathId:pid, seq:seq, side:'left', x:0, y:0, st:st, color:PATH_BY_ID[pid].color,
-      bob:0, hp:1, maxHp:1, shield:0, stealth:false, noRing:true,
+      bob:0, hp:1, maxHp:1, shield:0, stealth:false, noRing:true, noBadge:true,
       burnT:0, poiT:0, stunT:0, fearT:0, curseT:0, slowT:0, auraA:0, auraS:0, auraD:0};
     const c = cv.getContext('2d');
     c.setTransform(1,0,0,1,0,0);
     c.clearRect(0,0,cv.width,cv.height);
     const s = st.size;
-    const k = Math.min(cv.width/(s*2.10), cv.height/(s*3.20));
+    const k = Math.min(cv.width/(s*1.74), cv.height/(s*1.78));
     c.save();
-    c.translate(cv.width/2, cv.height*0.865);
+    c.translate(cv.width/2, cv.height/2 + 0.42*s*k);
     c.scale(k,k);
     drawUnitNew(c, u, 0.3);
     c.restore();
@@ -2912,7 +2959,7 @@ function codexHtml(){
     const seq = 9-i;
     const st = unitStats(p.id, seq);
     rows += `<div class="crow">
-      <canvas class="cprev" width="100" height="116" data-p="${p.id}" data-s="${seq}"></canvas>
+      <canvas class="cprev" width="132" height="156" data-p="${p.id}" data-s="${seq}"></canvas>
       <div class="sq" style="color:${p.color};border-color:${p.color}55">${seq}</div>
       <div class="cn">${sq[0]}</div>
       <div class="cd2">${sq[3]}
@@ -3031,6 +3078,7 @@ function startBattle(cfg){
   bEl.innerHTML = battleHtml(cfg);
   closeModal();
   const b = new Battle(cfg);
+  preloadSprites([cfg.pathId, cfg.enemyPath]);
   b.dockPath = cfg.pathId;
   state.battle = b;
   state.last = 0;
@@ -3065,7 +3113,7 @@ function paintDock(){
     ctx.clearRect(0,0,cv.width,cv.height);
     const s = 28;
     const fake = { st:{size:s/1.12}, pathId:path, seq, color:st.color, side:'left',
-      bob:0, hp:1, maxHp:1, noRing:true, stealth:false, shield:0 };
+      bob:0, hp:1, maxHp:1, noRing:true, noBadge:true, stealth:false, shield:0 };
     ctx.save();
     ctx.translate(cv.width/2, cv.height*0.68);
     drawUnitNew(ctx, fake, 0.7);
