@@ -28,7 +28,7 @@
 
 **方式一：直接下载 exe（Windows x64）**
 
-在 Releases 里下载 `诡秘对抗赛.exe`，双击即玩，免安装。首次启动要自解压，等 5～10 秒。
+在 [Releases](https://github.com/HYGH-MAX/mystery-duel/releases) 里下载 `MysteryDuel.exe`（应用内名为《诡秘对抗赛》，GitHub 不支持中文资产名），双击即玩，免安装。首次启动要自解压，等 5～10 秒。
 
 **方式二：浏览器里玩**
 
