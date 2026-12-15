@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.15.0</title>
+<title>诡秘对抗赛 v1.15.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3703,7 +3703,8 @@ class Battle {
             this.camShake = Math.max(this.camShake, crit?4:1.5);
             this.fx.push({t:'dmg', x:bx+rand(-14,14), y:GROUND-rand(40,90), vy:-34, life:.7, max:.7, text:(crit?'✦':'')+Math.round(dmg), color:'#ffb0a0', size: crit?16:12});
             if(u.chainN){} // 对基地不连锁
-            if(this.hp[side]<=0) this.finish(side==='right');
+            // 无尽模式的敌方基座不在这里结束，交给 update 的结算段处理下一波
+            if(this.hp[side]<=0 && !(side==='right' && this.cfg.mode==='endless')) this.finish(side==='right');
           }
         } else {
           u.x += dir*spd*dt;
@@ -6819,9 +6820,15 @@ function openModal(html){
   m.innerHTML = `<div class="modal">${html}</div>`;
   m.classList.add('on');
 }
-function closeModal(){
+function closeModal(force){
   const m = $('#mask');
   m.classList.remove('on'); m.innerHTML='';
+  // 波次确认期间点空白/按 ESC 不算关闭：重新弹回面板，避免战斗卡在暂停
+  const wb = state.battle;
+  if(!force && wb && wb.waveHold && !wb.over){
+    if(window.onWaveHold){ window.onWaveHold(wb); return; }
+    wb.waveHold = false; wb.paused = false;
+  }
   const r = state.volResume;
   if(r){
     state.volResume = null;
@@ -7092,7 +7099,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.15.0';
+const APP_VER = '1.15.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7132,7 +7139,7 @@ function uiPauseState(on){
   const b = state.battle; if(!b) return;
   // 波次间歇期间，暂停键等同「继续下一波」
   if(b.waveHold){
-    if(!on){ closeModal(); b.resumeWave(); toast('进入第 ' + b.wave + ' 波'); }
+    if(!on){ closeModal(true); b.resumeWave(); toast('进入第 ' + b.wave + ' 波'); }
     return;
   }
   b.paused = !!on;
@@ -7358,13 +7365,13 @@ document.addEventListener('click', ev=>{
   else if(act==='uiSettings'){ SFX.click(); openSettings(); }
   else if(act==='waveNext'){
     const b = state.battle;
-    if(b && b.waveHold){ closeModal(); b.resumeWave(); toast('进入第 ' + b.wave + ' 波'); }
-    else closeModal();
+    if(b && b.waveHold){ closeModal(true); b.resumeWave(); toast('进入第 ' + b.wave + ' 波'); }
+    else closeModal(true);
   }
   else if(act==='waveStop'){
     const b = state.battle;
-    if(b && b.waveHold){ closeModal(); b.stopWaveRun(); }
-    else closeModal();
+    if(b && b.waveHold){ closeModal(true); b.stopWaveRun(); }
+    else closeModal(true);
   }
   else if(act==='uiAutoWave'){
     OPTS.autoWave = OPTS.autoWave ? 0 : 1;
@@ -8176,6 +8183,40 @@ function runSelfTest(){
       ok('endless auto wave', b2.wave === 2 && !b2.waveHold, 'wave=' + b2.wave);
       window.onWaveHold = keepHold;
     }catch(e){ ok('endless wave hold', false, e.message); }
+
+    // 2b) 真实战斗路径：单位把敌方基座打到 0 时不能直接结算，必须停在波次确认
+    try{
+      const c3 = Object.assign(baseCfg(), {mode:'endless', enemyTier:8, baseHp:1000, aiPace:99, aiSmart:.5, aiStyle:'swarm', title:'t'});
+      const b3 = new Battle(c3);
+      let u3 = b3.units.find(x=>x.side==='left');
+      if(!u3) u3 = b3.spawn('left', c3.pathId, 9, false);
+      if(!u3) throw new Error('spawn failed');
+      b3.units = [u3];
+      u3.side = 'left'; u3.dead = false; u3.x = RIGHT_BASE - 16;
+      u3.hp = u3.maxHp = 1e7; u3.atk = 1e6; u3.interval = .05; u3.atkTimer = 0;
+      b3.hp.right = 900;
+      for(let i=0;i<90 && !b3.waveHold && !b3.over;i++){
+        b3.units = b3.units.filter(x=>x===u3 || x.side==='left');
+        b3.update(1/60);
+      }
+      const dw = !!b3.waveHold && !b3.over && b3.wave === 1;
+      ok('endless damage hold', dw, 'over=' + b3.over + ' hold=' + b3.waveHold + ' wave=' + b3.wave + ' hp=' + Math.round(b3.hp.right));
+    }catch(e){ ok('endless damage hold', false, e.message); }
+
+    // 2c) 波次确认期间点遮罩空白：面板必须重新弹回，战斗不能卡死
+    try{
+      const c4 = Object.assign(baseCfg(), {mode:'endless', enemyTier:8, baseHp:1000, aiPace:99, aiSmart:.5, aiStyle:'swarm', title:'t'});
+      const b4 = new Battle(c4);
+      const mk = document.getElementById('mask');
+      const keepBattle = state.battle;
+      state.battle = b4;
+      b4.hp.right = 0; b4.update(1/60);
+      const on1 = mk.classList.contains('on');
+      closeModal();
+      const on2 = mk.classList.contains('on');
+      ok('wave hold mask guard', on1 && on2 && b4.waveHold && b4.paused, 'on=' + on1 + ' back=' + on2 + ' hold=' + b4.waveHold);
+      closeModal(true); state.battle = keepBattle; b4.stopWaveRun();
+    }catch(e){ ok('wave hold mask guard', false, e.message); }
 
     // 3) 首领空投
     try{
