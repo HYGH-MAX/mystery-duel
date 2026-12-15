@@ -226,6 +226,13 @@ async function runShots(dirName) {
   await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
     .then((r) => writeLog('AUDIO t2 ' + r));
 
+  // 原创曲（内嵌音频）单独验一次
+  await ev(`(function(){ try{ BGM.setTrack(0); return 'own=' + BGM.name(); }catch(e){ return 'ERR'; } })()`)
+    .then((r) => writeLog('AUDIO own ' + r));
+  await sleep(2600);
+  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4) + ' t=' + BGM.ownTime().toFixed(2) + ' paused=' + BGM.ownPaused(); }catch(e){ return 'ERR ' + e.message; } })()`)
+    .then((r) => writeLog('AUDIO t3 ' + r));
+
   // 设置页：曲目下拉与本地音乐入口
   await ev(`(function(){ try{ openSettings(); return 'ok'; }catch(e){ return 'ERR ' + e.message; } })()`)
     .then((r) => writeLog('SHOT settings ' + r));
