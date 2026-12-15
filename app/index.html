@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.17.0</title>
+<title>诡秘对抗赛 v1.18.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3141,9 +3141,8 @@ class Battle {
   /* ---------- 兵种可用性 ---------- */
   canBuild(side, pathId, seq){
     if(side==='left'){
-      // 无尽试炼：只认自己真正解锁过的序列，未解锁不能租借（人机不受限）
-      if(this.cfg.mode==='endless' && !this.cfg.isUnlocked(pathId, seq)) return false;
-      return true;
+      // 只有真正解锁过的序列才能造；未解锁一律不能上场（训练场的 cfg.isUnlocked 恒为 true）
+      return !!this.cfg.isUnlocked(pathId, seq);
     }
     return seq >= this.cfg.enemyTier;
   }
@@ -3151,7 +3150,6 @@ class Battle {
     const st = unitStats(pathId, seq);
     const bf = this.cfg.buff;
     let v = st.cost;
-    if(side==='left' && !this.cfg.isUnlocked(pathId, seq)) v = st.cost*1.6;
     if(side==='left' && bf && bf.cost) v *= bf.cost;
     return Math.round(v);
   }
@@ -3175,6 +3173,7 @@ class Battle {
     if(this.replayMode) return false;
     // 客机：不在本地模拟，只把指令发给主机
     if(this.netRole === 'client'){
+      if(!this.canBuild(this.mySide, this.cfg.pathId, seq)){ toast('该序列未解锁'); return false; }
       const st0 = unitStats(this.cfg.pathId, seq);
       if(this.gold[this.mySide] < st0.cost){ toast('金币不足'); return false; }
       if(this.cdLeft(this.mySide, this.cfg.pathId, seq) > 0) return false;
@@ -3183,7 +3182,10 @@ class Battle {
       SFX.spawn();
       return true;
     }
-    if(!this.canBuild(side, pathId, seq)){ if(side==='left') toast('该兵种尚未解锁'); return false; }
+    if(!this.canBuild(side, pathId, seq)){
+      if(side==='left') toast('该序列未解锁，去「兵种」页花 ' + fmt(unlockCost(seq)) + ' 金币解锁');
+      return false;
+    }
     const cost = this.costOf(side, pathId, seq);
     const st = unitStats(pathId, seq);
     if(this.gold[side] < cost){ if(side==='left') toast('金币不足'); return false; }
@@ -5040,7 +5042,7 @@ function battleHtml(cfg){
     <div class="dock-top">
       <span id="dockTabs"></span>
       <span class="sp"></span>
-      <span class="mini-tip">${cfg.mode==='endless' ? '点击造兵 · 仅限已解锁序列 · 悬停查看详情' : '点击造兵 · 未解锁序列可租借（费用 ×1.6）· 悬停查看详情'}</span>
+      <span class="mini-tip">点击造兵 · 仅限已解锁序列 · 悬停查看详情</span>
     </div>
     <div class="ucards" id="ucards"></div>
   </div>`;
@@ -5274,7 +5276,7 @@ function tipHTML(pathId, seq, unlocked, cost){
   const st = unitStats(pathId, seq);
   const p = PATH_BY_ID[pathId];
   const lockTip = unlocked ? '' :
-    `<div class="tl">未解锁 · 存档内花 ${fmt(unlockCost(seq))} 金币永久解锁；对局中可租用（${fmt(cost)}，造价 ×1.6）</div>`;
+    `<div class="tl">未解锁 · 在「兵种」页花 ${fmt(unlockCost(seq))} 金币永久解锁后才能上场</div>`;
   return `<div class="tn" style="color:${p.color}">${st.name}<em>序列 ${seq}</em></div>
     <div class="tp">${p.name} · ${p.god} · ${ARCH_TXT[st.arch]||st.archLabel}</div>
     <div class="td">${st.desc}</div>
@@ -5370,7 +5372,7 @@ function renderDock(b){
       <b class="hk">${seq===0?'0':seq}</b>
       <div class="sn">序列 ${seq}</div>
       <div class="un">${st.name}</div>
-      <div class="ug">${cost}${un?'':' <span style="font-size:9px">租</span>'}</div>
+      <div class="ug">${un ? cost : '未解锁'}</div>
       <div class="alive"></div>
       <div class="cd" style="display:none"><i></i><span>0</span></div>
     </div>`);
@@ -5404,8 +5406,9 @@ function tickDock(b){
     }
     const n = b.aliveCount('left', b.dockPath, c.seq);
     c.alive.textContent = n>1 ? n : '';
-    c.costEl.style.color = cost>b.gold.left ? '#8a5a56' : (b.cfg.isUnlocked(b.dockPath,c.seq)?'#f0d79a':'#d9a35b');
-    if(c.root) c.root.classList.toggle('poor', cost > b.gold.left);
+    const cun = b.cfg.isUnlocked(b.dockPath, c.seq);
+    c.costEl.style.color = !cun ? '#7a6a5c' : (cost>b.gold.left ? '#8a5a56' : '#f0d79a');
+    if(c.root) c.root.classList.toggle('poor', cun && cost > b.gold.left);
   }
 }
 
@@ -7118,7 +7121,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.17.0';
+const APP_VER = '1.18.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7777,7 +7780,7 @@ function openUnitInfo(pathId, seq){
         <div class="uinfo-act">攻击 · <b>${AC.atkName}</b>　秘技 · <b>${AC.skName}</b></div>
       </div>
     </div>
-    <div class="uinfo-state">${un?'已解锁 · 可在战斗底栏直接征召':'未解锁 · 存档内花费 '+fmt(cost)+' 金币永久解锁；对局中可租用（造价 ×1.6）'}</div>
+    <div class="uinfo-state">${un?'已解锁 · 可在战斗底栏直接征召':'未解锁 · 「兵种」页花 '+fmt(cost)+' 金币永久解锁后才能上场'}</div>
     <div class="acts"><button class="btn" data-act="uiClose">关 闭</button></div>`);
 }
 
@@ -8043,7 +8046,7 @@ function helpHtml(){
           '造兵消耗金币，每个序列有独立的冷却与同屏上限。</p></div>' +
         '<div class="help-card"><h4>兵 种 解 锁</h4>' +
           '<p>开局只解锁<b>序列 9</b>。在「兵种」里花金币逐级解锁序列 8 到 0，永久生效。<br>' +
-          '对局中也能租用未解锁序列，造价为 1.6 倍。</p></div>' +
+          '未解锁的序列不能上场，底栏里点它会提示解锁价格。</p></div>' +
         '<div class="help-card"><h4>转 跳 途 径</h4>' +
           '<p>相邻途径共享同一源质，可花金币转跳。转跳后解锁目标途径的序列 9，原途径已解锁的兵种全部保留，战斗底栏可切换来源途径。</p></div>' +
         '<div class="help-card"><h4>故 事 模 式</h4>' +
@@ -8636,7 +8639,7 @@ function runSelfTest(){
       closeModal(true); state.battle = keepBattle; b4.stopWaveRun();
     }catch(e){ ok('wave hold mask guard', false, e.message); }
 
-    // 2d) 无尽只开放已解锁兵种：未解锁禁止召唤，其他模式仍可租借
+    // 2d) 未解锁序列任何模式都不能上场（训练场除外）
     try{
       const c5 = Object.assign(baseCfg(), {mode:'endless', enemyTier:8, baseHp:1000, aiPace:99, title:'t',
         isUnlocked:(p,seq)=> seq===9});
@@ -8647,7 +8650,12 @@ function runSelfTest(){
         isUnlocked:(p,seq)=> seq===9});
       const b6 = new Battle(c6);
       const rent = b6.canBuild('left', c6.pathId, 5);
-      ok('endless locked seq', no===false && yes===true && rent===true, 'endless=' + no + '/' + yes + ' rank=' + rent);
+      b6.gold.left = 9999;
+      const built = b6.build('left', c6.pathId, 5);
+      const noUnit = b6.units.filter(function(u){ return u.side==='left' && u.seq===5; }).length === 0;
+      const okUnit = b6.build('left', c6.pathId, 9) && b6.units.filter(function(u){ return u.side==='left' && u.seq===9; }).length === 1;
+      ok('endless locked seq', no===false && yes===true && rent===false && built===false && noUnit && okUnit,
+        'endless=' + no + '/' + yes + ' rank=' + rent + ' built=' + built);
     }catch(e){ ok('endless locked seq', false, e.message); }
 
     // 2e) 每波双方清场重开 + 敌方出兵节奏与决策提升
@@ -8733,7 +8741,7 @@ function runSelfTest(){
       const d2 = Math.abs(u.x - x2);
       ok('open rush', d2 > 0 ? d1 > d2*1.08 : d1 > 0, 'd1=' + d1.toFixed(1) + ' d2=' + d2.toFixed(1));
       // 序列联动：凑 3 个不同序列应给 +4%
-      const b2 = new Battle(Object.assign({}, cfg, {title:'link'}));
+      const b2 = new Battle(Object.assign({}, cfg, {title:'link', isUnlocked:function(){ return true; }}));
       b2.gold.left = 9999;
       [9,8,7,6,5,4].forEach(function(q){ b2.build('left', cfg.pathId, q); });
       for(let i=0;i<10;i++) b2.update(1/60);
