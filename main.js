@@ -311,6 +311,44 @@ function registerIpc() {
     return false;
   });
 
+  /* 界面缩放：普通 invoke，成功返回 true */
+  ipcMain.handle('duel:set-zoom', async (_e, z) => {
+    try {
+      const f = Math.min(1.5, Math.max(0.75, Number(z) || 1));
+      win.webContents.setZoomFactor(f);
+      return true;
+    } catch (err) { return false; }
+  });
+
+  /* 一键诊断：把日志、存档、版本与系统信息并成一份 txt，落到下载目录 */
+  ipcMain.handle('duel:diagnostics', async (_e, payload) => {
+    try {
+      const dir = app.getPath('downloads');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const target = uniquePath(dir, '诡秘对抗赛诊断_' + stamp + '.txt');
+      const logDir = path.join(app.getPath('userData'), 'logs');
+      let logs = '';
+      for (const f of ['renderer.1.log', 'renderer.log']) {
+        try { logs += '\n===== ' + f + ' =====\n' + fs.readFileSync(path.join(logDir, f), 'utf8'); } catch (err) {}
+      }
+      const head = [
+        '诡秘对抗赛 诊断报告',
+        '时间：' + new Date().toString(),
+        '版本：' + (payload && payload.ver ? payload.ver : app.getVersion()),
+        '平台：' + process.platform + ' ' + process.arch + ' / Electron ' + process.versions.electron,
+        '系统：' + require('os').release() + ' 内存 ' + Math.round(require('os').totalmem() / 1073741824) + ' GB',
+        '缩放：' + (payload && payload.zoom ? payload.zoom : 1),
+        '存档：' + (payload && payload.saves ? String(payload.saves).length : 0) + ' 字节'
+      ].join('\n');
+      const body = head + '\n\n===== 存档快照 =====\n' + String((payload && payload.saves) || '(空)') + '\n' + logs;
+      await fsp.writeFile(target, body, 'utf8');
+      shell.showItemInFolder(target);
+      return { ok: true, path: target };
+    } catch (err) {
+      return { ok: false, error: String(err && err.message ? err.message : err) };
+    }
+  });
+
   /* 局域网联机：TCP 直连，房间码即 IP:端口 */
   const lan = require('./lan');
   ipcMain.handle('duel:lan-host', async (_e, port) => lan.host(Number(port) || 41337));

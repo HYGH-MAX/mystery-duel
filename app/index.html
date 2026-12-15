@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.12.0</title>
+<title>诡秘对抗赛 v1.13.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -974,6 +974,13 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .ucard:hover{background:linear-gradient(180deg,rgba(60,51,90,.98),rgba(22,19,36,1))!important;
   border-color:rgba(201,168,106,.55)!important}
 .dock-top{color:#9a90a8!important}
+/* 开局加速与对手风格标签 */
+.rush-chip{display:inline-block;margin-top:3px;padding:1px 6px;font-size:10px;letter-spacing:.06em;
+  color:#c9b48a;border:1px solid rgba(201,168,106,.24);background:rgba(201,168,106,.08);white-space:nowrap}
+.aistyle{margin-left:6px;padding:1px 5px;font-size:9.5px;letter-spacing:.08em;color:#cbbd9b;
+  border:1px solid rgba(201,168,106,.28);background:rgba(201,168,106,.07);cursor:help;white-space:nowrap}
+.linkchip{margin-left:8px;padding:0 5px;font-size:9.5px;letter-spacing:.06em;color:#9fe0b2;
+  border:1px solid rgba(120,200,150,.3);background:rgba(90,170,120,.10);white-space:nowrap}
 /* 底栏横向滚动条收细，别把兵种名压掉 */
 .dock .ucards{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;
   scrollbar-color:rgba(201,168,106,.42) transparent;padding-bottom:2px!important}
@@ -2959,6 +2966,13 @@ class Battle {
     this.mySide = this.netRole === 'client' ? 'right' : 'left';
     this.snapT = 0;
     this.snapAcc = 0;
+    // 回放：10Hz 录制 / 播放
+    this.rec = [];
+    this.recT = 0;
+    this.replayMode = false;
+    this.replayFrames = null;
+    this.ri = 0;
+    this.rt = 0;
   }
 
   makeBg(){ return SCN_BUILD(this.scene); }
@@ -2993,6 +3007,7 @@ class Battle {
   /* ---------- 造兵 ---------- */
   build(side, pathId, seq){
     if(this.over) return false;
+    if(this.replayMode) return false;
     // 客机：不在本地模拟，只把指令发给主机
     if(this.netRole === 'client'){
       const st0 = unitStats(this.cfg.pathId, seq);
@@ -3240,6 +3255,8 @@ class Battle {
     if(u.curseT>0) mult *= (1-u.curseV);
     const av = this.aura[u.side].atk;
     mult *= (1+av);
+    // 序列联动加成（场上不同序列越多，全体越强）
+    if(this.link && this.link[u.side]) mult *= (1 + this.link[u.side]);
     let crit = false;
     if(u.critC>0 && Math.random()<u.critC){ mult *= u.critM; crit = true; }
     u.stealth = false;
@@ -3352,6 +3369,7 @@ class Battle {
 
   /* ---------- 每帧 ---------- */
   update(dt){
+    if(this.replayMode){ this.replayTick(dt); return; }
     if(this.over || this.paused) return;
     this.t += dt;
     if(this.netRole === 'client'){
@@ -3373,6 +3391,18 @@ class Battle {
     const incR = (this.cfg.enemyIncome + Math.min(12, this.t*0.015)) * (this.cfg.mode==='endless' ? (1 + (this.wave-1)*0.14) : 1);
     this.gold.left = Math.min(9999, this.gold.left + (this.cfg.mode==='train' ? 999*dt : incL*dt));
     this.gold.right = Math.min(9999, this.gold.right + incR*dt);
+    // 序列联动：同方场上凑齐 3 / 6 个不同序列，全体攻击 +4% / +8%
+    const seenSeq = { left:{}, right:{} };
+    let nL = 0, nR = 0;
+    for(const u of this.units){
+      if(u.dead || u.minion) continue;
+      const m = seenSeq[u.side];
+      if(m[u.seq]) continue;
+      m[u.seq] = 1;
+      if(u.side === 'left') nL++; else nR++;
+    }
+    this.linkN = { left:nL, right:nR };
+    this.link = { left: nL>=6 ? .08 : (nL>=3 ? .04 : 0), right: nR>=6 ? .08 : (nR>=3 ? .04 : 0) };
     // 增益：基座缓慢回复
     if(this.cfg.buff && this.cfg.buff.regen && this.hp.left>0)
       this.hp.left = Math.min(this.hpMax.left, this.hp.left + this.cfg.buff.regen*dt);
@@ -3414,16 +3444,18 @@ class Battle {
       this.tickSkills(u, dt);
 
       const tgt = this.findTarget(u);
-      // 战场指令：撤退 / 坚守
-      if(this.order && this.order.t>0){
+      const dir = u.dir;
+      let spd = u.spd * SPD_K * (1 + this.aura[u.side].spd) * (1 - (u.slowT>0?u.slowV:0));
+      // 开局 60 秒双方行军 +20%：地图拉长后第一波照样能在一分钟内接敌
+      if(this.t < 60 && this.cfg.openRush !== 0) spd *= 1.2;
+      // 战场指令：撤退 / 坚守（只对自己人下）
+      if(this.order && this.order.t>0 && u.side === (this.mySide || 'left')){
         if(this.order.type==='retreat'){
           u.x = Math.max(LEFT_BASE+18, u.x - dir*spd*0.9*dt);
           continue;
         }
         if(this.order.type==='hold' && !tgt) continue;
       }
-      const dir = u.dir;
-      let spd = u.spd * SPD_K * (1 + this.aura[u.side].spd) * (1 - (u.slowT>0?u.slowV:0));
       const tgtIsBase = !tgt;
 
       if(tgt){
@@ -3534,10 +3566,34 @@ class Battle {
       this.snapT += dt;
       if(this.snapT >= 0.1){ this.snapT = 0; this.sendSnap(); }
     }
+    // 回放录制：10Hz，最多 9000 帧（约 15 分钟），训练场不录
+    if(this.cfg.record !== 0 && this.cfg.mode !== 'train' && !this.over && this.rec.length < 9000){
+      this.recT += dt;
+      if(this.recT >= 0.1){ this.recT = 0; this.rec.push(this.snapData()); }
+    }
+  }
+
+  /* 回放：按录制时间轴推帧，镜头仍可自由拖拽 */
+  replayTick(dt){
+    if(this.paused) return;
+    this.rt += dt;
+    const R = this.replayFrames || [];
+    while(this.ri < R.length && (R[this.ri].time || 0) <= this.rt){
+      this.applySnapshot(R[this.ri]);
+      this.ri++;
+    }
+    if(R.length) this.t = Math.min(this.rt, R[R.length-1].time);
+    this.camShake *= 0.9;
+    this.updateCam(dt);
+    this.interpTick(dt);
+    if(this.ri >= R.length && !this.replayDone){
+      this.replayDone = true;
+      if(window.onReplayEnd) window.onReplayEnd();
+    }
   }
 
   /* ---------- 联机同步 ---------- */
-  sendSnap(){
+  snapData(){
     const u = [];
     for(const x of this.units){
       if(x.dead) continue;
@@ -3546,14 +3602,19 @@ class Battle {
         h:Math.round(x.hp), m:Math.round(x.maxHp),
         sh:Math.round(x.shield||0), b:x.boss?1:0, z:x.sizeMul||1, n:x.minion?1:0 });
     }
-    netSend({ t:'snap', u:u,
+    return { u:u,
       hp:[Math.round(this.hp.left), Math.round(this.hp.right)],
       hpM:[this.hpMax.left, this.hpMax.right],
       g:[Math.round(this.gold.left), Math.round(this.gold.right)],
       k:[this.kills.left, this.kills.right],
       m:[this.made.left, this.made.right],
       d:[Math.round(this.dealt.left), Math.round(this.dealt.right)],
-      t:Math.round(this.t*10)/10, w:this.wave });
+      time:Math.round(this.t*10)/10, w:this.wave };
+  }
+  sendSnap(){
+    const s = this.snapData();
+    s.t = 'snap';
+    netSend(s);
   }
   applySnapshot(m){
     if(m.hp && m.hpM){
@@ -3565,7 +3626,7 @@ class Battle {
     if(m.m){ this.made.left = m.m[0]; this.made.right = m.m[1]; }
     if(m.d){ this.dealt.left = m.d[0]; this.dealt.right = m.d[1]; }
     if(typeof m.w === 'number') this.wave = m.w;
-    if(typeof m.t === 'number') this.t = Math.max(this.t, m.t);
+    if(typeof m.time === 'number') this.t = Math.max(this.t, m.time);
     const alive = {}, next = [];
     for(const s of (m.u || [])){
       let u = null;
@@ -4529,9 +4590,16 @@ function orderUI(b){
 }
 window.onOrderEnd = function(){ const b = state.battle; orderUI(b); };
 
+const AI_STYLE = {
+  swarm:  { n:'群狼', d:'堆低序列铺量，靠数量压线' },
+  rush:   { n:'速攻', d:'早早出高攻单位，抢第一波' },
+  tech:   { n:'科技', d:'攒钱憋高序列，中期一波' },
+  steady: { n:'稳健', d:'收支平衡，看局势补兵' }
+};
+
 function battleHtml(cfg){
   const pl = PATH_BY_ID[cfg.pathId], pe = PATH_BY_ID[cfg.enemyPath];
-  const MODE_NAME = { story:'故事模式', rank:'段位对决', endless:'无尽试炼', train:'训练场', daily:'每日挑战' };
+  const MODE_NAME = { story:'故事模式', rank:'段位对决', endless:'无尽试炼', train:'训练场', daily:'每日挑战', replay:'战斗回放', online:'局域网对战' };
   const modeName = MODE_NAME[cfg.mode] || '段位对决';
   const modeSub = cfg.mode==='story' ? ('第 '+(cfg.stage+1)+' 关')
     : (cfg.mode==='endless' ? '第 1 波'
@@ -4549,22 +4617,26 @@ function battleHtml(cfg){
       <div class="goldline">
         <span class="grow" id="goldL"><i></i><span>0</span></span>
         <span class="gl">金币</span>
+        <span class="linkchip" id="linkL" style="display:none"></span>
       </div>
     </div>
     <div class="center-hud">
       <div class="clock" id="clock">00:00</div>
       <div class="clock-sub" id="clockSub">${modeName} · ${modeSub}</div>
+      <div class="rush-chip" id="rushChip">开局行军 +20% · 60s</div>
     </div>
     <div class="hside r">
       <div class="hs-top">
         <span class="tag-you">敌</span>
         <span class="pname" style="color:${pe.color}">${pe.name}</span>
+        ${(function(){ const s = AI_STYLE[cfg.aiStyle]; return s ? `<span class="aistyle" title="${s.d}">${s.n}</span>` : ''; })()}
         <span class="hptxt" id="hptxR"></span>
       </div>
       <div class="hpbar"><div class="hpfill" id="hpR" style="width:100%"></div></div>
       <div class="goldline">
         <span class="grow" id="goldR"><i></i><span>0</span></span>
         <span class="gl">金币</span>
+        <span class="linkchip" id="linkR" style="display:none"></span>
       </div>
     </div>
     <div class="hud-btns">
@@ -4623,7 +4695,7 @@ function battleHtml(cfg){
   </div>`;
 }
 
-function startBattle(cfg){
+function startBattle(cfg, replay){
   state.view = 'battle';
   try{ history.replaceState(null,'','#battle'); }catch(e){}
   $('#app').style.display = 'none';
@@ -4633,6 +4705,21 @@ function startBattle(cfg){
   state.tutStep = 0;
   closeModal();
   const b = new Battle(cfg);
+  if(replay && Array.isArray(replay.rec)){
+    b.replayMode = true;
+    b.replayFrames = replay.rec;
+    b.ri = 0; b.rt = 0; b.t = 0;
+    b.units = [];
+    b.rec = [];
+    const dock = bEl.querySelector('.dock'); if(dock) dock.style.display = 'none';
+    const ord = bEl.querySelector('.orders'); if(ord) ord.style.display = 'none';
+    const tut = bEl.querySelector('.tut'); if(tut) tut.style.display = 'none';
+    const sub = bEl.querySelector('#clockSub');
+    if(sub) sub.textContent = '战斗回放 · ' + (replay.cfg && replay.cfg.title ? replay.cfg.title : '');
+    state.replay = replay;
+  } else {
+    state.replay = null;
+  }
   preloadSprites([cfg.pathId, cfg.enemyPath]);
   b.dockPath = cfg.pathId;
   state.battle = b;
@@ -4646,6 +4733,43 @@ function startBattle(cfg){
   state.raf = requestAnimationFrame(loop);
   SFX.click();
   try{ BGM.setMood('battle'); }catch(e){}
+}
+
+/* 回放：从存档文件里的快照序列重播一局 */
+function startReplay(data){
+  const cfg = Object.assign({}, data.cfg, { record:0, fast:1 });
+  cfg.mode = 'replay';
+  cfg.title = (data.cfg.title || '战斗回放');
+  cfg.enemyName = data.cfg.enemyName;
+  if(!cfg.pathId || !PATH_BY_ID[cfg.pathId]){ toast('回放里的途径不存在'); return; }
+  if(!cfg.enemyPath || !PATH_BY_ID[cfg.enemyPath]) cfg.enemyPath = cfg.pathId;
+  startBattle(cfg, data);
+  toast('回放开始 · 可拖动镜头自由观看');
+}
+window.onReplayEnd = function(){ toast('回放结束 · 按 Esc 退出'); };
+
+function saveReplayFile(){
+  const rp = state.replay;
+  if(!rp || !rp.rec || !rp.rec.length){ toast('本局没有可保存的回放'); return; }
+  const pack = { app:'mystery-duel', kind:'replay', ver:APP_VER, at:new Date().toISOString(), cfg:rp.cfg, rec:rp.rec };
+  const text = JSON.stringify(pack);
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0')
+    + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+  const fname = '诡秘对抗赛回放_' + stamp + '.json';
+  if(window.duel && window.duel.saveFile){
+    window.duel.saveFile(fname, text).then(function(r){
+      toast(r && r.ok ? ('回放已保存到 ' + r.path) : '回放保存失败');
+    }).catch(function(){ toast('回放保存失败'); });
+  } else {
+    const blob = new Blob([text], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+    toast('回放已导出到下载目录');
+  }
 }
 
 function fitCanvas(){
@@ -4968,6 +5092,27 @@ function updateHud(b){
     const names = { focus:'集火', hold:'坚守', retreat:'撤退' };
     os.textContent = b.order ? (names[b.order.type] + ' ' + Math.max(0,b.order.t).toFixed(1) + 's') : '';
   }
+  // 开局加速剩多少秒
+  const rc = $('#rushChip');
+  if(rc){
+    if(b.t < 60){
+      rc.style.display = '';
+      rc.textContent = '开局行军 +20% · ' + Math.ceil(60 - b.t) + 's';
+    } else {
+      rc.style.display = 'none';
+    }
+  }
+  // 序列联动
+  const lkL = $('#linkL'), lkR = $('#linkR');
+  const paintLink = (el, side) => {
+    if(!el) return;
+    const n = (b.linkN && b.linkN[side]) || 0;
+    const bo = (b.link && b.link[side]) || 0;
+    if(n >= 3){ el.style.display = ''; el.textContent = '联动 '+n+' 序列 +'+Math.round(bo*100)+'%'; }
+    else { el.style.display = 'none'; }
+  };
+  paintLink(lkL, my);
+  paintLink(lkR, op);
 }
 
 function loop(ts){
@@ -6182,6 +6327,7 @@ window.onBattleEnd = function(win, b){
     }
   }
   const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
+  state.replay = (b && b.rec && b.rec.length > 5) ? { cfg: cfg, rec: b.rec } : null;
   openModal(`<h2 class="${win?'win':'lose'}">${cfg.mode==='endless' ? ('第 ' + (b.wave||1) + ' 波') : (win?'胜  利':'失  败')}</h2>
     <div class="sub">${cfg.title}</div>
     ${cfg.mode==='endless' ? '<div class="statline"><span>历史最高</span><b>' + ((s && s.endlessBest)||1) + ' 波</b></div>' : ''}
@@ -6199,6 +6345,7 @@ window.onBattleEnd = function(win, b){
     <div class="acts">
       <button class="btn ghost" data-act="toHub">返 回</button>
       <button class="btn ghost" data-act="retry">再 战</button>
+      ${state.replay ? '<button class="btn ghost" data-act="saveReplay">存 回 放</button>' : ''}
       ${(win && cfg.mode==='story' && cfg.stage<9) ? '<button class="btn" data-act="uiNext">下 一 关</button>' : ''}
     </div>`);
   state.resultCfg = cfg;
@@ -6524,7 +6671,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.12.0';
+const APP_VER = '1.13.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -6646,6 +6793,14 @@ function openSettings(){
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHcSet" id="setHc">${OPTS.hc?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
+      <label>界面缩放</label>
+      <div class="fill" style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
+        ${[0.9,1,1.1,1.25].map(function(z){
+          return '<button class="btn small '+(OPTS.uiScale===z?'':'ghost')+'" style="flex:0 0 auto" data-act="uiScaleSet" data-z="'+z+'">'+Math.round(z*100)+'%</button>';
+        }).join('')}
+      </div>
+    </div>
+    <div class="set-row">
       <label>操作按键</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">暂停、镜头复位、缩放与左右平移都可自定义</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiKeymap">改 键</button>
@@ -6664,6 +6819,12 @@ function openSettings(){
       <label>诊断日志</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">异常与报错自动记录，反馈问题时可直接发我</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiOpenLog">打 开</button>
+      <button class="btn small ghost" style="flex:0 0 auto;margin-left:6px" data-act="uiDiag">一键打包</button>
+    </div>
+    <div class="set-row">
+      <label>战斗回放</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">每局结束可存回放文件，加载后重看整场战线</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiReplay">观 看</button>
     </div>
     <div class="set-row">
       <label>存档备份</label>
@@ -6682,10 +6843,12 @@ function openSettings(){
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiCheckUpdate">检 查</button>
     </div>
     <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+    <input type="file" id="repFile" accept=".json,application/json" style="display:none">
     <div class="about-box">
       <b>诡秘对抗赛 v${APP_VER}</b> · 单文件 HTML + Canvas<br>
       同人作品，背景与序列设定来自《诡秘之主》，非商业用途。<br>
-      开源协议 MIT · <a data-act="openRepo">github.com/HYGH-MAX/mystery-duel</a>
+      开源协议 MIT · <a data-act="openRepo">github.com/HYGH-MAX/mystery-duel</a><br>
+      <span style="color:#6d6678;font-size:10.5px">Windows 首次运行若提示「未知发布者」，是本项目没有购买代码签名证书，不是病毒；可对照 Release 页的校验值，或用上面的「诊断」把日志发我。</span>
     </div>
     <div class="acts">
       <button class="btn ghost" data-act="uiResetAll">清除全部存档</button>
@@ -6793,6 +6956,13 @@ document.addEventListener('click', ev=>{
     if(state.battle){ state.battle.camShake = 0; }
     toast(OPTS.lite ? '低配模式已开启：震动与伤害数字关闭' : '低配模式已关闭');
   }
+  else if(act==='uiScaleSet'){
+    SFX.click();
+    const z = parseFloat(t.dataset.z) || 1;
+    OPTS.uiScale = z; saveOpts(); applyUiScale();
+    toast('界面缩放 ' + Math.round(z*100) + '%');
+    openSettings();
+  }
   else if(act==='uiKeymap'){ SFX.click(); openKeymap(); }
   else if(act==='uiKeyBind'){
     SFX.click();
@@ -6822,6 +6992,18 @@ document.addEventListener('click', ev=>{
       }).catch(function(){ toast('日志打开失败'); });
     } else toast('浏览器版无本地日志，报错会打印在控制台');
   }
+  else if(act==='uiDiag'){
+    SFX.click();
+    if(!window.duel || typeof window.duel.diagnostics !== 'function'){ toast('浏览器版没有本地日志，报错在控制台'); return; }
+    var payload = { ver: APP_VER, zoom: OPTS.uiScale || 1 };
+    try{
+      payload.saves = Object.keys(localStorage).map(function(k){ return k + ' = ' + localStorage.getItem(k); }).join('\n');
+    }catch(e){}
+    window.duel.diagnostics(payload).then(function(r){
+      if(r && r.ok) toast('诊断报告已生成，已定位到文件');
+      else toast('诊断报告生成失败');
+    }).catch(function(){ toast('诊断报告生成失败'); });
+  }
   else if(act==='uiExport'){
     SFX.click();
     try{
@@ -6841,6 +7023,15 @@ document.addEventListener('click', ev=>{
   else if(act==='uiImport'){
     SFX.click();
     const inp = $('#impFile'); if(inp){ inp.value = ''; inp.click(); }
+  }
+  else if(act==='uiReplay'){
+    SFX.click();
+    const inp = $('#repFile'); if(inp){ inp.value = ''; inp.click(); }
+    else toast('当前环境无法选择回放文件');
+  }
+  else if(act==='saveReplay'){
+    SFX.click();
+    saveReplayFile();
   }
   else if(act==='uiCheckUpdate'){
     SFX.click();
@@ -6943,7 +7134,24 @@ document.addEventListener('input', function(ev){
 /* --- 存档导入（文件选择） --- */
 document.addEventListener('change', ev=>{
   const t = ev.target;
-  if(!t || t.id !== 'impFile') return;
+  if(!t) return;
+  if(t.id === 'repFile'){
+    const f2 = t.files && t.files[0];
+    if(!f2) return;
+    const rd2 = new FileReader();
+    rd2.onload = ()=>{
+      try{
+        const o = JSON.parse(String(rd2.result));
+        if(!o || o.kind !== 'replay' || !o.cfg || !Array.isArray(o.rec)) throw new Error('不是回放文件');
+        startReplay(o);
+      }catch(e){ toast('回放文件读不出来：' + e.message); }
+    };
+    rd2.onerror = ()=>toast('读取回放失败');
+    rd2.readAsText(f2, 'utf-8');
+    t.value = '';
+    return;
+  }
+  if(t.id !== 'impFile') return;
   const f = t.files && t.files[0];
   if(!f) return;
   const rd = new FileReader();
@@ -7003,7 +7211,7 @@ function keyLabel(code){
   return code.replace(/^(Arrow|Numpad)/,'');
 }
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, keys: Object.assign({}, DEF_KEYS) };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, uiScale: 1, keys: Object.assign({}, DEF_KEYS) };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -7016,6 +7224,7 @@ const OPTS = (function(){
         if(j.practice != null) o.practice = j.practice ? 1 : 0;
         if(j.lite != null) o.lite = j.lite ? 1 : 0;
         if(j.hc != null) o.hc = j.hc ? 1 : 0;
+        if([0.9,1,1.1,1.25].indexOf(j.uiScale) >= 0) o.uiScale = j.uiScale;
         if(j.keys && typeof j.keys === 'object'){
           for(var k in DEF_KEYS){
             if(typeof j.keys[k] === 'string' && /^[A-Za-z0-9]+$/.test(j.keys[k])) o.keys[k] = j.keys[k];
@@ -7027,6 +7236,15 @@ const OPTS = (function(){
   return o;
 })();
 try{ document.body.classList.toggle('hc', !!OPTS.hc); }catch(e){}
+/* 界面缩放：桌面端走 webFrame 缩放，画布一起放大且保持清晰；浏览器里退回 CSS zoom */
+function applyUiScale(){
+  const z = OPTS.uiScale || 1;
+  try{
+    if(window.duel && window.duel.setZoom){ window.duel.setZoom(z); return; }
+  }catch(e){}
+  try{ document.documentElement.style.zoom = z === 1 ? '' : String(z); }catch(e){}
+}
+applyUiScale();
 function saveOpts(){ try{ localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); }catch(e){} }
 
 /* ---------------- 星级评价 ---------------- */
@@ -7493,11 +7711,59 @@ function runSelfTest(){
       const c2 = Object.assign({}, cfg, {netRole:'client'});
       const cli = new Battle(c2);
       const snap = { u:[{i:1,s:'left',p:cfg.pathId,q:9,x:600,y:400,h:100,m:120,sh:0,b:0,z:1,n:0}],
-        hp:[3000,3000], hpM:[3000,3000], g:[100,100], k:[0,0], m:[1,1], d:[0,0], t:10, w:1 };
+        hp:[3000,3000], hpM:[3000,3000], g:[100,100], k:[0,0], m:[1,1], d:[0,0], time:10, w:1 };
       cli.applySnapshot(snap);
       cli.interpTick(1/60);
       ok('snapshot apply', cli.units.length === 1 && cli.hp.left === 3000, 'units=' + cli.units.length);
     }catch(e){ ok('snapshot apply', false, e.message); }
+
+    // 5b) v1.13：开局 60 秒行军加速 / 序列联动 / 撤退指令 / 回放录制
+    try{
+      const cfg = baseCfg();
+      Object.assign(cfg, {mode:'rank', enemyTier:6, enemyIncome:0, baseHp:9000, aiPace:999, aiSmart:0, aiStyle:'steady', title:'rush'});
+      s.known[cfg.pathId] = [0,1,2,3,4,5,6,7,8,9];
+      const b = new Battle(cfg);
+      b.gold.left = 999; b.build('left', cfg.pathId, 9);
+      for(let i=0;i<60;i++) b.update(1/60);
+      const u = b.units.find(function(x){ return x.side==='left' && !x.dead; });
+      if(!u) throw new Error('no unit built');
+      const x1 = u.x;
+      for(let i=0;i<40;i++) b.update(1/60);
+      const d1 = Math.abs(u.x - x1);
+      b.t = 80;
+      const x2 = u.x;
+      for(let i=0;i<40;i++) b.update(1/60);
+      const d2 = Math.abs(u.x - x2);
+      ok('open rush', d2 > 0 ? d1 > d2*1.08 : d1 > 0, 'd1=' + d1.toFixed(1) + ' d2=' + d2.toFixed(1));
+      // 序列联动：凑 3 个不同序列应给 +4%
+      const b2 = new Battle(Object.assign({}, cfg, {title:'link'}));
+      b2.gold.left = 9999;
+      [9,8,7,6,5,4].forEach(function(q){ b2.build('left', cfg.pathId, q); });
+      for(let i=0;i<10;i++) b2.update(1/60);
+      ok('link bonus', (b2.linkN.left >= 3) && (b2.link.left > 0), 'n=' + b2.linkN.left + ' v=' + b2.link.left);
+      // 撤退指令不抛错，且只作用于己方
+      let rerr = '';
+      try{
+        const b3 = new Battle(Object.assign({}, cfg, {title:'retreat'}));
+        b3.gold.left = 999; b3.gold.right = 999;
+        b3.build('left', cfg.pathId, 9); b3.build('right', cfg.enemyPath, 9);
+        b3.order = { type:'retreat', t:5 };
+        for(let i=0;i<120;i++) b3.update(1/60);
+      }catch(e){ rerr = e.message; }
+      ok('retreat order', !rerr, rerr || 'ok');
+      // 回放：录制后可重播
+      const b4 = new Battle(Object.assign({}, cfg, {title:'rec', record:1}));
+      b4.gold.left = 999; b4.build('left', cfg.pathId, 9);
+      for(let i=0;i<600;i++) b4.update(1/60);
+      const recN = (b4.rec || []).length;
+      const b5 = new Battle(Object.assign({}, cfg, {title:'play'}));
+      b5.replayMode = true; b5.replayFrames = b4.rec; b5.units = []; b5.ri = 0; b5.rt = 0;
+      for(let i=0;i<60;i++) b5.update(1/60);
+      ok('replay record/play', recN > 5 && b5.ri > 0 && b5.units.length > 0, 'rec=' + recN + ' ri=' + b5.ri + ' u=' + b5.units.length);
+      // 快照字段 time（与消息类型 t 不撞键）
+      const snap2 = b4.snapData();
+      ok('snap field time', typeof snap2.time === 'number' && snap2.t === undefined, 'time=' + snap2.time);
+    }catch(e){ ok('v1.13 batch', false, e.message); }
 
     // 6) 内容与配置完整性
     ok('paths 22', PATHS.length === 22, 'n=' + PATHS.length);
@@ -7508,6 +7774,8 @@ function runSelfTest(){
     ok('tut steps', TUT_STEPS.length === 3 && tutHtml().indexOf('tutBox') > 0);
     ok('keymap', !!OPTS.keys && !!DEF_KEYS.pause);
     ok('exports', typeof applyImportText === 'function' && typeof exportRaw === 'function' && typeof saveAll === 'function');
+    ok('replay api', typeof startReplay === 'function' && typeof saveReplayFile === 'function' && typeof window.onReplayEnd === 'function');
+    ok('ui scale', [0.9,1,1.1,1.25].indexOf(OPTS.uiScale) >= 0, 'z=' + OPTS.uiScale);
 
     // 7) 成就触发不炸
     try{

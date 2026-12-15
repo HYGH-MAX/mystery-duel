@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('duel', {
   lanSend: (msg) => ipcRenderer.invoke('duel:lan-send', msg),
   lanClose: () => ipcRenderer.invoke('duel:lan-close'),
   lanPoll: () => ipcRenderer.invoke('duel:lan-poll'),
-  lanIp: () => ipcRenderer.invoke('duel:lan-ip')
+  lanIp: () => ipcRenderer.invoke('duel:lan-ip'),
+  setZoom: (z) => ipcRenderer.invoke('duel:set-zoom', Number(z) || 1),
+  diagnostics: (payload) => ipcRenderer.invoke('duel:diagnostics', payload || {})
 });
