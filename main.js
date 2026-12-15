@@ -59,6 +59,8 @@ function saveState() {
 }
 
 /* ---------- 窗口 ---------- */
+/* --hidden：后台静默启动（自动化测试用），不占桌面、不进任务栏 */
+const HIDDEN = process.argv.indexOf('--hidden') >= 0 || process.env.DUEL_HIDDEN === '1';
 function createWindow() {
   const st = restoreState();
   win = new BrowserWindow({
@@ -70,6 +72,7 @@ function createWindow() {
     minHeight: MIN_H,
     backgroundColor: '#08060e',
     show: false,
+    skipTaskbar: HIDDEN,
     autoHideMenuBar: true,
     title: '诡秘对抗赛',
     icon: path.join(ROOT, 'app', 'icon.png'),
@@ -84,9 +87,10 @@ function createWindow() {
   });
 
   win.setMenu(null);
-  if (st.maximized) win.maximize();
+  if (st.maximized && !HIDDEN) win.maximize();
 
   win.once('ready-to-show', () => {
+    if(HIDDEN) return;
     win.show();
     win.focus();
   });
@@ -226,7 +230,7 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (win) {
+    if (win && !HIDDEN) {
       if (win.isMinimized()) win.restore();
       win.show();
       win.focus();

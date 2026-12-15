@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.8.4</title>
+<title>诡秘对抗赛 v1.9.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -88,6 +88,10 @@ body{
   background:linear-gradient(160deg,rgba(28,24,44,.9),rgba(12,11,20,.94));cursor:pointer;transition:.18s;
   display:flex;flex-direction:column;justify-content:space-between}
 .slot:hover{border-color:rgba(201,168,106,.5);transform:translateY(-3px);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.slot.pinned{border-color:rgba(201,168,106,.34);background:linear-gradient(160deg,rgba(38,31,52,.92),rgba(14,12,22,.95))}
+.slot.pinned:before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(#c9a86a,rgba(201,168,106,0))}
+.ucard.poor{opacity:.42;filter:grayscale(.35)}
+.ucard.poor .ug{color:#8a5a56!important}
 .slot.empty{align-items:center;justify-content:center;border-style:dashed;color:#6d6678}
 .slot.empty:hover{color:var(--gold2)}
 .slot .plus{font-size:34px;font-weight:300;line-height:1;margin-bottom:10px;color:inherit}
@@ -2519,15 +2523,67 @@ function rankIndexOf(save){
    存档
    ======================================================================= */
 const SAVE_KEY = 'mystery_duel_saves_v2';
+const BK_KEY = 'mystery_duel_backup_v1';
 let MEM = {};
 let LOADED_SLOT_IDX = -1;
+let STORE_FAILED = false;
 function readStore(){
   try{ const raw = localStorage.getItem(SAVE_KEY); return raw?JSON.parse(raw):{}; }
   catch(e){ return MEM; }
 }
 function writeStore(o){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(o)); }
-  catch(e){ MEM = o; }
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(o)); STORE_FAILED = false; }
+  catch(e){
+    MEM = o; STORE_FAILED = true;
+    try{ if(typeof toast === 'function') toast('存档写入失败：本地存储不足，请到设置里导出备份'); }catch(_){}
+  }
+}
+/* 历史快照：启动时与导入前各留一份，滚动保留最近 3 份 */
+function readBackups(){
+  try{
+    const a = JSON.parse(localStorage.getItem(BK_KEY) || '[]');
+    return Array.isArray(a) ? a.filter(function(x){ return x && x.raw; }) : [];
+  }catch(e){ return []; }
+}
+function makeBackup(force){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const arr = readBackups();
+    if(!force && arr.length && arr[0].raw === raw) return false;
+    arr.unshift({at: Date.now(), raw: raw});
+    localStorage.setItem(BK_KEY, JSON.stringify(arr.slice(0,3)));
+    return true;
+  }catch(e){ return false; }
+}
+function restoreBackup(at){
+  const arr = readBackups();
+  const hit = arr.filter(function(b){ return b.at === at; })[0] || arr[0];
+  if(!hit) return false;
+  try{ localStorage.setItem(SAVE_KEY, hit.raw); return true; }
+  catch(e){ return false; }
+}
+/* 把一份存档原文打包导出（Electron 走 IPC 写下载目录，浏览器退回 Blob） */
+function exportRaw(raw, prefix){
+  const pack = { app:'mystery-duel', ver:APP_VER, at:new Date().toISOString(), saves: raw };
+  const text = JSON.stringify(pack, null, 2);
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  const fname = (prefix || '诡秘对抗赛存档_') + stamp + '.json';
+  if(window.duel && window.duel.saveFile){
+    window.duel.saveFile(fname, text).then(function(r){
+      if(r && r.ok) toast('已导出到 ' + r.path);
+      else toast('导出失败：' + ((r && r.error) || '未知错误'));
+    }).catch(function(e){ toast('导出失败：' + e.message); });
+  } else {
+    const blob = new Blob([text], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+    toast('存档已导出到下载目录');
+  }
 }
 /* 导入存档：校验结构 -> 覆盖整份存档 -> 重载页面 */
 function applyImportText(text){
@@ -2538,6 +2594,7 @@ function applyImportText(text){
     const st = JSON.parse(raw);
     if(!st || !Array.isArray(st.slots)) throw new Error('存档结构不对');
     const hasAny = st.slots.some(function(sl){ return !!sl; });
+    makeBackup(true);
     localStorage.setItem(SAVE_KEY, raw);
     toast(hasAny ? '存档已导入，正在重载…' : '存档已导入（内容为空）');
     setTimeout(function(){ location.reload(); }, 600);
@@ -2559,6 +2616,7 @@ function loadSaves(){
     if(!sl.stars || typeof sl.stars !== 'object') sl.stars = {};
     if(!Array.isArray(sl.ach)) sl.ach = [];
     if(typeof sl.name !== 'string') sl.name = '';
+    if(typeof sl.pin !== 'boolean') sl.pin = false;
     if(typeof sl.lastPlay !== 'number') sl.lastPlay = sl.created || 0;
   });
   const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
@@ -2662,7 +2720,9 @@ class Battle {
     this.cfg = cfg;
     this.units = []; this.fx = []; this.projs = [];
     this.uid = 0;
-    this.t = 0; this.over = false; this.paused = false; this.speed = 1;
+    this.t = 0; this.over = false; this.paused = false;
+  this.speed = 1;
+  try{ if(typeof OPTS !== 'undefined' && OPTS.speed) this.speed = OPTS.speed; }catch(e){}
     this.gold = {left: 260, right: 260};
     this.cd = {left:{}, right:{}};
     this.hp = {left: cfg.baseHp, right: cfg.baseHp};
@@ -3348,6 +3408,7 @@ const state = {
   view:'menu', slots: loadSaves(), slotIdx: LOADED_SLOT_IDX, selPath:null,
   battle:null, raf:null, ctx:null, cw:0, ch:0, dpr:1, codexPath:'diviner', last:0
 };
+try{ makeBackup(); }catch(e){}
 function curSave(){ return state.slots[state.slotIdx] || null; }
 function go(v, silent){
   state.view = v;
@@ -3473,17 +3534,28 @@ function timeAgo(ts){
   return (dt.getMonth()+1) + ' 月 ' + dt.getDate() + ' 日';
 }
 
+function sortSlots(mode){
+  const arr = state.slots;
+  arr.sort(function(a,b){
+    const pa = a.pin ? 1 : 0, pb = b.pin ? 1 : 0;
+    if(pa !== pb) return pb - pa;
+    if(mode === 'recent') return (b.lastPlay||0) - (a.lastPlay||0);
+    return (a.created||0) - (b.created||0);
+  });
+  saveAll(arr);
+}
 function savesHtml(){
   let cards='';
+  const mode = (typeof OPTS !== 'undefined' && OPTS.sort) ? OPTS.sort : 'created';
   state.slots.forEach((s,i)=>{
     const p = PATH_BY_ID[s.pathId] || PATHS[0];
     const unr = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
     const paths = Object.keys(s.known||{}).length;
     const title = s.name ? esc(s.name) : p.name;
-    cards += `<div class="slot" data-act="openSlot" data-i="${i}">
-      <div class="tools"><span data-act="renameSlot" data-i="${i}">改名</span><span class="tdel" data-act="delSlot" data-i="${i}">删除</span></div>
+    cards += `<div class="slot${s.pin?' pinned':''}" data-act="openSlot" data-i="${i}">
+      <div class="tools"><span data-act="pinSlot" data-i="${i}">${s.pin?'取消置顶':'置顶'}</span><span data-act="exportSlot" data-i="${i}">导出</span><span data-act="renameSlot" data-i="${i}">改名</span><span class="tdel" data-act="delSlot" data-i="${i}">删除</span></div>
       <div>
-        <div class="st">存 档 ${i+1}</div>
+        <div class="st">存 档 ${i+1}${s.pin?' · 置顶':''}</div>
         <div class="pn" style="color:${p.color}">${title}</div>
         <div class="pg">序列 0 · ${p.seqs[9][0]}${s.name?' · 途径 '+p.name:''}</div>
         <div class="meta">
@@ -3501,8 +3573,11 @@ function savesHtml(){
   return `<section class="screen on">
     <div class="head"><div><h2>存档 <span style="font-size:13px;color:#6d6678;letter-spacing:.1em">${state.slots.length} 个</span></h2>
       <p>一条主途径一档，可花金币转跳相邻途径；数量不限，可改名区分同途径的多条存档</p></div>
-      <div class="acts"><button class="btn small" data-act="newSlot">新 建 存 档</button>
-      <button class="btn small ghost" data-act="back">返回</button></div></div>
+      <div class="acts">
+        <button class="btn small ghost" data-act="sortSlots" data-mode="recent" style="${mode==='recent'?'border-color:rgba(201,168,106,.6);color:#f0d79a':''}">最近游玩</button>
+        <button class="btn small ghost" data-act="sortSlots" data-mode="created" style="${mode==='created'?'border-color:rgba(201,168,106,.6);color:#f0d79a':''}">创建顺序</button>
+        <button class="btn small" data-act="newSlot">新 建 存 档</button>
+        <button class="btn small ghost" data-act="back">返回</button></div></div>
     <div class="slots">${cards}</div>
   </section>`;
 }
@@ -3716,7 +3791,11 @@ function rankHtml(){
       }).join('')}
     </div>
 
-    <button class="btn" data-act="playRank" style="margin-top:20px;min-width:240px">开 始 对 战</button>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+      <button class="btn" data-act="playRank" style="min-width:210px">开 始 对 战</button>
+      <button class="btn small ${OPTS.practice?'':'ghost'}" data-act="togglePractice" style="min-width:150px">练习模式 · ${OPTS.practice?'开':'关'}</button>
+    </div>
+    <div style="font-size:11px;color:#6d6678;margin-top:9px">${OPTS.practice?'练习模式：结算照常给金币，但不加星、不掉星、不计连胜':'打开练习模式可试兵种组合，不影响段位与连胜'}</div>
   </section>`;
 }
 
@@ -4143,6 +4222,7 @@ function tickDock(b){
     const n = b.aliveCount('left', b.dockPath, c.seq);
     c.alive.textContent = n>1 ? n : '';
     c.costEl.style.color = cost>b.gold.left ? '#8a5a56' : (b.cfg.isUnlocked(b.dockPath,c.seq)?'#f0d79a':'#d9a35b');
+    if(c.root) c.root.classList.toggle('poor', cost > b.gold.left);
   }
 }
 
@@ -5093,6 +5173,8 @@ function startRank(){
   c.enemyName = '镜像 · '+r.title;
   c.aiSmart = Math.min(0.92, 0.45 + (9-r.tier)*0.045 + pts*0.02);
   c.aiPace = Math.max(0.92, 1.30 - (9-r.tier)*0.06 + pts*0.02);
+  c.practice = !!OPTS.practice;
+  if(c.practice) c.title = r.name + ' · 练习模式';
   startBattle(c);
 }
 
@@ -5108,12 +5190,13 @@ window.onBattleEnd = function(win, b){
     s.gold += reward;
     s.goldEarned = (s.goldEarned||0) + reward;
     s.kills = (s.kills||0) + (b.kills.left||0);
-    if(win){ s.streak = (s.streak||0) + 1; s.best = Math.max(s.best||0, s.streak); }
-    else { s.streak = 0; }
+    const practice = !!(cfg.practice);
+    if(win){ if(!practice){ s.streak = (s.streak||0) + 1; s.best = Math.max(s.best||0, s.streak); } }
+    else { if(!practice) s.streak = 0; }
     if(stars){ if(!s.stars) s.stars = {}; if(stars > (s.stars[cfg.stage]|0)) s.stars[cfg.stage] = stars; }
     if(win){
       if(cfg.mode==='story'){ if(cfg.stage+1 > s.story) { s.story = cfg.stage+1; first = true; } }
-      if(cfg.mode==='rank'){
+      if(cfg.mode==='rank' && !practice){
         const ri = rankIndexOf(s);
         const rn = RANK_NEED[ri];
         if(rn){
@@ -5124,7 +5207,7 @@ window.onBattleEnd = function(win, b){
       s.wins++;
     } else {
       s.losses++;
-      if(cfg.mode==='rank') s.rankPts = Math.max(0, (s.rankPts||0) - 1);
+      if(cfg.mode==='rank' && !practice) s.rankPts = Math.max(0, (s.rankPts||0) - 1);
     }
     saveAll(state.slots);
     newAch = checkAch(s);
@@ -5224,6 +5307,45 @@ function onAct(ev){
   else if(act==='newSlot'){
     state.slotIdx = -1; state.selPath = null; SFX.click(); go('pathway');
   }
+  else if(act==='pinSlot'){
+    ev.stopPropagation();
+    const sl = state.slots[+t.dataset.i]; if(!sl) return;
+    sl.pin = !sl.pin;
+    SFX.click();
+    sortSlots((typeof OPTS !== 'undefined' && OPTS.sort) ? OPTS.sort : 'created');
+    render();
+    toast(sl.pin ? '已置顶' : '已取消置顶');
+  }
+  else if(act==='sortSlots'){
+    SFX.click();
+    if(typeof OPTS !== 'undefined'){ OPTS.sort = t.dataset.mode; try{ saveOpts(); }catch(e){} }
+    sortSlots(t.dataset.mode);
+    render();
+  }
+  else if(act==='uiRestore'){
+    SFX.click();
+    const arr = readBackups();
+    if(!arr.length){ toast('还没有历史快照'); return; }
+    const rows = arr.map(function(b, k){
+      const d = new Date(b.at);
+      let n = 0;
+      try{ n = (JSON.parse(b.raw).slots || []).filter(Boolean).length; }catch(e){}
+      const ts = (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+      return `<button class="btn small ghost" data-act="doRestore" data-at="${b.at}" style="width:100%;margin-top:8px;justify-content:space-between">
+        <span>${k===0?'最近快照':'快照 '+(k+1)} · ${ts}</span><span style="color:#6d6678">${n} 个存档</span></button>`;
+    }).join('');
+    openModal(`<h2 style="font-size:20px">历史快照</h2>
+      <div class="sub">启动时自动留存，最多 3 份 · 恢复会覆盖当前存档</div>
+      ${rows}
+      <div class="acts"><button class="btn ghost" data-act="closeModal">取消</button></div>`);
+  }
+  else if(act==='doRestore'){
+    const at = +t.dataset.at;
+    if(restoreBackup(at)){
+      toast('已恢复该快照，正在重载…');
+      setTimeout(function(){ location.reload(); }, 600);
+    } else toast('恢复失败');
+  }
   else if(act==='openSlot'){
     const i = +t.dataset.i;
     state.slotIdx = i;
@@ -5304,6 +5426,13 @@ function onAct(ev){
   else if(act==='transfer'){ SFX.click(); openTransfer(); }
   else if(act==='doTransfer'){ doTransfer(t.dataset.id); }
   else if(act==='playStory'){ startStory(+t.dataset.i); }
+  else if(act==='togglePractice'){
+    SFX.click();
+    OPTS.practice = OPTS.practice ? 0 : 1;
+    try{ saveOpts(); }catch(e){}
+    render();
+    toast(OPTS.practice ? '练习模式已开启：不影响段位与连胜' : '练习模式已关闭');
+  }
   else if(act==='playRank'){ startRank(); }
   else if(act==='sponsor'){ SFX.click(); openModal(sponsorHtml()); }
   else if(act==='openRepo'){ SFX.click(); try{ window.open(REPO_URL,'_blank'); }catch(e){} }
@@ -5364,7 +5493,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.8.4';
+const APP_VER = '1.9.0';
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
@@ -5455,6 +5584,11 @@ function openSettings(){
       <button class="btn small ghost" style="flex:0 0 auto;margin-left:6px" data-act="uiImport">导 入</button>
     </div>
     <div class="set-row">
+      <label>历史快照</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">启动时自动留存最近 3 份，误删或写坏时可回滚</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiRestore">恢 复</button>
+    </div>
+    <div class="set-row">
       <label>版本更新</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">当前 v${APP_VER}，去 Release 页看看新版</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiCheckUpdate">检 查</button>
@@ -5523,6 +5657,7 @@ document.addEventListener('click', ev=>{
     if(!b) return;
     b.speed = b.speed===1 ? 1.5 : (b.speed===1.5 ? 2 : 1);
     const sb = $('#btnSpeed'); if(sb) sb.innerHTML = (b.speed===1?'1×':b.speed+'×')+'<em>倍速</em>';
+    try{ OPTS.speed = b.speed; saveOpts(); }catch(e){}
   }
   else if(act==='uiZoomIn'){ if(!b) return; b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); }
   else if(act==='uiZoomOut'){ if(!b) return; b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); }
@@ -5558,26 +5693,17 @@ document.addEventListener('click', ev=>{
   else if(act==='uiExport'){
     SFX.click();
     try{
-      const raw = localStorage.getItem(SAVE_KEY) || '{}';
-      const pack = { app:'mystery-duel', ver:APP_VER, at:new Date().toISOString(), saves: raw };
-      const text = JSON.stringify(pack, null, 2);
-      const d = new Date();
-      const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
-      const fname = '诡秘对抗赛存档_' + stamp + '.json';
-      if(window.duel && window.duel.saveFile){
-        window.duel.saveFile(fname, text).then(function(r){
-          if(r && r.ok) toast('已导出到 ' + r.path);
-          else toast('导出失败：' + ((r && r.error) || '未知错误'));
-        }).catch(function(e){ toast('导出失败：' + e.message); });
-      } else {
-        const blob = new Blob([text], {type:'application/json'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = fname;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
-        toast('存档已导出到下载目录');
-      }
+      exportRaw(localStorage.getItem(SAVE_KEY) || '{}', '诡秘对抗赛存档_');
+    }catch(e){ toast('导出失败：' + e.message); }
+  }
+  else if(act==='exportSlot'){
+    ev.stopPropagation(); SFX.click();
+    const sl = state.slots[+t.dataset.i];
+    if(!sl) return;
+    try{
+      const raw = JSON.stringify({slots:[sl], slotIdx:0});
+      const tag = (sl.name || (PATH_BY_ID[sl.pathId]||PATHS[0]).name).replace(/[\\/:*?"<>|\s]/g,'');
+      exportRaw(raw, '诡秘对抗赛存档_' + tag + '_');
     }catch(e){ toast('导出失败：' + e.message); }
   }
   else if(act==='uiImport'){
@@ -5698,7 +5824,7 @@ function openUnitInfo(pathId, seq){
 /* ---------------- 显示选项（震动 / 伤害数字） ---------------- */
 const OPT_KEY = 'mystery_duel_opts_v1';
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1 };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0 };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -5706,6 +5832,9 @@ const OPTS = (function(){
       if(j && typeof j === 'object'){
         if(j.shake != null) o.shake = j.shake ? 1 : 0;
         if(j.dmg != null) o.dmg = j.dmg ? 1 : 0;
+        if(j.speed === 1 || j.speed === 1.5 || j.speed === 2) o.speed = j.speed;
+        if(j.sort === 'recent' || j.sort === 'created') o.sort = j.sort;
+        if(j.practice != null) o.practice = j.practice ? 1 : 0;
       }
     }
   }catch(e){}
