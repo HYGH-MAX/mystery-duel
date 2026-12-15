@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.8.2</title>
+<title>诡秘对抗赛 v1.8.3</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -77,8 +77,13 @@ body{
 .wrap{width:min(1180px,94vw);flex:1;display:flex;flex-direction:column;min-height:0}
 
 /* ===== 存档 / 途径 ===== */
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:min(1180px,94vw)}
-.slot{position:relative;min-height:190px;padding:18px;border:1px solid rgba(255,255,255,.09);
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(286px,1fr));gap:14px;width:min(1180px,94vw);
+  max-height:calc(100vh - 188px);overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 6px 2px;align-content:start}
+.slots::-webkit-scrollbar{width:9px}
+.slots::-webkit-scrollbar-thumb{background:rgba(201,168,106,.28);border-radius:9px}
+.slots::-webkit-scrollbar-thumb:hover{background:rgba(201,168,106,.45)}
+.slots::-webkit-scrollbar-track{background:transparent}
+.slot{position:relative;min-height:174px;padding:16px 18px 14px;border:1px solid rgba(255,255,255,.09);
   background:linear-gradient(160deg,rgba(28,24,44,.9),rgba(12,11,20,.94));cursor:pointer;transition:.18s;
   display:flex;flex-direction:column;justify-content:space-between}
 .slot:hover{border-color:rgba(201,168,106,.5);transform:translateY(-3px);box-shadow:0 14px 40px rgba(0,0,0,.55)}
@@ -86,9 +91,9 @@ body{
 .slot.empty:hover{color:var(--gold2)}
 .slot .plus{font-size:34px;font-weight:300;line-height:1;margin-bottom:10px;color:inherit}
 .slot .st{font-size:11px;letter-spacing:.22em;color:#7a7386}
-.slot .pn{font-family:'Noto Serif SC',serif;font-size:24px;letter-spacing:.1em;margin:8px 0 2px}
+.slot .pn{font-family:'Noto Serif SC',serif;font-size:23px;letter-spacing:.1em;margin:7px 0 2px}
 .slot .pg{font-size:11.5px;color:#93886f;letter-spacing:.16em}
-.slot .meta{font-size:11.5px;color:#8b8494;line-height:1.9;margin-top:10px}
+.slot .meta{font-size:11.5px;color:#8b8494;line-height:1.82;margin-top:9px}
 .slot .meta b{color:var(--gold);font-weight:500}
 .slot .del{position:absolute;right:10px;top:8px;font-size:11px;color:#5d5666;cursor:pointer;padding:4px 6px;z-index:3}
 .slot .del:hover{color:var(--red)}
@@ -2529,7 +2534,8 @@ function applyImportText(text){
 }
 function loadSaves(){
   const o = readStore();
-  const arr = Array.isArray(o.slots) ? o.slots : [null,null,null];
+  // 旧版本是固定三个位置（可能带 null），这里统一收敛成「只留真实存档」的列表
+  const arr = (Array.isArray(o.slots) ? o.slots : []).filter(sl=>!!sl);
   arr.forEach(sl=>{
     if(!sl) return;
     if(typeof sl.rank !== 'number' || sl.rank < 0) sl.rank = 0;
@@ -3372,7 +3378,7 @@ function paintMenuBg(){
 }
 
 function menuHtml(){
-  const idx = state.slots.findIndex(s=>!!s);
+  let idx = (state.slotIdx>=0 && state.slots[state.slotIdx]) ? state.slotIdx : state.slots.findIndex(s=>!!s);
   const artId = idx>=0 ? state.slots[idx].pathId : 'diviner';
   let cont = '';
   if(idx>=0){
@@ -3434,33 +3440,32 @@ function menuHtml(){
 
 function savesHtml(){
   let cards='';
-  for(let i=0;i<3;i++){
-    const s = state.slots[i];
-    if(!s){
-      cards += `<div class="slot empty" data-act="newSlot" data-i="${i}">
-        <div class="plus">+</div><div class="st">空 白 存 档</div>
-        <div class="st" style="margin-top:6px;color:#4e4858">选择一条神之途径开始</div>
-      </div>`;
-    } else {
-      const p = PATH_BY_ID[s.pathId];
-      const unr = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
-      cards += `<div class="slot" data-act="openSlot" data-i="${i}">
-        <div class="del" data-act="delSlot" data-i="${i}">删除</div>
-        <div>
-          <div class="st">存 档 ${i+1}</div>
-          <div class="pn" style="color:${p.color}">${p.name}</div>
-          <div class="pg">序列 0 · ${p.seqs[9][0]}</div>
-          <div class="meta">
-            金币 <b>${fmt(s.gold)}</b> · 已解锁 <b>${unr}</b> 个兵种<br>
-            故事 ${s.story}/10 · 段位 ${s.rank<0?'未定级':'序列'+(9-s.rank)}
-          </div>
+  state.slots.forEach((s,i)=>{
+    const p = PATH_BY_ID[s.pathId] || PATHS[0];
+    const unr = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
+    const paths = Object.keys(s.known||{}).length;
+    cards += `<div class="slot" data-act="openSlot" data-i="${i}">
+      <div class="del" data-act="delSlot" data-i="${i}">删除</div>
+      <div>
+        <div class="st">存 档 ${i+1}</div>
+        <div class="pn" style="color:${p.color}">${p.name}</div>
+        <div class="pg">序列 0 · ${p.seqs[9][0]}</div>
+        <div class="meta">
+          金币 <b>${fmt(s.gold)}</b> · 已解锁 <b>${unr}</b> 个兵种${paths>1?'（'+paths+' 条途径）':''}<br>
+          故事 ${s.story}/10 · 段位 ${s.rank<0?'未定级':'序列'+(9-s.rank)} · 战绩 ${s.wins||0}胜${s.losses||0}负
         </div>
-      </div>`;
-    }
-  }
+      </div>
+    </div>`;
+  });
+  cards += `<div class="slot empty" data-act="newSlot">
+    <div class="plus">+</div><div class="st">新 建 存 档</div>
+    <div class="st" style="margin-top:6px;color:#4e4858">选择一条神之途径开始，存档数量不限</div>
+  </div>`;
   return `<section class="screen on">
-    <div class="head"><div><h2>存档</h2><p>每个存档只能拥有一条主途径，但可花费金币转跳相邻途径</p></div>
-      <div class="acts"><button class="btn small ghost" data-act="back">返回</button></div></div>
+    <div class="head"><div><h2>存档 <span style="font-size:13px;color:#6d6678;letter-spacing:.1em">${state.slots.length} 个</span></h2>
+      <p>每个存档只能拥有一条主途径，但可花费金币转跳相邻途径；存档可随时新建与删除，数量不限</p></div>
+      <div class="acts"><button class="btn small" data-act="newSlot">新 建 存 档</button>
+      <button class="btn small ghost" data-act="back">返回</button></div></div>
     <div class="slots">${cards}</div>
   </section>`;
 }
@@ -5180,8 +5185,7 @@ function onAct(ev){
   if(act==='toSaves'){ SFX.click(); go('saves'); }
   else if(act==='back'){ SFX.click(); history.length>1?go('menu'):go('menu'); }
   else if(act==='newSlot'){
-    const i = +t.dataset.i;
-    state.slotIdx = i; state.selPath = null; SFX.click(); go('pathway');
+    state.slotIdx = -1; state.selPath = null; SFX.click(); go('pathway');
   }
   else if(act==='openSlot'){
     state.slotIdx = +t.dataset.i; SFX.click(); go('hub');
@@ -5189,20 +5193,27 @@ function onAct(ev){
   else if(act==='delSlot'){
     ev.stopPropagation();
     const i = +t.dataset.i;
+    const sl = state.slots[i]; if(!sl) return;
+    const p = PATH_BY_ID[sl.pathId] || PATHS[0];
     openModal(`<h2 style="font-size:20px">删除存档</h2>
       <div class="sub">此操作不可撤销</div>
-      <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">确定删除 存档 ${i+1} 吗？<br>该途径的解锁进度与金币将全部清空。</div>
+      <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">确定删除「${p.name}」这条存档吗？<br>该存档的解锁进度、金币与段位将全部清空。</div>
       <div class="acts"><button class="btn ghost" data-act="closeModal">取消</button>
       <button class="btn" data-act="confirmDel" data-i="${i}">删除</button></div>`);
   }
   else if(act==='confirmDel'){
-    state.slots[+t.dataset.i] = null;
+    const i = +t.dataset.i;
+    state.slots.splice(i,1);
+    if(state.slotIdx === i) state.slotIdx = -1;
+    else if(state.slotIdx > i) state.slotIdx--;
+    if(state.slotIdx >= state.slots.length) state.slotIdx = -1;
     saveAll(state.slots); closeModal(); render(); toast('存档已删除');
   }
   else if(act==='pickPath'){ state.selPath = t.dataset.id; SFX.click(); render(); }
   else if(act==='createSave'){
     if(!state.selPath) return;
-    state.slots[state.slotIdx] = newSave(state.selPath);
+    state.slots.push(newSave(state.selPath));
+    state.slotIdx = state.slots.length - 1;
     saveAll(state.slots); SFX.click(); go('hub');
     toast('存档已创建 · 仅解锁序列 9');
   }
@@ -5287,7 +5298,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.8.2';
+const APP_VER = '1.8.3';
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
@@ -5516,7 +5527,7 @@ document.addEventListener('click', ev=>{
   else if(act==='uiResetAll'){    openModal(`<h2 style="font-size:20px;color:#c98a86">清除全部存档</h2>
       <div class="sub">此操作不可撤销</div>
       <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">
-        三个存档的途径、兵种解锁、金币、段位与故事进度将全部清空。</div>
+        全部存档的途径、兵种解锁、金币、段位与故事进度将全部清空。</div>
       <div class="acts">
         <button class="btn ghost" data-act="uiClose">取消</button>
         <button class="btn" data-act="uiResetDo">确认清除</button>
