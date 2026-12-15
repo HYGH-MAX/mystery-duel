@@ -186,6 +186,30 @@ async function runShots(dirName) {
   await sleep(700);
   await snap('11-volume');
 
+  // 无尽模式兵种池：只摆出已解锁序列
+  await ev(`(function(){
+    try{
+      closeModal();
+      var cfg = baseCfg();
+      Object.assign(cfg, {mode:'endless', enemyTier:8, enemyIncome:10, baseHp:5000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'无尽试炼'});
+      cfg.isUnlocked = function(p, seq){ return seq === 9; };
+      startBattle(cfg);
+      var b = state.battle;
+      b.gold.left = 9999;
+      for(var k=0;k<30;k++) b.update(1/60);
+      return 'cards=' + (b.cardEls||[]).length;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT edock ' + r));
+  await sleep(800);
+  await snap('12-endless-dock');
+
+  // 无尽中途退出：按波次结算
+  await ev(`(function(){
+    try{ openQuitConfirm(); return 'ok'; }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT quit ' + r));
+  await sleep(600);
+  await snap('13-quit');
+
   win.hide();
   app.quit();
 }

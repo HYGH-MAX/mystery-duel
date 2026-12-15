@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.15.1</title>
+<title>诡秘对抗赛 v1.15.2</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3140,7 +3140,11 @@ class Battle {
 
   /* ---------- 兵种可用性 ---------- */
   canBuild(side, pathId, seq){
-    if(side==='left') return true;             // 未解锁可租借，费用上浮
+    if(side==='left'){
+      // 无尽试炼：只认自己真正解锁过的序列，未解锁不能租借（人机不受限）
+      if(this.cfg.mode==='endless' && !this.cfg.isUnlocked(pathId, seq)) return false;
+      return true;
+    }
     return seq >= this.cfg.enemyTier;
   }
   costOf(side, pathId, seq){
@@ -3876,9 +3880,18 @@ class Battle {
     this.wave++;
     this.hpMax.right = Math.round(this.hpMax.right*1.24);
     this.hp.right = this.hpMax.right;
-    for(const u of this.units){ if(u.side==='right' && !u.dead){ u.dead = true; } }
+    // 每波重开：双方清场、冷却归零，重新开始召唤
+    for(const u of this.units){ if(!u.dead) u.dead = true; }
+    this.cd = {left:{}, right:{}};
+    this.projs.length = 0;
+    // 补给：玩家固定 +220；敌方按当前收入补一波启动资金
     this.gold.left = Math.min(9999, this.gold.left + 220);
-    this.killBanner = { text:'第 ' + this.wave + ' 波', sub:'敌方基座重建 · 强度提升', t:2.4 };
+    this.gold.right = Math.max(this.gold.right, Math.round((this.cfg.enemyIncome||9) * 7));
+    // 敌方强度递增：出兵更快、决策更准（收入本身已按 14%/波 递增）
+    this.cfg.aiPace = Math.max(0.42, (this.cfg.aiPace||1) * 0.93);
+    this.cfg.aiSmart = Math.min(0.95, (this.cfg.aiSmart||0.6) + 0.05);
+    this.aiTimer = 0.6;
+    this.killBanner = { text:'第 ' + this.wave + ' 波', sub:'双方重新列阵 · 敌方强度提升', t:2.4 };
     SFX.win();
     if(window.onWave) window.onWave(this.wave);
   }
@@ -5027,7 +5040,7 @@ function battleHtml(cfg){
     <div class="dock-top">
       <span id="dockTabs"></span>
       <span class="sp"></span>
-      <span class="mini-tip">点击造兵 · 未解锁序列可租借（费用 ×1.6）· 悬停查看详情</span>
+      <span class="mini-tip">${cfg.mode==='endless' ? '点击造兵 · 仅限已解锁序列 · 悬停查看详情' : '点击造兵 · 未解锁序列可租借（费用 ×1.6）· 悬停查看详情'}</span>
     </div>
     <div class="ucards" id="ucards"></div>
   </div>`;
@@ -5349,6 +5362,8 @@ function renderDock(b){
   for(let seq=9; seq>=0; seq--){
     const st = unitStats(b.dockPath, seq);
     const un = b.cfg.isUnlocked(b.dockPath, seq);
+    // 无尽试炼只摆出已解锁的序列，未解锁的不占位置
+    if(b.cfg.mode==='endless' && !un) continue;
     const cost = b.costOf(b.mySide || 'left', b.dockPath, seq);
     const div = el(`<div class="ucard ${un?'':'locked'}" data-act="build" data-path="${b.dockPath}" data-seq="${seq}" style="--c:${p.color}">
       <canvas class="ucv" width="120" height="116"></canvas>
@@ -5362,6 +5377,9 @@ function renderDock(b){
     wrap.appendChild(div);
     b.cardEls.push({root:div, cdEl:div.querySelector('.cd'), cdBar:div.querySelector('.cd i'),
       cdTxt:div.querySelector('.cd span'), costEl:div.querySelector('.ug'), alive:div.querySelector('.alive'), seq});
+  }
+  if(b.cfg.mode==='endless' && b.cardEls.length < 10){
+    wrap.appendChild(el(`<div style="flex:0 0 100%;align-self:center;font-size:10.5px;color:#6d6678;text-align:center;padding:0 2px;line-height:1.6">无尽试炼只开放已解锁的序列，还有 ${10-b.cardEls.length} 个待解锁</div>`));
   }
 
   paintDock();
@@ -6657,7 +6675,8 @@ window.onWaveHold = function(b){
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
     <div class="statline"><span>当前金币</span><b>${Math.floor(b.gold.left)}</b></div>
     <div style="font-size:11.5px;color:#8b8494;text-align:center;line-height:1.9;margin:10px 0 2px">
-      下一波敌方基座血量 <b style="color:#c9a86a">+24%</b>，解锁序列继续上探<br>
+      下一波：敌方基座 <b style="color:#c9a86a">+24%</b>，出兵更快、决策更准<br>
+      开场双方清场，各自重新召唤<br>
       <span style="color:#6d6678">现在收手，按 ${w} 波结算约 ${reward} 金币</span></div>
     <div class="acts">
       <button class="btn" data-act="waveNext">进入第 ${w + 1} 波</button>
@@ -7099,7 +7118,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.15.1';
+const APP_VER = '1.15.2';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7326,13 +7345,19 @@ function openSettings(){
 }
 
 function openQuitConfirm(){
-  openModal(`<h2 style="font-size:20px">退出本局</h2>
-    <div class="sub">本局进度不会保存</div>
+  const b = state.battle;
+  const endless = !!(b && b.cfg.mode === 'endless' && !b.over);
+  const w = b ? (b.wave || 1) : 1;
+  const gain = endless ? Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28)) : 0;
+  openModal(`<h2 style="font-size:20px">${endless ? '结束无尽试炼' : '退出本局'}</h2>
+    <div class="sub">${endless ? '按当前波次结算' : '本局进度不会保存'}</div>
     <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">
-      当前胜负不会计入段位与故事进度，金币也不会结算。</div>
+      ${endless
+        ? `结束在第 <b>${w}</b> 波，约 <b style="color:#c9a86a">${gain}</b> 金币入账，最佳波次同样记录。`
+        : '当前胜负不会计入段位与故事进度，金币也不会结算。'}</div>
     <div class="acts">
       <button class="btn ghost" data-act="uiClose">继续对战</button>
-      <button class="btn" data-act="uiSurrenderNow">确认退出</button>
+      <button class="btn" data-act="uiSurrenderNow">${endless ? '结束并结算' : '确认退出'}</button>
     </div>`);
 }
 
@@ -7403,8 +7428,18 @@ document.addEventListener('click', ev=>{
   else if(act==='uiZoomIn'){ if(!b) return; b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); }
   else if(act==='uiZoomOut'){ if(!b) return; b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); }
   else if(act==='uiCamFollow'){ if(!b) return; b.resetCam(); camUI(); SFX.click(); }
-  else if(act==='uiQuit'){ SFX.click(); if(b && b.paused) uiPauseState(false); openQuitConfirm(); }
-  else if(act==='uiSurrender' || act==='uiSurrenderNow'){ closeModal(); endBattle(); go('hub'); }
+  else if(act==='uiQuit'){ SFX.click(); const bq = state.battle; if(bq && !bq.waveHold && bq.paused) uiPauseState(false); openQuitConfirm(); }
+  else if(act==='uiSurrender' || act==='uiSurrenderNow'){
+    const bb = state.battle;
+    // 无尽试炼中途退出：按当前波次正常结算，金币与最佳波次都入账
+    if(bb && bb.cfg.mode==='endless' && !bb.over){
+      closeModal(true);
+      bb.waveHold = false; bb.paused = false;
+      bb.finish(true);
+      return;
+    }
+    closeModal(); endBattle(); go('hub');
+  }
   else if(act==='uiRetry'){
     closeModal();
     const cfg = b ? b.cfg : null;
@@ -8217,6 +8252,47 @@ function runSelfTest(){
       ok('wave hold mask guard', on1 && on2 && b4.waveHold && b4.paused, 'on=' + on1 + ' back=' + on2 + ' hold=' + b4.waveHold);
       closeModal(true); state.battle = keepBattle; b4.stopWaveRun();
     }catch(e){ ok('wave hold mask guard', false, e.message); }
+
+    // 2d) 无尽只开放已解锁兵种：未解锁禁止召唤，其他模式仍可租借
+    try{
+      const c5 = Object.assign(baseCfg(), {mode:'endless', enemyTier:8, baseHp:1000, aiPace:99, title:'t',
+        isUnlocked:(p,seq)=> seq===9});
+      const b5 = new Battle(c5);
+      const no = b5.canBuild('left', c5.pathId, 5);
+      const yes = b5.canBuild('left', c5.pathId, 9);
+      const c6 = Object.assign(baseCfg(), {mode:'rank', enemyTier:8, baseHp:1000, aiPace:99, title:'t',
+        isUnlocked:(p,seq)=> seq===9});
+      const b6 = new Battle(c6);
+      const rent = b6.canBuild('left', c6.pathId, 5);
+      ok('endless locked seq', no===false && yes===true && rent===true, 'endless=' + no + '/' + yes + ' rank=' + rent);
+    }catch(e){ ok('endless locked seq', false, e.message); }
+
+    // 2e) 每波双方清场重开 + 敌方出兵节奏与决策提升
+    try{
+      const c7 = Object.assign(baseCfg(), {mode:'endless', enemyTier:8, baseHp:1000, aiPace:1, aiSmart:.5, title:'t'});
+      const b7 = new Battle(c7);
+      const u1 = b7.spawn('left', c7.pathId, 9, false);
+      const u2 = b7.spawn('right', c7.enemyPath, 8, false);
+      const pace0 = b7.cfg.aiPace;
+      b7.nextWave();
+      const cleared = !!(u1 && u2) && u1.dead && u2.dead && b7.units.every(u=>u.dead);
+      const faster = b7.cfg.aiPace < pace0 && b7.cfg.aiSmart > .5;
+      ok('endless wave reset', cleared && faster && b7.hp.right === b7.hpMax.right, 'cleared=' + cleared + ' pace=' + b7.cfg.aiPace.toFixed(2));
+    }catch(e){ ok('endless wave reset', false, e.message); }
+
+    // 2f) 中途退出按当前波次结算
+    try{
+      const c8 = Object.assign(baseCfg(), {mode:'endless', enemyTier:8, baseHp:1000, reward:300, aiPace:99, title:'t'});
+      const b8 = new Battle(c8);
+      b8.wave = 3;
+      const keep8 = state.battle;
+      state.battle = b8;
+      openQuitConfirm();
+      const txt = (document.getElementById('mask').textContent || '').replace(/\s+/g,' ');
+      closeModal(true);
+      state.battle = keep8;
+      ok('endless quit reward', /金币入账/.test(txt) && /结束并结算/.test(txt), txt.slice(0,40));
+    }catch(e){ ok('endless quit reward', false, e.message); }
 
     // 3) 首领空投
     try{
