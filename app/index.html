@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.15.2</title>
+<title>诡秘对抗赛 v1.16.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -7118,7 +7118,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.15.2';
+const APP_VER = '1.16.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7198,6 +7198,34 @@ function openKeymap(){
     </div>`);
 }
 
+/* 背景曲目选择：内置程序化曲目 + 本地导入 */
+function bgmTrackOptions(){
+  const cur = BGM.index();
+  return BGM.tracks().map((t, i) =>
+    `<option value="${i}" ${i === cur ? 'selected' : ''}>${t.name}${t.mood === 'battle' ? ' · 战斗' : ''}</option>`).join('');
+}
+function bgmLocalHint(){
+  if(LMUSIC.isPlaying()) return '正在播放 · ' + LMUSIC.name();
+  if(LMUSIC.count()) return LMUSIC.count() + ' 首已载入，点「播放」或「载入」换歌';
+  return '可载入自己的音频文件，循环播放';
+}
+function bindBgmPick(){
+  const sel = $('#bgmPick');
+  if(!sel) return;
+  sel.addEventListener('change', ()=>{
+    try{ LMUSIC.stop(); }catch(e){}
+    BGM.setTrack(+sel.value);
+    toast('背景音乐：' + BGM.name());
+    refreshBgmUI();
+  });
+}
+function refreshBgmUI(){
+  const sel = $('#bgmPick');
+  if(sel) sel.value = String(BGM.index());
+  const nl = $('#bgmLocalName');
+  if(nl) nl.textContent = bgmLocalHint();
+}
+
 /* 战斗内音量面板：一键调音效与音乐，打开时自动暂停 */
 function openVolPanel(){
   const b = state.battle;
@@ -7226,7 +7254,21 @@ function openVolPanel(){
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">程序生成的氛围乐，不占安装体积</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
+    <div class="set-row">
+      <label>背景曲目</label>
+      <div class="fill"><select id="bgmPick" style="width:100%;background:rgba(255,255,255,.04);color:#e8e2d4;border:1px solid rgba(201,168,106,.25);border-radius:6px;padding:5px 8px;font-size:12px">${bgmTrackOptions()}</select></div>
+      <div style="display:flex;gap:5px;flex:0 0 auto">
+        <button class="btn small ghost" data-act="uiBgmPrev">◀</button>
+        <button class="btn small ghost" data-act="uiBgmNext">▶</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <label>本地音乐</label>
+      <div class="fill"><span id="bgmLocalName" style="font-size:11.5px;color:#6d6678">${bgmLocalHint()}</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmLocal">载 入</button>
+    </div>
     <div class="acts"><button class="btn" data-act="closeModal">完 成</button></div>`);
+  bindBgmPick();
 }
 
 function openSettings(){
@@ -7249,6 +7291,19 @@ function openSettings(){
       <label>环境音乐</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">程序生成的氛围乐，不占安装体积</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>背景曲目</label>
+      <div class="fill"><select id="bgmPick" style="width:100%;background:rgba(255,255,255,.04);color:#e8e2d4;border:1px solid rgba(201,168,106,.25);border-radius:6px;padding:5px 8px;font-size:12px">${bgmTrackOptions()}</select></div>
+      <div style="display:flex;gap:5px;flex:0 0 auto">
+        <button class="btn small ghost" data-act="uiBgmPrev">◀</button>
+        <button class="btn small ghost" data-act="uiBgmNext">▶</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <label>本地音乐</label>
+      <div class="fill"><span id="bgmLocalName" style="font-size:11.5px;color:#6d6678">${bgmLocalHint()}</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmLocal">载 入</button>
     </div>
     <div class="set-row">
       <label>音效开关</label>
@@ -7342,6 +7397,7 @@ function openSettings(){
       <button class="btn ghost" data-act="uiResetAll">清除全部存档</button>
       <button class="btn" data-act="uiClose">完 成</button>
     </div>`);
+  bindBgmPick();
 }
 
 function openQuitConfirm(){
@@ -7452,7 +7508,18 @@ document.addEventListener('click', ev=>{
   else if(act==='uiBgmSet'){
     const bon = BGM.toggle();
     const bel = $('#setBgm'); if(bel) bel.textContent = bon?'开 启':'关 闭';
-    if(bon) BGM.kick();
+    if(bon){ BGM.kick(); if(LMUSIC.isPlaying()) LMUSIC.play(0); }
+    else { try{ LMUSIC.syncVol(); }catch(e){} }
+  }
+  else if(act==='uiBgmNext' || act==='uiBgmPrev'){
+    try{ LMUSIC.stop(); }catch(e){}
+    const nm = (act==='uiBgmNext') ? BGM.next() : BGM.prev();
+    toast('背景音乐：' + nm);
+    refreshBgmUI();
+  }
+  else if(act==='uiBgmLocal'){
+    LMUSIC.pick();
+    setTimeout(()=>{ refreshBgmUI(); try{ LMUSIC.syncVol(); }catch(e){} }, 1500);
   }
   else if(act==='uiShakeSet'){
     OPTS.shake = OPTS.shake ? 0 : 1; saveOpts();
@@ -7590,7 +7657,7 @@ document.addEventListener('input', ev=>{
     try{ SFX.setVol(v); localStorage.setItem(VOL_KEY, String(v)); }catch(e){}
     const lab = $('#volVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
   } else if(t.dataset.set==='bgm'){
-    try{ BGM.setVol(v); BGM.kick(); }catch(e){}
+    try{ BGM.setVol(v); BGM.kick(); LMUSIC.syncVol(); }catch(e){}
     const lab = $('#bgmVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
   }
 });
@@ -8006,14 +8073,32 @@ function helpHtml(){
 const BGM_KEY = 'mystery_duel_bgm_v1';
 const BGM = (function(){
   var c = null, master = null, on = true, vol = 0.42, mood = 'menu', timer = null, started = false;
-  var tChord = 0, tBell = 0, tPulse = 0, ci = 0;
-  var CH = [
-    [110.00, 164.81, 220.00, 293.66],
-    [98.00,  146.83, 196.00, 261.63],
-    [87.31,  130.81, 174.61, 233.08],
-    [82.41,  123.47, 164.81, 207.65]
+  var nextBeat = 0, beatCount = 0, trackIdx = 0, manual = false, an = null;
+  /* 全部为程序化原创片段，不引用任何外部音频 */
+  var SCALES = {
+    jp:   [0, 2, 5, 7, 9],
+    min:  [0, 3, 5, 7, 10],
+    dor:  [0, 2, 3, 5, 7, 9, 10],
+    harm: [0, 2, 3, 5, 7, 8, 11]
+  };
+  var TRACKS = [
+    {id:'rain',   name:'雾都雨夜',   mood:'menu',   bpm:54,  root:146.83, scale:'min',  lead:'pluck', pad:'pad',   drums:0,
+      chords:[[0,3,7],[-2,2,5],[0,3,10],[-4,0,7]], pat:[0,null,2,4,null,3,null,1]},
+    {id:'tsukuyo',name:'渡月夜行',   mood:'menu',   bpm:66,  root:220.00, scale:'jp',   lead:'flute', pad:'pad',   drums:0,
+      chords:[[0,3,7],[-2,2,7],[0,5,9],[-4,0,5]],  pat:[0,2,4,2,3,null,4,2]},
+    {id:'hall',   name:'愚者之厅',   mood:'menu',   bpm:48,  root:98.00,  scale:'harm', lead:'bell',  pad:'organ', drums:0,
+      chords:[[0,3,7],[-5,-1,2],[0,4,7],[-3,1,5]], pat:[0,null,4,null,2,null,5,null]},
+    {id:'box',    name:'星之秘仪',   mood:'menu',   bpm:72,  root:261.63, scale:'jp',   lead:'bell',  pad:'pad',   drums:0,
+      chords:[[0,4,7],[2,5,9],[0,4,11],[-3,2,7]],  pat:[4,2,0,2,3,4,2,null]},
+    {id:'mist',   name:'灰雾深处',   mood:'menu',   bpm:50,  root:130.81, scale:'dor',  lead:'pluck', pad:'pad',   drums:0,
+      chords:[[0,3,10],[-2,3,7],[0,5,10],[-4,2,7]],pat:[0,null,null,2,null,3,null,null]},
+    {id:'war',    name:'战雾',       mood:'battle', bpm:96,  root:110.00, scale:'min',  lead:'pluck', pad:'pad',   drums:1,
+      chords:[[0,3,7],[0,3,10],[-2,2,7],[-2,2,9]], pat:[0,0,2,0,3,2,0,1]},
+    {id:'press',  name:'序列压制',   mood:'battle', bpm:112, root:123.47, scale:'harm', lead:'pluck', pad:'pad',   drums:1,
+      chords:[[0,3,7],[1,4,8],[0,3,10],[-1,2,6]],  pat:[0,2,4,2,0,2,4,5]},
+    {id:'march',  name:'非凡者行进', mood:'battle', bpm:88,  root:164.81, scale:'dor',  lead:'flute', pad:'organ', drums:1,
+      chords:[[0,3,7],[-2,2,7],[0,5,9],[-4,0,5]],  pat:[0,1,2,3,4,3,2,1]}
   ];
-  var PENTA = [440, 523.25, 587.33, 659.25, 783.99];
 
   try{
     var raw = localStorage.getItem(BGM_KEY);
@@ -8022,12 +8107,16 @@ const BGM = (function(){
       if(j && typeof j === 'object'){
         if(typeof j.v === 'number') vol = Math.max(0, Math.min(1, j.v));
         if(j.on != null) on = !!j.on;
+        if(typeof j.t === 'string'){
+          for(var ti = 0; ti < TRACKS.length; ti++){ if(TRACKS[ti].id === j.t){ trackIdx = ti; break; } }
+        }
+        if(j.m) manual = true;
       }
     }
   }catch(e){}
 
   function save(){
-    try{ localStorage.setItem(BGM_KEY, JSON.stringify({ v: vol, on: on })); }catch(e){}
+    try{ localStorage.setItem(BGM_KEY, JSON.stringify({ v: vol, on: on, t: (TRACKS[trackIdx]||{}).id, m: manual })); }catch(e){}
   }
   function ctx(){
     if(!c){
@@ -8048,63 +8137,114 @@ const BGM = (function(){
       master.gain.setTargetAtTime(g, c.currentTime, 0.5);
     }catch(e){ master.gain.value = g; }
   }
-  function pad(freqs, t0, dur){
-    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.Q.value = 0.5;
+  function osc(type, freq, t0, dur, cutoff, detune){
+    var o = c.createOscillator(), g = c.createGain(), node = o;
+    o.type = type; o.frequency.value = freq;
+    if(detune) o.detune.value = detune;
+    if(cutoff){
+      var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.7;
+      o.connect(f); node = f;
+    }
+    node.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.1);
+    return { o: o, g: g };
+  }
+  function pluck(freq, t0, dur){
+    var v = osc('triangle', freq, t0, dur, 2400);
+    v.g.gain.setValueAtTime(0.0001, t0);
+    v.g.gain.linearRampToValueAtTime(0.075, t0 + 0.012);
+    v.g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  }
+  function flute(freq, t0, dur){
+    var v = osc('sine', freq, t0, dur, 1800);
+    v.g.gain.setValueAtTime(0.0001, t0);
+    v.g.gain.linearRampToValueAtTime(0.06, t0 + 0.09);
+    v.g.gain.setValueAtTime(0.06, t0 + dur * 0.7);
+    v.g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+    try{
+      var lfo = c.createOscillator(), lg = c.createGain();
+      lfo.frequency.value = 5.2; lg.gain.value = 3.2;
+      lfo.connect(lg); lg.connect(v.o.frequency);
+      lfo.start(t0); lfo.stop(t0 + dur);
+    }catch(e){}
+  }
+  function bell(freq, t0, dur){
+    var a = osc('sine', freq, t0, dur * 2.4, 0);
+    a.g.gain.setValueAtTime(0.0001, t0);
+    a.g.gain.linearRampToValueAtTime(0.055, t0 + 0.02);
+    a.g.gain.exponentialRampToValueAtTime(0.0004, t0 + dur * 2.2);
+    var b = osc('sine', freq * 2.76, t0, dur * 1.6, 0);
+    b.g.gain.setValueAtTime(0.0001, t0);
+    b.g.gain.linearRampToValueAtTime(0.016, t0 + 0.02);
+    b.g.gain.exponentialRampToValueAtTime(0.0003, t0 + dur * 1.4);
+  }
+  function padChord(freqs, t0, dur, kind){
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.value = kind === 'organ' ? 900 : 700; lp.Q.value = 0.5;
     var g = c.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.085, t0 + 2.4);
+    g.gain.linearRampToValueAtTime(kind === 'organ' ? 0.05 : 0.072, t0 + (kind === 'organ' ? 0.7 : 2.0));
     g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
     lp.connect(g); g.connect(master);
     for(var i = 0; i < freqs.length; i++){
       var o = c.createOscillator();
-      o.type = (i % 2) ? 'triangle' : 'sine';
+      o.type = kind === 'organ' ? 'sawtooth' : ((i % 2) ? 'triangle' : 'sine');
       o.frequency.value = freqs[i];
-      o.detune.value = (i - 1.5) * 7;
-      var og = c.createGain(); og.gain.value = (i === 0 ? 0.9 : 0.45);
+      o.detune.value = (i - 1.5) * 6;
+      var og = c.createGain(); og.gain.value = (i === 0 ? 0.9 : 0.42);
       o.connect(og); og.connect(lp);
-      o.start(t0); o.stop(t0 + dur + 0.3);
+      o.start(t0); o.stop(t0 + dur + 0.4);
     }
   }
-  function bell(t0){
-    var f = PENTA[Math.floor(Math.random() * PENTA.length)];
-    var o = c.createOscillator(), g = c.createGain();
-    var d = c.createDelay(1.0), dg = c.createGain();
-    o.type = 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.055, t0 + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.6);
-    d.delayTime.value = 0.34; dg.gain.value = 0.3;
-    o.connect(g); g.connect(master); g.connect(d); d.connect(dg); dg.connect(master);
-    o.start(t0); o.stop(t0 + 2.7);
-  }
-  function pulse(t0){
+  function drum(t0, acc){
     var o = c.createOscillator(), g = c.createGain();
     o.type = 'sine';
-    o.frequency.setValueAtTime(64, t0);
-    o.frequency.exponentialRampToValueAtTime(38, t0 + 0.22);
-    g.gain.setValueAtTime(0.06, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+    o.frequency.setValueAtTime(acc ? 70 : 58, t0);
+    o.frequency.exponentialRampToValueAtTime(34, t0 + 0.22);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(acc ? 0.07 : 0.038, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0002, t0 + 0.3);
     o.connect(g); g.connect(master);
-    o.start(t0); o.stop(t0 + 0.4);
+    o.start(t0); o.stop(t0 + 0.34);
+  }
+  function freqOf(tr, deg){
+    var sc = SCALES[tr.scale] || SCALES.min;
+    var oct = Math.floor(deg / sc.length);
+    var semi = sc[((deg % sc.length) + sc.length) % sc.length] + oct * 12;
+    return tr.root * Math.pow(2, semi / 12);
+  }
+  function leadNote(tr, freq, t0, dur){
+    if(tr.lead === 'flute') flute(freq, t0, dur);
+    else if(tr.lead === 'bell') bell(freq, t0, dur);
+    else pluck(freq, t0, dur);
+  }
+  function schedule(t0, beat, tr){
+    var bar = Math.floor(beat / 4);
+    var ch = tr.chords[bar % tr.chords.length] || [0, 3, 7];
+    if(beat % 8 === 0){
+      var freqs = [];
+      for(var i = 0; i < ch.length; i++) freqs.push(freqOf(tr, ch[i]));
+      padChord(freqs, t0, (60 / tr.bpm) * 8.2, tr.pad);
+    }
+    var d = tr.pat[beat % tr.pat.length];
+    if(d != null){
+      leadNote(tr, freqOf(tr, d), t0, (60 / tr.bpm) * 0.92);
+      if(beat % 4 === 2 && Math.random() < 0.45) leadNote(tr, freqOf(tr, d + 5), t0 + (60 / tr.bpm) * 0.5, (60 / tr.bpm) * 0.4);
+    }
+    if(tr.drums && beat % 2 === 0) drum(t0, beat % 4 === 0);
   }
   function tick(){
     if(!c || !started || !on) return;
-    var t = c.currentTime;
+    var tr = TRACKS[trackIdx] || TRACKS[0];
+    var beatLen = 60 / tr.bpm;
+    var look = c.currentTime + 0.7;
     try{
-      if(tChord < t + 0.3){
-        if(tChord < t) tChord = t + 0.05;
-        pad(CH[ci % CH.length], tChord, 9.6);
-        ci++; tChord += 9;
-      }
-      if(tBell < t + 0.3){
-        if(tBell < t) tBell = t + rand(2.5, 5);
-        bell(tBell);
-        tBell += 5.5 + Math.random() * 6;
-      }
-      if(mood === 'battle' && tPulse < t + 0.3){
-        if(tPulse < t) tPulse = t + 0.2;
-        pulse(tPulse);
-        tPulse += 1.95;
+      var guard = 0;
+      while(nextBeat < look && guard++ < 32){
+        if(nextBeat < c.currentTime) nextBeat = c.currentTime + 0.03;
+        schedule(nextBeat, beatCount, tr);
+        nextBeat += beatLen;
+        beatCount++;
       }
     }catch(e){}
   }
@@ -8113,24 +8253,213 @@ const BGM = (function(){
     if(!ctx()) return;
     try{ if(c.state === 'suspended') c.resume(); }catch(e){}
     started = true;
-    var t = c.currentTime;
-    tChord = t + 0.08; tBell = t + 2.2; tPulse = t + 1.2;
+    nextBeat = c.currentTime + 0.08;
+    beatCount = 0;
     applyGain();
     if(timer) clearInterval(timer);
-    timer = setInterval(tick, 600);
+    timer = setInterval(tick, 120);
     tick();
+  }
+  function switchTo(i){
+    trackIdx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    beatCount = 0;
+    if(c) nextBeat = c.currentTime + 0.08;
+    save();
+  }
+  function firstOf(m){
+    for(var i = 0; i < TRACKS.length; i++){ if(TRACKS[i].mood === m) return i; }
+    return 0;
   }
   return {
     kick: function(){ start(); },
-    setMood: function(m){ mood = (m === 'battle') ? 'battle' : 'menu'; },
+    setMood: function(m){
+      var nm = (m === 'battle') ? 'battle' : 'menu';
+      if(nm === mood) return;
+      mood = nm;
+      if(manual) return;                     // 玩家手动选过，就不自动切
+      var i = firstOf(mood);
+      if(i !== trackIdx){ switchTo(i); beatCount = 0; }
+    },
     getMood: function(){ return mood; },
     setVol: function(v){ vol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
     getVol: function(){ return vol; },
     toggle: function(){ on = !on; applyGain(); save(); if(on) start(); return on; },
     isOn: function(){ return on; },
-    isStarted: function(){ return started; }
+    isStarted: function(){ return started; },
+    tracks: function(){ return TRACKS.map(function(t){ return { id: t.id, name: t.name, mood: t.mood }; }); },
+    index: function(){ return trackIdx; },
+    name: function(){ return (TRACKS[trackIdx] || TRACKS[0]).name; },
+    next: function(){ manual = true; switchTo(trackIdx + 1); start(); return this.name(); },
+    prev: function(){ manual = true; switchTo(trackIdx - 1); start(); return this.name(); },
+    setTrack: function(i){ manual = true; switchTo(i); start(); return this.name(); },
+    setManual: function(v){ manual = !!v; save(); },
+    isManual: function(){ return manual; },
+    stopForLocal: function(){
+      if(timer){ clearInterval(timer); timer = null; }
+      started = false;
+      if(c && master){
+        try{ master.gain.cancelScheduledValues(c.currentTime); master.gain.setTargetAtTime(0, c.currentTime, 0.25); }catch(e){ master.gain.value = 0; }
+      }
+    },
+    resumeFromLocal: function(){ applyGain(); if(on) start(); },
+    /* 诊断用：返回当前输出峰值，用来确认音乐真的在发声 */
+    peak: function(){
+      if(!c || !master) return 0;
+      try{
+        if(!an){ an = c.createAnalyser(); an.fftSize = 1024; master.connect(an); }
+        var buf = new Float32Array(an.fftSize);
+        an.getFloatTimeDomainData(buf);
+        var m = 0;
+        for(var i = 0; i < buf.length; i++){ var v = Math.abs(buf[i]); if(v > m) m = v; }
+        return m;
+      }catch(e){ return 0; }
+    }
   };
 })();
+
+/* =====================================================================
+   本地音乐：玩家自己载入的音频文件，循环播放；用 IndexedDB 记住上次导入
+   ===================================================================== */
+const LMUSIC = (function(){
+  var list = [], idx = 0, el = null, playing = false, dbP = null;
+
+  function db(){
+    if(dbP) return dbP;
+    dbP = new Promise(function(res, rej){
+      try{
+        var r = indexedDB.open('mystery_duel_music', 1);
+        r.onupgradeneeded = function(){ try{ r.result.createObjectStore('files', {keyPath:'name'}); }catch(e){} };
+        r.onsuccess = function(){ res(r.result); };
+        r.onerror = function(){ rej(r.error); };
+      }catch(e){ rej(e); }
+    });
+    return dbP;
+  }
+  function store(mode){
+    return db().then(function(d){ return d.transaction('files', mode).objectStore('files'); });
+  }
+  function audio(){
+    if(!el){
+      el = new Audio();
+      el.addEventListener('ended', function(){ play(idx + 1); });
+      el.addEventListener('error', function(){ playing = false; });
+    }
+    return el;
+  }
+  function volNow(){ try{ return Math.max(0, Math.min(1, BGM.getVol())); }catch(e){ return 0.4; } }
+  function syncVol(){ if(el) el.volume = volNow(); }
+
+  function play(i){
+    if(!list.length) return false;
+    idx = ((i % list.length) + list.length) % list.length;
+    try{
+      var a = audio();
+      a.src = list[idx].url;
+      a.volume = volNow();
+      BGM.stopForLocal();
+      var p = a.play();
+      if(p && p.catch) p.catch(function(){});
+      playing = true;
+      return true;
+    }catch(e){ return false; }
+  }
+  function next(){ return play(idx + 1); }
+  function prev(){ return play(idx - 1); }
+  function stop(){
+    if(el){ try{ el.pause(); }catch(e){} }
+    playing = false;
+    BGM.resumeFromLocal();
+  }
+  function load(){
+    return store('readonly').then(function(os){
+      return new Promise(function(res){
+        var out = [];
+        try{
+          var rq = os.openCursor();
+          rq.onsuccess = function(){
+            var cur = rq.result;
+            if(cur){
+              if(cur.value && cur.value.blob) out.push({ name: cur.value.name, url: URL.createObjectURL(cur.value.blob) });
+              cur.continue();
+            } else res(out);
+          };
+          rq.onerror = function(){ res(out); };
+        }catch(e){ res(out); }
+      });
+    }).then(function(out){
+      for(var i = 0; i < list.length; i++){ try{ URL.revokeObjectURL(list[i].url); }catch(e){} }
+      list = out;
+      return list.length;
+    }).catch(function(){ return 0; });
+  }
+  function addFiles(files){
+    var ok = [];
+    for(var i = 0; i < (files ? files.length : 0); i++){
+      var f = files[i];
+      var looksAudio = /^audio\//.test(f.type || '') || /\.(mp3|m4a|ogg|wav|flac|aac|opus)$/i.test(f.name || '');
+      if(!looksAudio) continue;
+      if(f.size > 40 * 1024 * 1024) continue;
+      ok.push(f);
+    }
+    if(!ok.length){ toast('没有可用的音频文件（支持 mp3 / m4a / ogg / wav / flac，单个 ≤ 40MB）'); return Promise.resolve(false); }
+    var chain = Promise.resolve();
+    ok.forEach(function(f){
+      chain = chain.then(function(){
+        return store('readwrite').then(function(os){
+          return new Promise(function(res){
+            try{
+              var rq = os.put({ name: f.name, blob: f, size: f.size });
+              rq.onsuccess = function(){ res(); };
+              rq.onerror = function(){ res(); };
+            }catch(e){ res(); }
+          });
+        }).catch(function(){});
+      });
+    });
+    return chain.then(load).then(function(){
+      if(list.length){
+        var target = 0;
+        for(var k = 0; k < list.length; k++){ if(list[k].name === ok[0].name){ target = k; break; } }
+        play(target);
+      }
+      toast('已载入 ' + ok.length + ' 首本地音乐');
+      return true;
+    });
+  }
+  function pick(){
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true;
+    inp.style.display = 'none';
+    inp.addEventListener('change', function(){
+      if(inp.files && inp.files.length) addFiles(inp.files);
+      try{ document.body.removeChild(inp); }catch(e){}
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+  function clearAll(){
+    stop();
+    return store('readwrite').then(function(os){
+      return new Promise(function(res){
+        try{ var rq = os.clear(); rq.onsuccess = function(){ res(); }; rq.onerror = function(){ res(); }; }catch(e){ res(); }
+      });
+    }).then(function(){
+      for(var i = 0; i < list.length; i++){ try{ URL.revokeObjectURL(list[i].url); }catch(e){} }
+      list = [];
+      return true;
+    }).catch(function(){ return false; });
+  }
+  return {
+    load: load, play: play, next: next, prev: prev, stop: stop, pick: pick, clearAll: clearAll,
+    addFiles: addFiles, syncVol: syncVol,
+    count: function(){ return list.length; },
+    isPlaying: function(){ return playing; },
+    name: function(){ return playing && list[idx] ? list[idx].name.replace(/\.[a-z0-9]+$/i, '') : ''; }
+  };
+})();
+
+/* 后台恢复上次导入的本地音乐列表（不自动播放） */
+try{ setTimeout(function(){ try{ LMUSIC.load(); }catch(e){} }, 1500); }catch(e){}
 
 /* 首次交互后再起音乐，避免浏览器自动播放限制 */
 (function(){
@@ -8451,6 +8780,24 @@ function runSelfTest(){
       const got = checkAch(fake, true);
       ok('ach evaluate', Array.isArray(got), 'n=' + (got ? got.length : 0));
     }catch(e){ ok('ach evaluate', false, e.message); }
+
+    // 5) 背景曲目与本地音乐
+    try{
+      const i0 = BGM.index(), m0 = BGM.isManual(), n0 = BGM.tracks().length;
+      const name0 = BGM.name();
+      const nm = BGM.next();
+      const moved = BGM.index() !== i0;
+      BGM.prev();
+      const back = BGM.index() === i0;
+      BGM.setTrack(i0);
+      if(!m0) BGM.setManual(false);
+      ok('bgm tracks', n0 >= 8 && name0.length > 0 && nm !== name0 && moved && back, 'n=' + n0 + ' now=' + name0);
+    }catch(e){ ok('bgm tracks', false, e.message); }
+    try{
+      const has = typeof LMUSIC.pick === 'function' && typeof LMUSIC.load === 'function'
+        && typeof LMUSIC.addFiles === 'function' && typeof LMUSIC.syncVol === 'function';
+      ok('local music api', has, 'count=' + LMUSIC.count());
+    }catch(e){ ok('local music api', false, e.message); }
 
   }catch(e){ out.push('FAIL fatal :: ' + e.message); }
 

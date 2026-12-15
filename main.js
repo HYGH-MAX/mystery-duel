@@ -210,6 +210,33 @@ async function runShots(dirName) {
   await sleep(600);
   await snap('13-quit');
 
+  // 背景音乐：确认真的在排音与发声（峰值 > 0 说明合成链路通）
+  await ev(`(function(){
+    try{ closeModal(); BGM.setVol(0.8); BGM.kick(); return 'started=' + BGM.isStarted() + ' track=' + BGM.name(); }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('AUDIO kick ' + r));
+  await sleep(1400);
+  await ev(`(function(){ try{ return 'warm=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
+    .then((r) => writeLog('AUDIO warm ' + r));
+  await sleep(1500);
+  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
+    .then((r) => writeLog('AUDIO t1 ' + r));
+  await ev(`(function(){ try{ BGM.next(); return 'next=' + BGM.name(); }catch(e){ return 'ERR'; } })()`)
+    .then((r) => writeLog('AUDIO switch ' + r));
+  await sleep(2600);
+  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
+    .then((r) => writeLog('AUDIO t2 ' + r));
+
+  // 设置页：曲目下拉与本地音乐入口
+  await ev(`(function(){ try{ openSettings(); return 'ok'; }catch(e){ return 'ERR ' + e.message; } })()`)
+    .then((r) => writeLog('SHOT settings ' + r));
+  await sleep(600);
+  await snap('14-bgm-settings');
+
+  // 还原测试改动的音乐设置，别污染用户自己的配置
+  await ev(`(function(){
+    try{ closeModal(); BGM.setTrack(0); BGM.setManual(false); BGM.setVol(0.42); return 'reset ' + BGM.name(); }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('AUDIO restore ' + r));
+
   win.hide();
   app.quit();
 }
