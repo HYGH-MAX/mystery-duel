@@ -220,10 +220,16 @@ async function runShots(dirName) {
   await sleep(1500);
   await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
     .then((r) => writeLog('AUDIO t1 ' + r));
-  await ev(`(function(){ try{ BGM.next(); return 'next=' + BGM.name(); }catch(e){ return 'ERR'; } })()`)
-    .then((r) => writeLog('AUDIO switch ' + r));
-  await sleep(2600);
-  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
+  await ev(`(function(){
+    try{
+      var ids = BGM.tracks().map(function(t){ return t.id; });
+      var i = ids.indexOf('clash');
+      BGM.setTrack(i);
+      return 'battle=' + BGM.name() + ' idx=' + i;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('AUDIO switch ' + r));
+  await sleep(2800);
+  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4) + ' name=' + BGM.name(); }catch(e){ return 'ERR'; } })()`)
     .then((r) => writeLog('AUDIO t2 ' + r));
 
   // 原创曲（内嵌音频）单独验一次

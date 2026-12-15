@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.18.0</title>
+<title>诡秘对抗赛 v1.19.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -7121,7 +7121,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.18.0';
+const APP_VER = '1.19.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -8075,7 +8075,7 @@ function helpHtml(){
 /* ---------------- 背景音乐（8 首程序化 + 1 首内嵌原创） ---------------- */
 const BGM_KEY = 'mystery_duel_bgm_v1';
 const BGM = (function(){
-  var c = null, master = null, on = true, vol = 0.42, mood = 'menu', timer = null, started = false;
+  var c = null, master = null, limit = null, on = true, vol = 0.42, mood = 'menu', timer = null, started = false;
   var nextBeat = 0, beatCount = 0, trackIdx = 0, manual = false, an = null;
   var ownEl = null, ownReady = false;
   /* 全部为程序化原创片段，不引用任何外部音频 */
@@ -8099,11 +8099,15 @@ const BGM = (function(){
       chords:[[0,4,7],[2,5,9],[0,4,11],[-3,2,7]],  pat:[4,2,0,2,3,4,2,null]},
     {id:'mist',   name:'灰雾深处',   mood:'menu',   bpm:50,  root:130.81, scale:'dor',  lead:'pluck', pad:'pad',   drums:0,
       chords:[[0,3,10],[-2,3,7],[0,5,10],[-4,2,7]],pat:[0,null,null,2,null,3,null,null]},
-    {id:'war',    name:'战雾',       mood:'battle', bpm:96,  root:110.00, scale:'min',  lead:'pluck', pad:'pad',   drums:1,
+    {id:'clash',  name:'序列碰撞',   mood:'battle', bpm:148, root:130.81, scale:'harm', lead:'brass', pad:'string',drums:1, dense:1, sub:1, gain:0.84,
+      chords:[[0,3,7],[1,4,8],[0,3,10],[-1,2,6]],  pat:[0,3,0,5,4,3,2,0]},
+    {id:'siege',  name:'强攻',       mood:'battle', bpm:134, root:110.00, scale:'min',  lead:'brass', pad:'organ', drums:1, dense:1, sub:1, gain:0.76,
+      chords:[[0,3,7],[0,3,10],[-2,2,7],[-2,2,5]], pat:[0,0,3,3,2,2,1,0]},
+    {id:'war',    name:'战雾',       mood:'battle', bpm:96,  root:110.00, scale:'min',  lead:'pluck', pad:'pad',   drums:1, sub:1, gain:0.66,
       chords:[[0,3,7],[0,3,10],[-2,2,7],[-2,2,9]], pat:[0,0,2,0,3,2,0,1]},
-    {id:'press',  name:'序列压制',   mood:'battle', bpm:112, root:123.47, scale:'harm', lead:'pluck', pad:'pad',   drums:1,
+    {id:'press',  name:'序列压制',   mood:'battle', bpm:112, root:123.47, scale:'harm', lead:'pluck', pad:'pad',   drums:1, dense:1, sub:1, gain:0.70,
       chords:[[0,3,7],[1,4,8],[0,3,10],[-1,2,6]],  pat:[0,2,4,2,0,2,4,5]},
-    {id:'march',  name:'非凡者行进', mood:'battle', bpm:88,  root:164.81, scale:'dor',  lead:'flute', pad:'organ', drums:1,
+    {id:'march',  name:'非凡者行进', mood:'battle', bpm:88,  root:164.81, scale:'dor',  lead:'flute', pad:'organ', drums:1, sub:1, gain:0.66,
       chords:[[0,3,7],[-2,2,7],[0,5,9],[-4,0,5]],  pat:[0,1,2,3,4,3,2,1]}
   ];
 
@@ -8131,14 +8135,29 @@ const BGM = (function(){
         c = new (window.AudioContext || window.webkitAudioContext)();
         master = c.createGain();
         master.gain.value = 0;
-        master.connect(c.destination);
+        /* 末级限幅：战斗曲多层叠加时压住峰值，避免削波炸音 */
+        try{
+          limit = c.createDynamicsCompressor();
+          limit.threshold.value = -8;
+          limit.knee.value = 4;
+          limit.ratio.value = 14;
+          limit.attack.value = 0.003;
+          limit.release.value = 0.16;
+          master.connect(limit);
+          limit.connect(c.destination);
+        }catch(e2){
+          limit = null;
+          master.connect(c.destination);
+        }
       }catch(e){ c = null; }
     }
     return c;
   }
   function applyGain(to){
     if(!c || !master) return;
-    var g = on ? vol * 0.55 : 0;
+    var tr = TRACKS[trackIdx] || TRACKS[0];
+    var base = tr.gain || 0.55;
+    var g = on ? vol * base : 0;
     try{
       master.gain.cancelScheduledValues(c.currentTime);
       master.gain.setTargetAtTime(g, c.currentTime, 0.5);
@@ -8213,17 +8232,93 @@ const BGM = (function(){
     b.g.gain.linearRampToValueAtTime(0.016, t0 + 0.02);
     b.g.gain.exponentialRampToValueAtTime(0.0003, t0 + dur * 1.4);
   }
+  /* ---- 战斗组专用音色：失真铜管、低音线、军鼓、踩镲、冲击 ---- */
+  var WS_CURVE = null;
+  function curve(){
+    if(WS_CURVE) return WS_CURVE;
+    var n = 1024, cur = new Float32Array(n);
+    for(var i = 0; i < n; i++){ var x = i * 2 / n - 1; cur[i] = Math.tanh(x * 1.5) / Math.tanh(1.5); }
+    WS_CURVE = cur;
+    return cur;
+  }
+  function shaper(){
+    /* WaveShaper 必须每个声部独立，共享会把多个声部的信号在每个出口重复叠加 */
+    var ws = c.createWaveShaper();
+    ws.curve = curve();
+    ws.oversample = '2x';
+    return ws;
+  }
+  function brass(freq, t0, dur, loud){
+    var g = c.createGain();
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; lp.Q.value = 0.9;
+    var ws = shaper();
+    lp.connect(ws); ws.connect(g); g.connect(master);
+    var pk = loud || 0.072;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(pk, t0 + 0.03);
+    g.gain.linearRampToValueAtTime(pk * 0.66, t0 + dur * 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0006, t0 + dur);
+    for(var i = 0; i < 3; i++){
+      var o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq * (i === 1 ? 2 : 1);
+      o.detune.value = (i - 1) * 9;
+      var og = c.createGain(); og.gain.value = i === 1 ? 0.34 : 0.6;
+      o.connect(og); og.connect(lp);
+      o.start(t0); o.stop(t0 + dur + 0.06);
+    }
+  }
+  function bassline(freq, t0, dur){
+    var o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq / 2;
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 1.2;
+    var g = c.createGain();
+    o.connect(lp); lp.connect(g); g.connect(master);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.09, t0 + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function noiseHit(t0, dur, hp, loud){
+    var len = Math.max(64, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for(var i = 0; i < len; i++){ var k = 1 - i / len; d[i] = (Math.random() * 2 - 1) * k * k * k; }
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
+    var g = c.createGain(); g.gain.value = loud;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0);
+  }
+  function snare(t0, acc){ noiseHit(t0, 0.16, 1400, acc ? 0.05 : 0.03); }
+  function hat(t0, acc){ noiseHit(t0, 0.045, 6500, acc ? 0.019 : 0.012); }
+  function impact(){
+    if(!c) return;
+    var t0 = c.currentTime + 0.02;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(140, t0);
+    o.frequency.exponentialRampToValueAtTime(26, t0 + 0.55);
+    g.gain.setValueAtTime(0.24, t0);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.62);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + 0.66);
+    noiseHit(t0 + 0.01, 0.12, 900, 0.045);
+  }
   function padChord(freqs, t0, dur, kind){
     var lp = c.createBiquadFilter(); lp.type = 'lowpass';
-    lp.frequency.value = kind === 'organ' ? 900 : 700; lp.Q.value = 0.5;
+    lp.frequency.value = kind === 'organ' ? 900 : (kind === 'string' ? 1500 : 700); lp.Q.value = 0.5;
     var g = c.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(kind === 'organ' ? 0.05 : 0.072, t0 + (kind === 'organ' ? 0.7 : 2.0));
+    if(kind === 'string'){
+      g.gain.linearRampToValueAtTime(0.06, t0 + 0.35);
+      g.gain.linearRampToValueAtTime(0.05, t0 + dur * 0.8);
+    }else{
+      g.gain.linearRampToValueAtTime(kind === 'organ' ? 0.05 : 0.072, t0 + (kind === 'organ' ? 0.7 : 2.0));
+    }
     g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
     lp.connect(g); g.connect(master);
     for(var i = 0; i < freqs.length; i++){
       var o = c.createOscillator();
-      o.type = kind === 'organ' ? 'sawtooth' : ((i % 2) ? 'triangle' : 'sine');
+      o.type = (kind === 'organ' || kind === 'string') ? 'sawtooth' : ((i % 2) ? 'triangle' : 'sine');
       o.frequency.value = freqs[i];
       o.detune.value = (i - 1.5) * 6;
       var og = c.createGain(); og.gain.value = (i === 0 ? 0.9 : 0.42);
@@ -8251,22 +8346,38 @@ const BGM = (function(){
   function leadNote(tr, freq, t0, dur){
     if(tr.lead === 'flute') flute(freq, t0, dur);
     else if(tr.lead === 'bell') bell(freq, t0, dur);
+    else if(tr.lead === 'brass') brass(freq, t0, dur, dur < 0.3 ? 0.055 : 0.072);
     else pluck(freq, t0, dur);
   }
   function schedule(t0, beat, tr){
     var bar = Math.floor(beat / 4);
     var ch = tr.chords[bar % tr.chords.length] || [0, 3, 7];
+    var beatLen = 60 / tr.bpm;
     if(beat % 8 === 0){
       var freqs = [];
       for(var i = 0; i < ch.length; i++) freqs.push(freqOf(tr, ch[i]));
-      padChord(freqs, t0, (60 / tr.bpm) * 8.2, tr.pad);
+      padChord(freqs, t0, beatLen * 8.2, tr.pad);
+      if(tr.sub) bassline(freqOf(tr, ch[0]), t0, beatLen * 7.6);
     }
     var d = tr.pat[beat % tr.pat.length];
-    if(d != null){
-      leadNote(tr, freqOf(tr, d), t0, (60 / tr.bpm) * 0.92);
-      if(beat % 4 === 2 && Math.random() < 0.45) leadNote(tr, freqOf(tr, d + 5), t0 + (60 / tr.bpm) * 0.5, (60 / tr.bpm) * 0.4);
+    /* 每 8 小节留一拍空门，下一拍重音砸下来，节奏才有呼吸 */
+    var gap = tr.dense && (beat % 32 === 31);
+    if(d != null && !gap){
+      leadNote(tr, freqOf(tr, d), t0, beatLen * 0.92);
+      if(beat % 4 === 2 && Math.random() < (tr.dense ? 0.28 : 0.45)) leadNote(tr, freqOf(tr, d + 5), t0 + beatLen * 0.5, beatLen * 0.4);
     }
-    if(tr.drums && beat % 2 === 0) drum(t0, beat % 4 === 0);
+    if(gap) return;
+    if(tr.drums){
+      if(beat % 2 === 0) drum(t0, beat % 4 === 0);
+      if(tr.dense){
+        /* 每拍都有底鼓，反拍补军鼓与踩镲，凑出推进感 */
+        if(beat % 2 === 1) drum(t0, false);
+        if(beat % 4 === 2) snare(t0 + beatLen * 0.5, true);
+        else if(beat % 4 === 0) snare(t0, false);
+        hat(t0, beat % 2 === 0);
+        hat(t0 + beatLen * 0.5, false);
+      }
+    }
   }
   function tick(){
     if(!c || !started || !on) return;
@@ -8308,6 +8419,7 @@ const BGM = (function(){
     tick();
   }
   function switchTo(i){
+    var prev = trackIdx;
     trackIdx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
     beatCount = 0;
     if(c) nextBeat = c.currentTime + 0.08;
@@ -8318,6 +8430,11 @@ const BGM = (function(){
       pauseOwn();
       if(started && on && !timer) timer = setInterval(tick, 120);
     }
+    /* 切到战斗曲时给一记冲击，别让开头空着 */
+    if(started && on && !isOwn(trackIdx) && TRACKS[trackIdx] && TRACKS[trackIdx].mood === 'battle' && prev !== trackIdx){
+      try{ impact(); }catch(e){}
+    }
+    applyGain();
     save();
   }
   function firstOf(m){
@@ -8363,7 +8480,7 @@ const BGM = (function(){
     peak: function(){
       if(!c || !master) return 0;
       try{
-        if(!an){ an = c.createAnalyser(); an.fftSize = 1024; master.connect(an); }
+        if(!an){ an = c.createAnalyser(); an.fftSize = 1024; (limit || master).connect(an); }
         var buf = new Float32Array(an.fftSize);
         an.getFloatTimeDomainData(buf);
         var m = 0;
@@ -8853,7 +8970,8 @@ function runSelfTest(){
       const back = BGM.index() === i0;
       BGM.setTrack(i0);
       if(!m0) BGM.setManual(false);
-      ok('bgm tracks', n0 >= 8 && name0.length > 0 && nm !== name0 && moved && back, 'n=' + n0 + ' now=' + name0);
+      const nb = BGM.tracks().filter(function(t){ return t.mood==='battle'; }).length;
+      ok('bgm tracks', n0 >= 10 && nb >= 5 && name0.length > 0 && nm !== name0 && moved && back, 'n=' + n0 + ' battle=' + nb + ' now=' + name0);
     }catch(e){ ok('bgm tracks', false, e.message); }
     try{
       const has = typeof LMUSIC.pick === 'function' && typeof LMUSIC.load === 'function'
