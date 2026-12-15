@@ -1,6 +1,7 @@
 const { app, BrowserWindow, protocol, shell, dialog, screen, session, ipcMain } = require('electron');
 const path = require('path');
 const fsp = require('fs/promises');
+const fs = require('fs');
 
 const ROOT = __dirname;
 const DEV = !app.isPackaged;
@@ -20,7 +21,18 @@ let reloadedOnce = false;
 
 /* ---------- 窗口尺寸记忆 ---------- */
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
-let pendingSave = null;
+/* 渲染进程报错落盘：%APPDATA%\mystery-duel\logs\renderer.log，超过 1MB 轮转一次 */
+function writeLog(text) {
+  try {
+    const dir = path.join(app.getPath('userData'), 'logs');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'renderer.log');
+    try {
+      if (fs.statSync(file).size > 1024 * 1024) fs.renameSync(file, path.join(dir, 'renderer.1.log'));
+    } catch (e) {}
+    fs.appendFileSync(file, `[${new Date().toISOString()}] ${text}\n`, 'utf8');
+  } catch (e) {}
+}let pendingSave = null;
 
 function loadState() {
   try {
@@ -195,6 +207,17 @@ function uniquePath(dir, name) {
 }
 
 function registerIpc() {
+  ipcMain.on('duel:log', (_e, text) => { writeLog(text); });
+  ipcMain.handle('duel:open-log', async () => {
+    try {
+      const dir = path.join(app.getPath('userData'), 'logs');
+      fs.mkdirSync(dir, { recursive: true });
+      await shell.openPath(dir);
+      return { ok: true, path: dir };
+    } catch (err) {
+      return { ok: false, error: String(err && err.message ? err.message : err) };
+    }
+  });
   ipcMain.handle('duel:save-file', async (_e, payload) => {
     const name = String((payload && payload.name) || 'save.json').replace(/[\\/:*?"<>|]/g, '_');
     const text = String((payload && payload.text) || '');
@@ -225,8 +248,10 @@ process.on('uncaughtException', (err) => {
   app.quit();
 });
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
+process.on('uncaughtException', (e) => { writeLog('MAIN ' + (e && e.stack ? e.stack : e)); });
+process.on('unhandledRejection', (e) => { writeLog('MAIN-REJECT ' + (e && e.stack ? e.stack : e)); });
+
+const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {

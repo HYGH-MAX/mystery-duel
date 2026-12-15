@@ -4,5 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('duel', {
   saveFile: (name, text) => ipcRenderer.invoke('duel:save-file', { name, text }),
-  openExternal: (url) => ipcRenderer.invoke('duel:open-external', url)
+  openExternal: (url) => ipcRenderer.invoke('duel:open-external', url),
+  log: (text) => ipcRenderer.send('duel:log', String(text || '').slice(0, 4000)),
+  openLog: () => ipcRenderer.invoke('duel:open-log')
 });

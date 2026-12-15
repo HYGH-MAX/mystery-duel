@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.9.1</title>
+<title>诡秘对抗赛 v1.10.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1254,6 +1254,23 @@ function unitSprite(pathId, seq){
   im.src = spriteURL(pathId, seq);
   return null;
 }
+/* 立绘缩放缓存：同一兵种同一像素高度只缩一次，混战时省掉每帧重采样 */
+let SPR_S = Object.create(null), SPR_SN = 0;
+function spriteScaled(spr, key, ih){
+  const h = Math.max(8, Math.round(ih));
+  const k = key + '|' + h;
+  const hit = SPR_S[k];
+  if(hit) return hit;
+  const w = Math.max(1, Math.round(h * (spr.width / spr.height)));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(spr, 0, 0, w, h);
+  if(SPR_SN > 420){ SPR_S = Object.create(null); SPR_SN = 0; }
+  SPR_S[k] = c; SPR_SN++;
+  return c;
+}
 function sprPoke(){
   if(SPR_POKE) return;
   SPR_POKE = true;
@@ -1325,15 +1342,17 @@ function drawUnitNew(ctx, u, t){
   ctx.lineCap='round'; ctx.lineJoin='round';
   const spr = unitSprite(u.pathId, u.seq);
   if(spr && spr.width){
-    const ih = s*1.66, iw = ih * (spr.width/spr.height);
+    const ih0 = s*1.66;
+    const sc = spriteScaled(spr, u.pathId + '_' + u.seq, ih0);
+    const iw = sc.width, ih = sc.height;
     const bx0 = -iw*0.5, by0 = baseY - ih + s*0.10;
     if(u.stealth) ctx.globalAlpha = 0.45;
-    ctx.drawImage(spr, bx0, by0, iw, ih);
-    if(!u.stealth){
+    ctx.drawImage(sc, bx0, by0);
+    if(!u.stealth && !OPTS.lite){
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.13;
-      ctx.drawImage(spr, bx0, by0, iw, ih);
+      ctx.drawImage(sc, bx0, by0);
       ctx.restore();
     } else { ctx.globalAlpha = 0.32; }
   } else {
@@ -2524,6 +2543,7 @@ function rankIndexOf(save){
    ======================================================================= */
 const SAVE_KEY = 'mystery_duel_saves_v2';
 const BK_KEY = 'mystery_duel_backup_v1';
+const SCHEMA_VER = 3;
 let MEM = {};
 let LOADED_SLOT_IDX = -1;
 let STORE_FAILED = false;
@@ -2621,10 +2641,14 @@ function loadSaves(){
   });
   const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
   LOADED_SLOT_IDX = (idx >= 0 && idx < arr.length) ? idx : -1;
+  // 存档结构升级：老档补齐字段后回写一次，避免每次启动重复归一化
+  if((typeof o.sv !== 'number' ? 0 : o.sv) < SCHEMA_VER){
+    try{ writeStore({sv: SCHEMA_VER, slots: arr, slotIdx: LOADED_SLOT_IDX}); }catch(e){}
+  }
   return arr;
 }
 function saveAll(slots){
-  const o = {slots};
+  const o = {sv: SCHEMA_VER, slots};
   try{ if(state) o.slotIdx = state.slotIdx; }catch(e){}
   writeStore(o);
 }
@@ -2632,7 +2656,7 @@ function newSave(pathId){
   return {
     pathId, name:'', gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
     transitions: 0, wins: 0, losses: 0, created: Date.now(), lastPlay: Date.now(),
-    kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: []
+    kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: [], pin: false
   };
 }
 function unlockedOf(save, pathId){
@@ -5497,7 +5521,25 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.9.1';
+const APP_VER = '1.10.0';
+/* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
+function duelLog(kind, detail){
+  try{
+    const line = '[' + kind + '] ' + detail + ' | v' + APP_VER + ' | ' + navigator.userAgent.slice(0, 80);
+    if(window.duel && typeof window.duel.log === 'function') window.duel.log(line);
+    else try{ console.warn('[duel]', line); }catch(e){}
+  }catch(e){}
+}
+try{
+  window.addEventListener('error', function(ev){
+    const where = (ev.filename || '').split('/').pop() + ':' + (ev.lineno || 0);
+    duelLog('ERROR', (ev.message || 'unknown') + ' @ ' + where);
+  });
+  window.addEventListener('unhandledrejection', function(ev){
+    const r = ev && ev.reason;
+    duelLog('REJECT', (r && (r.stack || r.message)) || String(r));
+  });
+}catch(e){}
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
@@ -5585,6 +5627,11 @@ function openSettings(){
       <label>玩法说明</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">胜负条件、星级评价、段位规则</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHelp">查 看</button>
+    </div>
+    <div class="set-row">
+      <label>诊断日志</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">异常与报错自动记录，反馈问题时可直接发我</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiOpenLog">打 开</button>
     </div>
     <div class="set-row">
       <label>存档备份</label>
@@ -5710,6 +5757,15 @@ document.addEventListener('click', ev=>{
   else if(act==='uiTutClose'){
     markTut();
     const el = $('#tutBox'); if(el) el.remove();
+  }
+  else if(act==='uiOpenLog'){
+    SFX.click();
+    if(window.duel && typeof window.duel.openLog === 'function'){
+      window.duel.openLog().then(function(r){
+        if(r && r.ok) toast('日志目录已打开');
+        else toast('日志目录：' + ((r && r.path) || '打开失败'));
+      }).catch(function(){ toast('日志打开失败'); });
+    } else toast('浏览器版无本地日志，报错会打印在控制台');
   }
   else if(act==='uiExport'){
     SFX.click();
