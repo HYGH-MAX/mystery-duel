@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.8.3</title>
+<title>诡秘对抗赛 v1.8.4</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -72,13 +72,14 @@ body{
 /* ===== 通用页头 ===== */
 .head{width:min(1180px,94vw);display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:20px;flex-wrap:wrap}
 .head h2{font-family:'Noto Serif SC',serif;font-weight:700;font-size:26px;margin:0;letter-spacing:.12em;color:#eee3c8}
-.head p{margin:6px 0 0;font-size:12.5px;color:var(--dim);letter-spacing:.06em}
-.head .acts{display:flex;gap:9px;align-items:center}
+.head p{margin:6px 0 0;font-size:12.5px;color:var(--dim);letter-spacing:.06em;line-height:1.6}
+.head>div:first-child{flex:1 1 auto;min-width:0}
+.head .acts{display:flex;gap:9px;align-items:center;flex:0 0 auto}
 .wrap{width:min(1180px,94vw);flex:1;display:flex;flex-direction:column;min-height:0}
 
 /* ===== 存档 / 途径 ===== */
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px;width:min(1180px,94vw);
-  max-height:calc(100vh - 188px);overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 6px 2px;align-content:start}
+  max-height:calc(100vh - 188px);overflow-y:auto;overscroll-behavior:contain;padding:8px 6px 6px 2px;align-content:start}
 .slots::-webkit-scrollbar{width:9px}
 .slots::-webkit-scrollbar-thumb{background:rgba(201,168,106,.42);border-radius:9px}
 .slots::-webkit-scrollbar-thumb:hover{background:rgba(201,168,106,.45)}
@@ -97,6 +98,16 @@ body{
 .slot .meta b{color:var(--gold);font-weight:500}
 .slot .del{position:absolute;right:10px;top:8px;font-size:11px;color:#5d5666;cursor:pointer;padding:4px 6px;z-index:3}
 .slot .del:hover{color:var(--red)}
+.slot .tools{position:absolute;right:6px;top:5px;display:flex;gap:1px;z-index:3}
+.slot .tools span{font-size:11px;color:#5d5666;cursor:pointer;padding:6px 8px;border-radius:2px;transition:.15s;line-height:1}
+.slot .tools span:hover{color:var(--gold2);background:rgba(201,168,106,.13)}
+.slot .tools span.tdel:hover{color:#e07a72;background:rgba(180,70,70,.14)}
+.slot .sub2{font-size:11px;color:#6b6478;letter-spacing:.02em;margin-top:7px;display:flex;gap:8px;justify-content:space-between}
+.slot .sub2 b{color:#8b8494;font-weight:400}
+.txtinp{width:100%;padding:10px 12px;background:rgba(0,0,0,.38);border:1px solid rgba(201,168,106,.26);color:#e9e3d6;
+  font-family:'Noto Serif SC',serif;font-size:15px;letter-spacing:.06em;outline:none;border-radius:1px;text-align:center;transition:.16s}
+.txtinp::placeholder{color:#59536a}
+.txtinp:focus{border-color:rgba(201,168,106,.68);box-shadow:0 0 0 3px rgba(201,168,106,.1)}
 .grid{display:grid;gap:11px;width:min(1180px,94vw);grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}
 .pcard{position:relative;padding:13px 13px 11px;background:linear-gradient(158deg,rgba(30,26,46,.92),rgba(13,12,21,.95));
   border:1px solid rgba(255,255,255,.075);cursor:pointer;transition:.16s;overflow:hidden}
@@ -2509,6 +2520,7 @@ function rankIndexOf(save){
    ======================================================================= */
 const SAVE_KEY = 'mystery_duel_saves_v2';
 let MEM = {};
+let LOADED_SLOT_IDX = -1;
 function readStore(){
   try{ const raw = localStorage.getItem(SAVE_KEY); return raw?JSON.parse(raw):{}; }
   catch(e){ return MEM; }
@@ -2546,14 +2558,22 @@ function loadSaves(){
     if(typeof sl.best !== 'number') sl.best = 0;
     if(!sl.stars || typeof sl.stars !== 'object') sl.stars = {};
     if(!Array.isArray(sl.ach)) sl.ach = [];
+    if(typeof sl.name !== 'string') sl.name = '';
+    if(typeof sl.lastPlay !== 'number') sl.lastPlay = sl.created || 0;
   });
+  const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
+  LOADED_SLOT_IDX = (idx >= 0 && idx < arr.length) ? idx : -1;
   return arr;
 }
-function saveAll(slots){ writeStore({slots}); }
+function saveAll(slots){
+  const o = {slots};
+  try{ if(state) o.slotIdx = state.slotIdx; }catch(e){}
+  writeStore(o);
+}
 function newSave(pathId){
   return {
-    pathId, gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
-    transitions: 0, wins: 0, losses: 0, created: Date.now(),
+    pathId, name:'', gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
+    transitions: 0, wins: 0, losses: 0, created: Date.now(), lastPlay: Date.now(),
     kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: []
   };
 }
@@ -3325,7 +3345,7 @@ class Battle {
    状态与路由
    ======================================================================= */
 const state = {
-  view:'menu', slots: loadSaves(), slotIdx:-1, selPath:null,
+  view:'menu', slots: loadSaves(), slotIdx: LOADED_SLOT_IDX, selPath:null,
   battle:null, raf:null, ctx:null, cw:0, ch:0, dpr:1, codexPath:'diviner', last:0
 };
 function curSave(){ return state.slots[state.slotIdx] || null; }
@@ -3386,7 +3406,7 @@ function menuHtml(){
     cont = `<button class="btn big" data-act="uiContinue" data-i="${idx}">
       <span class="bi"><span>◉</span></span>
       <span class="bt">继 续 游 戏</span>
-      <span class="bd">${p.name} · 序列 0 ${p.seqs[9][0]} · ${fmt(sv.gold)} 金币</span>
+      <span class="bd">${sv.name?esc(sv.name)+' · ':''}${p.name} · 序列 0 ${p.seqs[9][0]} · ${fmt(sv.gold)} 金币</span>
       <span class="soon">存档 ${idx+1}</span>
     </button>`;
   }
@@ -3438,23 +3458,40 @@ function menuHtml(){
   </section>`;
 }
 
+function timeAgo(ts){
+  if(!ts) return '—';
+  const d = Date.now() - ts;
+  if(d < 60000) return '刚刚';
+  const m = Math.floor(d/60000);
+  if(m < 60) return m + ' 分钟前';
+  const h = Math.floor(m/60);
+  if(h < 24) return h + ' 小时前';
+  const day = Math.floor(h/24);
+  if(day === 1) return '昨天';
+  if(day < 30) return day + ' 天前';
+  const dt = new Date(ts);
+  return (dt.getMonth()+1) + ' 月 ' + dt.getDate() + ' 日';
+}
+
 function savesHtml(){
   let cards='';
   state.slots.forEach((s,i)=>{
     const p = PATH_BY_ID[s.pathId] || PATHS[0];
     const unr = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
     const paths = Object.keys(s.known||{}).length;
+    const title = s.name ? esc(s.name) : p.name;
     cards += `<div class="slot" data-act="openSlot" data-i="${i}">
-      <div class="del" data-act="delSlot" data-i="${i}">删除</div>
+      <div class="tools"><span data-act="renameSlot" data-i="${i}">改名</span><span class="tdel" data-act="delSlot" data-i="${i}">删除</span></div>
       <div>
         <div class="st">存 档 ${i+1}</div>
-        <div class="pn" style="color:${p.color}">${p.name}</div>
-        <div class="pg">序列 0 · ${p.seqs[9][0]}</div>
+        <div class="pn" style="color:${p.color}">${title}</div>
+        <div class="pg">序列 0 · ${p.seqs[9][0]}${s.name?' · 途径 '+p.name:''}</div>
         <div class="meta">
           金币 <b>${fmt(s.gold)}</b> · 已解锁 <b>${unr}</b> 个兵种${paths>1?'（'+paths+' 条途径）':''}<br>
           故事 ${s.story}/10 · 段位 ${s.rank<0?'未定级':'序列'+(9-s.rank)} · 战绩 ${s.wins||0}胜${s.losses||0}负
         </div>
       </div>
+      <div class="sub2"><span>最近 <b>${timeAgo(s.lastPlay)}</b></span><span>建于 <b>${timeAgo(s.created)}</b></span></div>
     </div>`;
   });
   cards += `<div class="slot empty" data-act="newSlot">
@@ -3463,7 +3500,7 @@ function savesHtml(){
   </div>`;
   return `<section class="screen on">
     <div class="head"><div><h2>存档 <span style="font-size:13px;color:#6d6678;letter-spacing:.1em">${state.slots.length} 个</span></h2>
-      <p>每个存档只能拥有一条主途径，但可花费金币转跳相邻途径；存档可随时新建与删除，数量不限</p></div>
+      <p>一条主途径一档，可花金币转跳相邻途径；数量不限，可改名区分同途径的多条存档</p></div>
       <div class="acts"><button class="btn small" data-act="newSlot">新 建 存 档</button>
       <button class="btn small ghost" data-act="back">返回</button></div></div>
     <div class="slots">${cards}</div>
@@ -5188,7 +5225,36 @@ function onAct(ev){
     state.slotIdx = -1; state.selPath = null; SFX.click(); go('pathway');
   }
   else if(act==='openSlot'){
-    state.slotIdx = +t.dataset.i; SFX.click(); go('hub');
+    const i = +t.dataset.i;
+    state.slotIdx = i;
+    const sl = state.slots[i];
+    if(sl){ sl.lastPlay = Date.now(); saveAll(state.slots); }
+    SFX.click(); go('hub');
+  }
+  else if(act==='renameSlot'){
+    ev.stopPropagation();
+    const i = +t.dataset.i, sl = state.slots[i]; if(!sl) return;
+    const pv = PATH_BY_ID[sl.pathId] || PATHS[0];
+    openModal(`<h2 style="font-size:20px">存档改名</h2>
+      <div class="sub">${pv.name} · 序列 0 ${pv.seqs[9][0]}</div>
+      <input class="txtinp" id="renameInput" maxlength="12" placeholder="例如：主线 · 占卜家" value="${sl.name?esc(sl.name):''}">
+      <div style="font-size:11px;color:#6b6478;text-align:center;margin-top:10px;letter-spacing:.04em">最多 12 个字，留空则显示途径名</div>
+      <div class="acts"><button class="btn ghost" data-act="closeModal">取消</button>
+      <button class="btn" data-act="confirmRename" data-i="${i}">保 存</button></div>`);
+    setTimeout(function(){
+      const el = $('#renameInput'); if(!el) return;
+      el.focus(); el.select();
+      el.addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){ e.preventDefault(); const b = document.querySelector('[data-act="confirmRename"]'); if(b) b.click(); }
+      });
+    }, 60);
+  }
+  else if(act==='confirmRename'){
+    const i = +t.dataset.i, sl = state.slots[i]; if(!sl) return;
+    const el = $('#renameInput');
+    sl.name = (el ? el.value : '').trim().slice(0, 12);
+    saveAll(state.slots); closeModal(); render();
+    toast(sl.name ? '已命名为「' + sl.name + '」' : '已恢复途径名');
   }
   else if(act==='delSlot'){
     ev.stopPropagation();
@@ -5298,7 +5364,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.8.3';
+const APP_VER = '1.8.4';
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
