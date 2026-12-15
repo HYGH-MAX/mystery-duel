@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.11.0</title>
+<title>诡秘对抗赛 v1.12.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -428,7 +428,8 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .btn.big .bi{display:grid;place-items:center}
 .btn.big .bi span{transform:rotate(-45deg);font-size:17px;line-height:1}
 .btn.big .bt{grid-column:2;font-family:var(--ui-serif);font-size:16px;letter-spacing:.2em;color:#f0e5c9}
-.btn.big .bd{grid-column:2;font-size:10.5px;color:#8b8494;letter-spacing:.1em;margin-top:3px}
+.btn.big .bd{grid-column:2;font-size:10.5px;color:#8b8494;letter-spacing:.1em;margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn.big .soon{grid-column:3;grid-row:1/3;font-size:9px;letter-spacing:.1em;color:#a99a7c;
   border:1px solid rgba(201,168,106,.25);padding:3px 7px;white-space:nowrap}
 .btn.big:hover .bi{border-color:rgba(240,215,154,.8);background:rgba(201,168,106,.14);
@@ -541,7 +542,60 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .about-box b{color:#d8cdb4;font-weight:400}
 .about-box a{color:#c9a86a;text-decoration:none;border-bottom:1px solid rgba(201,168,106,.3);cursor:pointer}
 
+/* ---------- 战场单位浮层 ---------- */
+.uinspect{position:fixed;z-index:70;width:238px;padding:10px 12px;pointer-events:none;
+  border:1px solid rgba(201,168,106,.4);background:rgba(9,8,15,.97);
+  box-shadow:0 18px 48px rgba(0,0,0,.7);animation:fadeUp .16s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.uinspect .ui-h{display:flex;align-items:baseline;gap:7px}
+.uinspect .ui-h b{font-family:var(--ui-serif);font-size:14px;font-weight:500}
+.uinspect .ui-h em{font-style:normal;font-size:9.5px;letter-spacing:.14em;color:#7d7688}
+.uinspect .ui-bar{position:relative;height:7px;margin:8px 0 7px;background:#191521;overflow:hidden}
+.uinspect .ui-bar i{display:block;height:100%}
+.uinspect .ui-bar span{position:absolute;right:4px;top:-3px;font-size:8.5px;color:#c9c2d2;letter-spacing:.06em}
+.uinspect .ui-s{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:10px;color:#7d7688}
+.uinspect .ui-s b{color:#e8d3a0;font-weight:400;margin-left:3px}
+.uinspect .ui-k{margin-top:6px;font-size:10px;color:#b79b6b;letter-spacing:.05em}
+.uinspect .ui-d{margin-top:6px;font-size:10px;line-height:1.5;color:#8f889c}
+
+/* ---------- 联机房间码 ---------- */
+.roomcode{margin:10px auto 12px;max-width:340px;padding:14px 10px;text-align:center;cursor:pointer;
+  font-family:ui-monospace,Consolas,monospace;font-size:19px;letter-spacing:.12em;color:#f0d79a;
+  border:1px dashed rgba(201,168,106,.5);background:rgba(201,168,106,.06);user-select:all}
+.roomcode:hover{background:rgba(201,168,106,.12)}
+
+/* ---------- 序章 ---------- */
+.prologue{padding:14px 16px;margin:10px 0 4px;border-left:2px solid rgba(201,168,106,.4);background:rgba(255,255,255,.015)}
+.prologue p{margin:0 0 10px;font-family:'Noto Serif SC',serif;font-size:13.5px;line-height:2.05;color:#bdb4c6;letter-spacing:.02em;text-align:justify}
+.prologue p:last-child{margin-bottom:0;color:#8f889c}
+
+/* ---------- 战场指令 ---------- */
+.orders{position:absolute;left:12px;bottom:10px;z-index:9;display:flex;align-items:center;gap:7px}
+.orders .ord{position:relative;padding:6px 12px 5px;border:1px solid rgba(201,168,106,.28);
+  background:rgba(10,9,17,.86);font-family:var(--ui-serif);font-size:11.5px;letter-spacing:.14em;
+  color:#b7a887;cursor:pointer;transition:.15s;user-select:none;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.orders .ord em{font-style:normal;font-size:9px;color:#6d6678;margin-left:6px}
+.orders .ord:hover{color:#f2e6c8;border-color:rgba(201,168,106,.62);background:rgba(30,24,44,.92)}
+.orders .ord.on{color:#f4e3bb;border-color:#c9a86a;box-shadow:0 0 0 1px rgba(201,168,106,.28) inset}
+.orders .ord.cool{opacity:.34;pointer-events:none}
+.orders .ord-state{font-size:10px;color:#8a8296;letter-spacing:.1em;margin-left:4px}
+
+/* ---------- 开战三选一 ---------- */
+.buffrow{display:flex;gap:10px;margin:14px 0 4px;justify-content:center;flex-wrap:wrap}
+.buffc{flex:1 1 0;min-width:150px;max-width:190px;padding:16px 12px 14px;text-align:center;cursor:pointer;
+  border:1px solid rgba(255,255,255,.1);background:linear-gradient(165deg,rgba(30,25,46,.92),rgba(12,11,20,.96));transition:.18s}
+.buffc:hover{border-color:rgba(201,168,106,.62);transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.buffc .bi{font-size:22px;color:#c9a86a;margin-bottom:8px}
+.buffc .bn{font-family:var(--ui-serif);font-size:14.5px;letter-spacing:.1em;color:#f0e4c6}
+.buffc .bd{font-size:10.5px;color:#8b8494;margin-top:6px;line-height:1.6}
+
 /* ---------- 首次引导 ---------- */
+.chart{margin:12px 0 2px;border:1px solid rgba(201,168,106,.16);background:#08070d;padding:6px 6px 2px}
+.chart canvas{width:100%;height:auto;display:block}
+.chart-lg{display:flex;gap:14px;justify-content:center;padding:2px 0 6px;font-size:9.5px;letter-spacing:.1em;color:#6d6678}
+.chart-lg i{font-style:normal;display:flex;align-items:center;gap:5px}
+.chart-lg i:before{content:'';width:12px;height:2px;background:currentColor;display:block}
+.chart-lg .c1{color:#c9a86a}.chart-lg .c2{color:#c0504d}.chart-lg .c3{color:#8a8296}
 .tut{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:18;
   width:min(520px,92%);padding:12px 16px;border:1px solid rgba(201,168,106,.34);
   background:rgba(12,10,20,.94);backdrop-filter:blur(4px);box-shadow:0 16px 44px rgba(0,0,0,.6);
@@ -553,6 +607,11 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .tut li{font-size:11px;color:#9b93a4;letter-spacing:.04em}
 .tut li b{color:#e8d3a0;font-weight:400;font-family:var(--ui-serif);margin-right:4px}
 .tut .btn{position:absolute;right:10px;top:8px;padding:4px 10px;font-size:10.5px;height:auto}
+.tut .dots{display:flex;gap:5px}
+.tut .dots i{display:block;width:5px;height:5px;border-radius:50%;background:rgba(201,168,106,.24)}
+.tut .dots i.on{background:#c9a86a;box-shadow:0 0 7px rgba(201,168,106,.85)}
+.tut .acts{display:flex;gap:8px}
+.tut .acts .btn{position:static;right:auto;top:auto;padding:6px 14px;font-size:11px}
 
 /* ---------- 兵种卡强化 ---------- */
 .ucard{border-radius:1px;transition:.15s cubic-bezier(.2,.7,.2,1)!important}
@@ -902,6 +961,63 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .hside .hptxt{font-size:11px!important;color:#c3b9cb!important}
 .hside .hpbar{align-self:stretch!important;width:100%!important}
 
+/* ================= v1.12.0 UI 收尾 ================= */
+/* 兵种卡：立绘提亮、造价更醒目，暗色卡面在白底投影下也能看清 */
+.ucard{background:linear-gradient(180deg,rgba(46,40,70,.97),rgba(17,15,28,.99))!important;
+  border-color:rgba(201,168,106,.20)!important}
+.ucard canvas.ucv{filter:brightness(1.42) saturate(1.14) drop-shadow(0 3px 8px rgba(0,0,0,.6))!important}
+.ucard .sn{color:#9d93ad!important}
+.ucard .un{color:#f3ead4!important;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.ucard .ug{color:#f0cf8c!important;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.ucard.locked canvas.ucv{filter:brightness(.5) saturate(.5)!important}
+.ucard.locked .un{color:#9a92a6!important}
+.ucard:hover{background:linear-gradient(180deg,rgba(60,51,90,.98),rgba(22,19,36,1))!important;
+  border-color:rgba(201,168,106,.55)!important}
+.dock-top{color:#9a90a8!important}
+/* 底栏横向滚动条收细，别把兵种名压掉 */
+.dock .ucards{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;
+  scrollbar-color:rgba(201,168,106,.42) transparent;padding-bottom:2px!important}
+.dock .ucards::-webkit-scrollbar{height:5px}
+.dock .ucards::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+.dock .ucards::-webkit-scrollbar-thumb{background:rgba(201,168,106,.38);border-radius:3px}
+.dock .ucards::-webkit-scrollbar-thumb:hover{background:rgba(201,168,106,.6)}
+
+/* 矮屏（1366×768 / 1000×600）：压缩顶栏与底栏，给战场让出高度 */
+@media (max-height:820px){
+  .hud{padding:6px 12px!important;gap:8px}
+  .hud .hptxt,.hud .hside .hptxt{font-size:10px!important}
+  .hpbar{height:11px!important;flex:0 0 11px!important}
+  .dock{padding:5px 10px 7px!important}
+  .dock-top{margin-bottom:4px!important;font-size:10.5px!important}
+  .ucard{height:96px!important;min-height:96px!important}
+  .ucard canvas.ucv{width:56px!important;height:54px!important}
+  .ucard .un{font-size:11px!important;height:14px!important;line-height:14px!important}
+  .ucard .ug{font-size:11.5px!important}
+  .tut{padding:9px 11px 10px!important}
+  .tut .tt{font-size:12px!important}
+  .tut p{font-size:10.5px!important;line-height:1.6!important}
+  .orders .ord{padding:5px 10px 4px!important;font-size:10.5px!important}
+}
+@media (max-height:640px){
+  .ucard{height:82px!important;min-height:82px!important}
+  .ucard canvas.ucv{width:46px!important;height:44px!important}
+  .ucard .sn{font-size:8px!important}
+}
+
+/* 矮屏主菜单：整体收缩，放不下就允许纵向滚动，绝不把按钮切掉 */
+@media (max-height:700px){
+  .menu-screen{overflow-y:auto!important;justify-content:flex-start!important;align-items:center!important;padding:30px 0 26px!important}
+  .crest{width:40px!important;height:40px!important;margin-bottom:8px!important}
+  .logo{font-size:clamp(30px,4.8vw,46px)!important}
+  .logo-en{margin-top:7px!important;font-size:9px!important;letter-spacing:.5em}
+  .tagline{margin-top:9px!important;font-size:11px!important}
+  .menu{margin-top:14px!important;gap:7px!important;width:min(340px,90vw)!important}
+  .btn.big{height:52px!important;padding:7px 13px!important}
+  .btn.big .bi{width:32px!important;height:32px!important}
+  .btn.big .bt{font-size:14px!important}
+  .menu-row .btn{height:34px!important;font-size:11px!important}
+  .menu-foot{position:static!important;margin-top:16px!important;font-size:9.5px!important}
+}
 </style>
 </head>
 <body>
@@ -1297,7 +1413,7 @@ function preloadSprites(list){
 }
 
 function drawUnitNew(ctx, u, t){
-  const s = u.st.size * 1.36;
+  const s = u.st.size * 1.36 * (u.sizeMul || 1);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -2548,6 +2664,51 @@ function rankIndexOf(save){
   return Math.max(0, Math.min(9, i));
 }
 
+/* ---------------- 赛季：按自然月切换，按段位对战胜场计分 ---------------- */
+function seasonNow(){
+  const d = new Date();
+  const id = d.getFullYear()*100 + (d.getMonth()+1);
+  const names = ['灰雾季','红月季','白银季','深黯季','烬火季','逆旅季','星门季','静默季','黄金季','凛冬季','暮春季','长夜季'];
+  return { id:id, name: names[(d.getMonth()+ (d.getFullYear()%3)) % 12] + ' · ' + d.getFullYear() + '.' + (d.getMonth()+1) };
+}
+const SEASON_TIERS = [
+  {pts:0,  n:'见习'},
+  {pts:12, n:'执灯者'},
+  {pts:30, n:'巡夜人'},
+  {pts:60, n:'守秘人'},
+  {pts:100,n:'灰雾行者'},
+  {pts:160,n:'神眷者'}
+];
+function seasonTierOf(pts){ let t = SEASON_TIERS[0]; for(const x of SEASON_TIERS){ if(pts >= x.pts) t = x; } return t; }
+
+/* ---------------- 每日挑战：同一天所有人拿到同一套条件 ---------------- */
+function dayKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function dayHash(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+const DAILY_MODS = [
+  {id:'rush',   n:'急袭',     d:'敌方出击间隔缩短 25%',      pace:0.75},
+  {id:'tough',  n:'铁壁',     d:'敌方基座生命 +35%',          hp:1.35},
+  {id:'poor',   n:'贫血',     d:'我方初始金币减半',           gold:0.5},
+  {id:'rich',   n:'暴富',     d:'双方金币收入 +30%，节奏更快', income:1.3},
+  {id:'bounty', n:'悬赏',     d:'击杀赏金翻倍',               bounty:2},
+  {id:'elite',  n:'精英',     d:'敌方只出高序列单位',         elite:1}
+];
+function dailySpec(){
+  const key = dayKey(), h = dayHash(key);
+  const pathIds = PATHS.map(function(p){ return p.id; });
+  const pid = pathIds[h % pathIds.length];
+  const mod = DAILY_MODS[(h >> 5) % DAILY_MODS.length];
+  const tier = 3 + ((h >> 9) % 7);            // 序列 3~9 之间浮动
+  return { key:key, pathId:pid, mod:mod, tier:tier, reward: 520 + ((h>>13)%6)*90 };
+}
+
+
 /* =======================================================================
    存档
    ======================================================================= */
@@ -2648,6 +2809,12 @@ function loadSaves(){
     if(typeof sl.name !== 'string') sl.name = '';
     if(typeof sl.pin !== 'boolean') sl.pin = false;
     if(typeof sl.lastPlay !== 'number') sl.lastPlay = sl.created || 0;
+    if(typeof sl.endlessBest !== 'number') sl.endlessBest = 0;
+    if(typeof sl.endlessRuns !== 'number') sl.endlessRuns = 0;
+    if(typeof sl.dailyDate !== 'string') sl.dailyDate = '';
+    if(typeof sl.dailyDone !== 'number') sl.dailyDone = 0;
+    if(typeof sl.seasonPts !== 'number') sl.seasonPts = 0;
+    if(typeof sl.seasonId !== 'number') sl.seasonId = 0;
   });
   const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
   LOADED_SLOT_IDX = (idx >= 0 && idx < arr.length) ? idx : -1;
@@ -2757,7 +2924,7 @@ class Battle {
     this.t = 0; this.over = false; this.paused = false;
   this.speed = 1;
   try{ if(typeof OPTS !== 'undefined' && OPTS.speed) this.speed = OPTS.speed; }catch(e){}
-    this.gold = {left: 260, right: 260};
+    this.gold = {left: cfg.startGold || 260, right: 260};
     this.cd = {left:{}, right:{}};
     this.hp = {left: cfg.baseHp, right: cfg.baseHp};
     this.hpMax = {left: cfg.baseHp, right: cfg.baseHp};
@@ -2777,6 +2944,21 @@ class Battle {
     this.tickAcc = 0;
     this.scene = SCN_OF(cfg);
     this.bg = this.makeBg();
+    // v1.12：战场指令 / 单局增益 / 无尽波次 / 连杀
+    this.order = null;                 // {type:'focus'|'hold'|'retreat', t:剩余秒}
+    this.buff = cfg.buff || null;      // {id,name,desc}
+    this.wave = 1;
+    this.waveT = 0;
+    this.bossTimer = cfg.boss ? 14 : 0;
+    this.streakKills = 0;
+    this.streakT = 0;
+    this.killBanner = null;
+    this.aiStyle = cfg.aiStyle || 'steady';
+    // 联机：host 权威运算，client 只渲染快照
+    this.netRole = cfg.netRole || null;
+    this.mySide = this.netRole === 'client' ? 'right' : 'left';
+    this.snapT = 0;
+    this.snapAcc = 0;
   }
 
   makeBg(){ return SCN_BUILD(this.scene); }
@@ -2788,11 +2970,16 @@ class Battle {
   }
   costOf(side, pathId, seq){
     const st = unitStats(pathId, seq);
-    if(side==='left' && !this.cfg.isUnlocked(pathId, seq)) return Math.round(st.cost*1.6);
-    return st.cost;
+    const bf = this.cfg.buff;
+    let v = st.cost;
+    if(side==='left' && !this.cfg.isUnlocked(pathId, seq)) v = st.cost*1.6;
+    if(side==='left' && bf && bf.cost) v *= bf.cost;
+    return Math.round(v);
   }
   cdOf(side, pathId, seq){
     const st = unitStats(pathId, seq);
+    const bf = this.cfg.buff;
+    if(side==='left' && bf && bf.cd) return st.cd*bf.cd;
     return st.cd;
   }
   cdLeft(side, pathId, seq){
@@ -2806,6 +2993,16 @@ class Battle {
   /* ---------- 造兵 ---------- */
   build(side, pathId, seq){
     if(this.over) return false;
+    // 客机：不在本地模拟，只把指令发给主机
+    if(this.netRole === 'client'){
+      const st0 = unitStats(this.cfg.pathId, seq);
+      if(this.gold[this.mySide] < st0.cost){ toast('金币不足'); return false; }
+      if(this.cdLeft(this.mySide, this.cfg.pathId, seq) > 0) return false;
+      netSend({ t:'build', seq:seq });
+      this.cd[this.mySide][this.cfg.pathId+'_'+seq] = st0.cd;
+      SFX.spawn();
+      return true;
+    }
     if(!this.canBuild(side, pathId, seq)){ if(side==='left') toast('该兵种尚未解锁'); return false; }
     const cost = this.costOf(side, pathId, seq);
     const st = unitStats(pathId, seq);
@@ -2813,7 +3010,7 @@ class Battle {
     if(this.cdLeft(side,pathId,seq) > 0) return false;
     if(this.aliveCount(side,pathId,seq) >= st.cap){ if(side==='left') toast('已达该序列同时在场上限'); return false; }
     this.gold[side] -= cost;
-    this.cd[side][pathId+'_'+seq] = st.cd;
+    this.cd[side][pathId+'_'+seq] = this.cdOf(side, pathId, seq);
     this.spawn(side, pathId, seq);
     if(side==='left') SFX.spawn();
     return true;
@@ -2893,6 +3090,14 @@ class Battle {
       else if(k==='rage'){ u.rageT=sk[1]; u.rageP=sk[2]; }
       else if(k==='first'){ u.firstM=sk[1]; }
     }
+    // 单局增益（仅我方）
+    const bf = this.cfg.buff;
+    if(bf && side==='left'){
+      if(bf.atk){ u.atk = Math.round(u.atk*bf.atk); }
+      if(bf.spd){ u.spd = u.spd*bf.spd; }
+      if(bf.range){ u.range = Math.round(u.range*bf.range); }
+      if(bf.first){ u.firstM = (u.firstM||1)*bf.first; }
+    }
     this.units.push(u);
     if(this.made) this.made[u.side] = (this.made[u.side]||0) + 1;
     this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:34, life:.45, max:.45, color:u.color});
@@ -2919,6 +3124,15 @@ class Battle {
   /* ---------- 目标选择 ---------- */
   findTarget(u){
     const dir = u.dir;
+    // 集火指令：优先锁定被标记的目标
+    if(u.focusId){
+      for(const t of this.units){
+        if(t.id===u.focusId && !t.dead && t.side!==u.side){
+          if((t.x-u.x)*dir > -40) return t;
+        }
+      }
+      u.focusId = null;
+    }
     let best=null, bestD=1e9;
     for(const t of this.units){
       if(t.dead || t.side===u.side) continue;
@@ -2992,10 +3206,24 @@ class Battle {
       SFX.boom();
     }
     // 击杀奖励
-    const bounty = Math.round(u.st.cost*0.35);
+    let bounty = u.boss ? u.bounty : Math.round(u.st.cost*0.35 * ((this.cfg.buff && this.cfg.buff.bounty && killerSide==='left') ? this.cfg.buff.bounty : 1) * (this.cfg.bountyMul || 1));
     this.gold[killerSide] = Math.min(9999, this.gold[killerSide] + bounty);
     if(killer && killer.loot) this.gold[killer.side] = Math.min(9999, this.gold[killer.side]+killer.loot);
     this.kills[killerSide]++;
+    if(u.boss && killerSide==='left') this.bossKilled = (this.bossKilled||0) + 1;
+    // 连杀播报（我方连续击杀，4 秒内中断则重置）
+    if(killerSide === 'left'){
+      this.streakKills = (this.streakKills||0) + 1;
+      this.streakT = 4;
+      if(this.streakKills > (this.maxStreak||0)) this.maxStreak = this.streakKills;
+      const st = this.streakKills;
+      const marks = {3:'三 连 杀',5:'五 连 杀',8:'八 连 杀',12:'十 二 连 杀',16:'杀 戮 盛 宴'};
+      if(marks[st]){
+        this.killBanner = { text: marks[st], sub: '连续击杀 ' + st, t: 1.8 };
+        SFX.streak ? SFX.streak(st) : SFX.boom();
+        this.camShake = Math.max(this.camShake, 3);
+      }
+    }
     this.fx.push({t:'text', x:u.x, y:u.y-20, vy:-26, life:.8, max:.8, text:'+'+bounty, color:'#f0d79a', size:11});
     // 死亡碎片
     for(let i=0;i<5;i++){
@@ -3126,12 +3354,37 @@ class Battle {
   update(dt){
     if(this.over || this.paused) return;
     this.t += dt;
+    if(this.netRole === 'client'){
+      this.updateCam(dt);
+      this.interpTick(dt);
+      this.camShake *= 0.88;
+      return;
+    }
     this.camShake *= 0.88;
+    if(this.order && this.order.t>0){
+      this.order.t -= dt;
+      if(this.order.t<=0){ this.order = null; if(window.onOrderEnd) window.onOrderEnd(); }
+    }
+    if(this.streakT>0){ this.streakT -= dt; if(this.streakT<=0) this.streakKills = 0; }
+    if(this.killBanner){ this.killBanner.t -= dt; if(this.killBanner.t<=0) this.killBanner = null; }
     // 金币
-    const incL = 11 + Math.min(15, this.t*0.025);
-    const incR = this.cfg.enemyIncome + Math.min(12, this.t*0.015);
-    this.gold.left = Math.min(9999, this.gold.left + incL*dt);
+    const gm = (this.buff && this.buff.gold ? this.buff.gold : 1) * (this.cfg.incomeMul || 1);
+    let incL = (11 + Math.min(15, this.t*0.025)) * gm;
+    const incR = (this.cfg.enemyIncome + Math.min(12, this.t*0.015)) * (this.cfg.mode==='endless' ? (1 + (this.wave-1)*0.14) : 1);
+    this.gold.left = Math.min(9999, this.gold.left + (this.cfg.mode==='train' ? 999*dt : incL*dt));
     this.gold.right = Math.min(9999, this.gold.right + incR*dt);
+    // 增益：基座缓慢回复
+    if(this.cfg.buff && this.cfg.buff.regen && this.hp.left>0)
+      this.hp.left = Math.min(this.hpMax.left, this.hp.left + this.cfg.buff.regen*dt);
+    // Boss 关：定期空投一位高序列首领
+    if(this.cfg.boss && !this.over){
+      this.bossTimer -= dt;
+      if(this.bossTimer <= 0){
+        const bseq = Math.max(this.cfg.enemyTier, 1);
+        this.spawnBoss('right', this.cfg.enemyPath, bseq);
+        this.bossTimer = Math.max(11, 26 - this.t*0.12);
+      }
+    }
     // CD
     for(const side of ['left','right']){
       for(const k in this.cd[side]){ if(this.cd[side][k]>0) this.cd[side][k] = Math.max(0, this.cd[side][k]-dt); }
@@ -3161,6 +3414,14 @@ class Battle {
       this.tickSkills(u, dt);
 
       const tgt = this.findTarget(u);
+      // 战场指令：撤退 / 坚守
+      if(this.order && this.order.t>0){
+        if(this.order.type==='retreat'){
+          u.x = Math.max(LEFT_BASE+18, u.x - dir*spd*0.9*dt);
+          continue;
+        }
+        if(this.order.type==='hold' && !tgt) continue;
+      }
       const dir = u.dir;
       let spd = u.spd * SPD_K * (1 + this.aura[u.side].spd) * (1 - (u.slowT>0?u.slowV:0));
       const tgtIsBase = !tgt;
@@ -3243,48 +3504,190 @@ class Battle {
     for(const p of this.projs){ p.life -= dt; }
     this.projs = this.projs.filter(p=>p.life>0);
 
+    // 战况采样（结算曲线用）
+    this.sampleT = (this.sampleT||0) + dt;
+    if(this.sampleT >= 1){
+      this.sampleT = 0;
+      if(!this.series) this.series = [];
+      let nl=0, nr=0, fl=0, fr=-1;
+      for(const u of this.units){
+        if(u.dead) continue;
+        if(u.side==='left'){ nl++; if(u.x>fl) fl=u.x; }
+        else { nr++; if(fr<0 || u.x<fr) fr=u.x; }
+      }
+      this.series.push({ t:Math.round(this.t), gl:this.gold.left, gr:this.gold.right, nl:nl, nr:nr, fl:fl, fr:fr });
+      if(this.series.length>600) this.series.shift();
+    }
+
     // 结算
     if(!this.over){
-      if(this.hp.right<=0) this.finish(true);
-      else if(this.hp.left<=0) this.finish(false);
+      if(this.cfg.mode==='train'){
+        this.hp.left = this.hpMax.left; this.hp.right = this.hpMax.right;
+      } else if(this.hp.right<=0){
+        if(this.cfg.mode==='endless') this.nextWave();
+        else this.finish(true);
+      } else if(this.hp.left<=0) this.finish(false);
     }
+
+    // 联机：主机以 10Hz 推送快照
+    if(this.netRole === 'host' && !this.over){
+      this.snapT += dt;
+      if(this.snapT >= 0.1){ this.snapT = 0; this.sendSnap(); }
+    }
+  }
+
+  /* ---------- 联机同步 ---------- */
+  sendSnap(){
+    const u = [];
+    for(const x of this.units){
+      if(x.dead) continue;
+      u.push({ i:x.id, s:x.side, p:x.pathId, q:x.seq,
+        x:Math.round(x.x), y:Math.round(x.y),
+        h:Math.round(x.hp), m:Math.round(x.maxHp),
+        sh:Math.round(x.shield||0), b:x.boss?1:0, z:x.sizeMul||1, n:x.minion?1:0 });
+    }
+    netSend({ t:'snap', u:u,
+      hp:[Math.round(this.hp.left), Math.round(this.hp.right)],
+      hpM:[this.hpMax.left, this.hpMax.right],
+      g:[Math.round(this.gold.left), Math.round(this.gold.right)],
+      k:[this.kills.left, this.kills.right],
+      m:[this.made.left, this.made.right],
+      d:[Math.round(this.dealt.left), Math.round(this.dealt.right)],
+      t:Math.round(this.t*10)/10, w:this.wave });
+  }
+  applySnapshot(m){
+    if(m.hp && m.hpM){
+      this.hp.left = m.hp[0]; this.hp.right = m.hp[1];
+      this.hpMax.left = m.hpM[0]; this.hpMax.right = m.hpM[1];
+    }
+    if(m.g){ this.gold.left = m.g[0]; this.gold.right = m.g[1]; }
+    if(m.k){ this.kills.left = m.k[0]; this.kills.right = m.k[1]; }
+    if(m.m){ this.made.left = m.m[0]; this.made.right = m.m[1]; }
+    if(m.d){ this.dealt.left = m.d[0]; this.dealt.right = m.d[1]; }
+    if(typeof m.w === 'number') this.wave = m.w;
+    if(typeof m.t === 'number') this.t = Math.max(this.t, m.t);
+    const alive = {}, next = [];
+    for(const s of (m.u || [])){
+      let u = null;
+      for(const x of this.units){ if(x.id === s.i){ u = x; break; } }
+      if(!u){
+        u = { id:s.i, side:s.s, pathId:s.p, seq:s.q, st:unitStats(s.p, s.q),
+          color:(PATH_BY_ID[s.p] && PATH_BY_ID[s.p].color) || '#c9a86a',
+          name:(PATH_BY_ID[s.p] ? '' : '') + unitStats(s.p, s.q).name,
+          bob:Math.random()*6.28, x:s.x, y:s.y, tx:s.x, ty:s.y, laneY:s.y,
+          hp:s.h, maxHp:s.m, atk:0, spd:0, range:0, interval:1, dir:s.s==='left'?1:-1,
+          shield:s.sh||0, boss:!!s.b, sizeMul:s.z||1, minion:!!s.n,
+          stunT:0, burnT:0, poiT:0, slowT:0, fearT:0, curseT:0, markT:0, stealth:false, dead:false };
+      }
+      u.tx = s.x; u.ty = s.y;
+      u.hp = s.h; u.maxHp = s.m; u.shield = s.sh || 0;
+      if(Math.abs(u.x - s.x) > 90) u.x = s.x;   // 位移/复活直接对齐
+      alive[s.i] = 1;
+      next.push(u);
+    }
+    this.units = next;
+  }
+  interpTick(dt){
+    const k = Math.min(1, dt*12);
+    for(const u of this.units){
+      if(u.tx != null){ u.x += (u.tx - u.x)*k; u.y += (u.ty - u.y)*k; }
+    }
+  }
+
+  /* 无尽模式：推平一波后敌方基地重建，强度与解锁序列继续上探 */
+  nextWave(){
+    this.wave++;
+    this.hpMax.right = Math.round(this.hpMax.right*1.24);
+    this.hp.right = this.hpMax.right;
+    for(const u of this.units){ if(u.side==='right' && !u.dead){ u.dead = true; } }
+    this.gold.left = Math.min(9999, this.gold.left + 220);
+    this.killBanner = { text:'第 ' + this.wave + ' 波', sub:'敌方基座重建 · 强度提升', t:2.4 };
+    SFX.win();
+    if(window.onWave) window.onWave(this.wave);
+  }
+
+  /* 首领空投：同途径、体型与血量大幅强化，击败后给大额赏金 */
+  spawnBoss(side, pathId, seq){
+    const u = this.spawn(side, pathId, seq, false);
+    if(!u) return null;
+    u.boss = true;
+    u.hp = u.maxHp = Math.round(u.maxHp*2.4);
+    u.atk *= 1.35;
+    u.sizeMul = 1.42;
+    u.name = '首领 · ' + u.name;
+    u.bounty = Math.round(u.st.cost*2.2);
+    this.fx.push({t:'ring', x:u.x, y:u.y, r:10, r2:90, life:.8, max:.8, color:'#d9a35b'});
+    this.killBanner = { text:'首 领 降 临', sub:u.st.name, t:2.2 };
+    this.camShake = Math.max(this.camShake, 6);
+    return u;
   }
 
   aiThink(){
     const cfg = this.cfg;
     const side = 'right';
+    if(cfg.mode==='train'){ this.aiTimer = 2; return; }
+    const tier = cfg.mode==='endless' ? Math.max(0, cfg.enemyTier - (this.wave-1)) : cfg.enemyTier;
     const opts = [];
-    for(let s=cfg.enemyTier; s<=9; s++){
+    for(let s=tier; s<=9; s++){
       const st = unitStats(cfg.enemyPath, s);
       if(this.gold[side] >= st.cost && this.cdLeft(side,cfg.enemyPath,s)<=0 && this.aliveCount(side,cfg.enemyPath,s) < st.cap)
         opts.push(s);
     }
     if(!opts.length){ this.aiTimer = 0.45; return; }
-    let s;
-    if(Math.random() < cfg.aiSmart) s = opts[0];
-    else s = opts[Math.floor(Math.random()*Math.min(opts.length,3))];
-    this.build(side, cfg.enemyPath, s);
-    this.aiTimer = rand(0.55, 1.5) * cfg.aiPace;
+    // 段位风格：蜂群早攻 / 稳健 / 快攻 / 科技憋大兵
+    const style = this.aiStyle || 'steady';
+    let pick, pace = 1;
+    if(style==='swarm'){
+      pick = opts[Math.floor(Math.random()*Math.min(opts.length, 4))];
+      pace = rand(0.32, 0.72);
+    } else if(style==='rush'){
+      const top = opts.slice(0, Math.min(3, opts.length));
+      pick = top[Math.floor(Math.random()*top.length)];
+      pace = rand(0.26, 0.6);
+    } else if(style==='tech'){
+      const big = opts[opts.length-1];
+      const cost = unitStats(cfg.enemyPath, big).cost;
+      if(this.gold[side] < cost*1.45){ this.aiTimer = 0.35; return; }
+      const top = opts.slice(Math.max(0, opts.length-2));
+      pick = top[Math.floor(Math.random()*top.length)];
+      pace = rand(0.6, 1.15);
+    } else {
+      pick = Math.random() < cfg.aiSmart ? opts[0] : opts[Math.floor(Math.random()*Math.min(opts.length,3))];
+      pace = rand(0.55, 1.5);
+    }
+    this.build(side, cfg.enemyPath, pick);
+    this.aiTimer = pace * cfg.aiPace;
   }
 
   finish(win){
     if(this.over) return;
     this.over = true;
     this.win = win;
+    if(this.netRole === 'host') netSend({ t:'end', win:!!win });
     setTimeout(()=>{ if(window.onBattleEnd) window.onBattleEnd(win, this); }, 900);
   }
 
   updateCam(dt){
     if(this.freeCam) return; // 手动操控期间不抢镜头
-    // 跟随我方前线：我方最前单位固定在视口 30% 处，后方基地自然留在画面里
     const visW = VW / this.zoom, visH = H / this.zoom;
+    let tgt;
+    if(this.netRole === 'client'){
+      // 客机：自己的部队在右方，把最靠左的己方单位放在视口 62% 处
+      let ef = -1;
+      for(const u of this.units){ if(u.dead || u.side!=='right') continue; if(ef<0 || u.x<ef) ef = u.x; }
+      tgt = ef < 0 ? W - visW : ef - visW*0.62;
+      tgt = Math.max(0, Math.min(W - visW, tgt));
+      this.camX += (tgt - this.camX) * Math.min(1, dt*3.4);
+      const ty0 = Math.max(0, (H - visH)/2);
+      this.camY += (ty0 - this.camY) * Math.min(1, dt*3.4);
+      return;
+    }
     let mf = -1, ef = -1;
     for(const u of this.units){
       if(u.dead) continue;
       if(u.side==='left'){ if(u.x > mf) mf = u.x; }
       else { if(ef < 0 || u.x < ef) ef = u.x; }
     }
-    let tgt;
     if(mf >= 0) tgt = mf - visW*0.30;
     else if(ef >= 0) tgt = ef - visW*0.70;
     else tgt = 0;
@@ -3324,8 +3727,13 @@ class Battle {
     const ox = (cw - boxW)/2, oy = (ch - boxH)/2;
     const scale = boxW / (VW/z);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.fillStyle = '#050409';
-    ctx.fillRect(0,0,cw,ch);
+    // 等比留边别留成死黑：用一层夜雾渐变把画布四边收进去
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    bgGrad.addColorStop(0, '#0b0a19');
+    bgGrad.addColorStop(.52, '#080712');
+    bgGrad.addColorStop(1, '#050409');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
     const shake = (OPTS && OPTS.shake === 0) ? 0 : this.camShake;
     const jx = (Math.random()-.5)*shake, jy = (Math.random()-.5)*shake;
     const visW = VW / z, visH = H / z;
@@ -3379,6 +3787,26 @@ class Battle {
       vg.addColorStop(0,'rgba(150,30,30,0)');
       vg.addColorStop(1,'rgba(160,26,26,'+(0.42*puls*(1-hpRatio/0.28)).toFixed(3)+')');
       ctx.fillStyle = vg; ctx.fillRect(0,0,cw,ch);
+    }
+
+    // 连杀 / 波次横幅（屏幕空间）
+    if(this.killBanner && this.killBanner.t > 0){
+      const kb = this.killBanner;
+      const k = Math.min(1, kb.t/0.45);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.globalAlpha = k;
+      const cxp = cw/2, cyp = ch*0.26;
+      const g = ctx.createLinearGradient(cxp-260, 0, cxp+260, 0);
+      g.addColorStop(0,'rgba(201,168,106,0)'); g.addColorStop(.5,'rgba(201,168,106,.20)'); g.addColorStop(1,'rgba(201,168,106,0)');
+      ctx.fillStyle = g; ctx.fillRect(cxp-260, cyp-30, 520, 66);
+      ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+      ctx.fillStyle = '#f2e2b8';
+      ctx.font = '600 ' + Math.round(Math.min(38, cw*0.034)) + 'px "Noto Serif SC",serif';
+      ctx.fillText(kb.text, cxp, cyp+6);
+      ctx.fillStyle = 'rgba(216,200,170,.8)';
+      ctx.font = '400 ' + Math.round(Math.min(13, cw*0.012)) + 'px "Noto Sans SC",sans-serif';
+      ctx.fillText(kb.sub || '', cxp, cyp+26);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -3442,7 +3870,7 @@ class Battle {
    ======================================================================= */
 const state = {
   view:'menu', slots: loadSaves(), slotIdx: LOADED_SLOT_IDX, selPath:null,
-  battle:null, raf:null, ctx:null, cw:0, ch:0, dpr:1, codexPath:'diviner', last:0
+  battle:null, raf:null, ctx:null, cw:0, ch:0, dpr:1, codexPath:'diviner', last:0, tutStep:0
 };
 try{ makeBackup(); }catch(e){}
 function curSave(){ return state.slots[state.slotIdx] || null; }
@@ -3532,11 +3960,10 @@ function menuHtml(){
           <span class="bt">单 机 模 式</span>
           <span class="bd">故事战役 · 人机对抗</span>
         </button>
-        <button class="btn big lock" data-act="online">
+        <button class="btn big" data-act="online">
           <span class="bi"><span>◈</span></span>
           <span class="bt">联 机 模 式</span>
-          <span class="bd">房间与匹配筹备中</span>
-          <span class="soon">敬请期待</span>
+          <span class="bd">局域网直连 · 一台建房，一台加入</span>
         </button>
         <div class="menu-row">
           <button class="btn ghost" data-act="toCodex">途 径 图 鉴</button>
@@ -3682,10 +4109,11 @@ function hubHtml(){
         <div class="kv"><span>战绩</span><span>${s.wins} 胜 / ${s.losses} 负</span></div>
         <div class="kv"><span>最长连胜</span><span>${s.best||0} 场</span></div>
         <div class="kv" style="border:0"><span>故事星数</span><span class="stars">${totalStars(s)} / 30</span></div>
-        <div style="display:flex;gap:8px;margin-top:16px">
-          <button class="btn small" style="flex:1" data-act="toTroops">兵 种</button>
-          <button class="btn small" style="flex:1" data-act="transfer">转 跳</button>
-          <button class="btn small" style="flex:1" data-act="toAch">成 就</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+          <button class="btn small" style="white-space:nowrap" data-act="toTroops">兵 种</button>
+          <button class="btn small" style="white-space:nowrap" data-act="transfer">转 跳</button>
+          <button class="btn small" style="white-space:nowrap" data-act="toAch">成 就</button>
+          <button class="btn small ghost" style="white-space:nowrap" data-act="openPrologue">序 章</button>
         </div>
         <div class="mini-tip" style="margin-top:9px;line-height:1.6">转跳相邻途径需 ${fmt(cost)} 金币，转跳后解锁该途径序列 9，已解锁兵种保留。</div>
       </div>
@@ -3694,17 +4122,32 @@ function hubHtml(){
           <div class="mcard" data-act="toStory">
             <div class="mi">卷</div>
             <div class="mt">故事模式</div>
-            <div class="ms">重走克莱恩的路。<br>十场改编自原著的战斗，胜利获得全额金币，失败获得该关奖励的十分之一。</div>
+            <div class="ms">重走克莱恩的路。<br>十场改编自原著的战斗，胜则全赏，败也给该关十分之一。</div>
           </div>
           <div class="mcard" data-act="toRank">
             <div class="mi">阶</div>
             <div class="mt" style="color:#d9a35b">人机对抗</div>
             <div class="ms">从序列 9 一路打到序列 0。<br>十个段位，对手会使用与你相同的途径，逐级解锁更高序列。</div>
           </div>
-          <div class="mcard lock" data-act="online">
+          <div class="mcard" data-act="toDaily">
+            <div class="mi">日</div>
+            <div class="mt" style="color:#c9a86a">每日挑战</div>
+            <div class="ms">${dailySpec().mod.n} · 序列 ${dailySpec().tier}<br>每天一套固定条件，通关拿 ${fmt(dailySpec().reward)} 金币。</div>
+          </div>
+          <div class="mcard" data-act="toEndless">
+            <div class="mi">∞</div>
+            <div class="mt" style="color:#b06fa8">无尽试炼</div>
+            <div class="ms">推平一波，敌方基座就重建一次。<br>历史最高 ${(curSave().endlessBest||0) || '—'} 波，敌人强度随波次上探。</div>
+          </div>
+          <div class="mcard" data-act="toTrain">
+            <div class="mi">演</div>
+            <div class="mt" style="color:#7fa8bd">训练场</div>
+            <div class="ms">无限金币、基座无敌、对手不出兵。<br>专用来试兵种组合与射程手感，不结算、不掉段。</div>
+          </div>
+          <div class="mcard" data-act="online">
             <div class="mi">联</div>
-            <div class="mt" style="color:#8b8494">联机模式</div>
-            <div class="ms">双人在线对抗。<br>窗口已预留，等待后续版本接入。</div>
+            <div class="mt" style="color:#8f7ae0">联机对战</div>
+            <div class="ms">同一局域网内双人对线。<br>主机结算战场，客机同步画面，房间地址即 IP:端口。</div>
           </div>
           <div class="mcard" data-act="toTroops">
             <div class="mi">兵</div>
@@ -3722,6 +4165,80 @@ function hubHtml(){
 }
 
 const REPO_URL = 'https://github.com/HYGH-MAX/mystery-duel';
+
+/* ---------- 自动更新：启动时静默检查，版本有更新再提示 ---------- */
+const UPD_KEY = 'mystery_duel_upd_v1';
+function openExt(url){
+  if(window.duel && window.duel.openExternal) window.duel.openExternal(url);
+  else { try{ window.open(url, '_blank'); }catch(e){} }
+}
+async function checkUpdate(silent){
+  let r = null;
+  try{
+    if(window.duel && window.duel.checkUpdate) r = await window.duel.checkUpdate(APP_VER);
+  }catch(e){}
+  try{ localStorage.setItem(UPD_KEY, String(Date.now())); }catch(e){}
+  if(!r || !r.ok){
+    if(silent) return;
+    toast('检查更新失败，已打开 Release 页');
+    openExt(REPO_URL + '/releases/latest');
+    return;
+  }
+  if(r.newer){
+    openModal(`<h2 style="font-size:21px;color:#7fbd8f">发现新版本 v${r.latest}</h2>
+      <div class="sub">当前 v${APP_VER}</div>
+      <div style="font-size:12.5px;color:#a99f8a;line-height:1.9;text-align:center;margin-bottom:10px">
+        新版已经发布，去 Release 页下载覆盖即可，存档不受影响。</div>
+      ${r.notes ? '<div class="prologue" style="border-left-color:rgba(127,189,143,.4)"><p>'+String(r.notes).replace(/</g,'&lt;').replace(/\n/g,'<br>')+'</p></div>' : ''}
+      <div class="acts">
+        <button class="btn ghost" data-act="closeModal">稍 后</button>
+        <button class="btn" data-act="uiOpenRelease">去 下 载</button>
+      </div>`);
+  } else if(!silent){
+    toast('已是最新版本 v' + APP_VER);
+  }
+}
+function autoUpdateCheck(){
+  let last = 0;
+  try{ last = +localStorage.getItem(UPD_KEY) || 0; }catch(e){}
+  if(Date.now() - last < 24*3600*1000) return;
+  setTimeout(function(){ checkUpdate(true); }, 2600);
+}
+
+/* ---------- 22 段序章 ---------- */
+const PROLOGUE = {
+  diviner:   '你第一次替人占卜，是在一座漏雨的阁楼里。铜币落下的声音像骨头。\n\n「愚者」的注视在那一刻极轻地擦过你的后颈——从那天起，你的每一次选择，都像是有人在牌桌对面已经看过。',
+  apprentice:'门在你面前打开时，你听见的不是风声，而是所有未发生的事一起呼吸。\n\n学徒的第一步是学会走路，第二步是学会在走路时不被空间吞掉。你只走完了第一步。',
+  thief:     '你偷过面包、怀表、一句告白，还有一次，你偷走了某个人的名字。\n\n「错误」从不惩罚偷窃，它只奖励偷得足够彻底的人。',
+  spectator: '你在剧院最后一排坐了整整一夜，看空荡的舞台演出无人编写的剧。\n\n观众最危险的地方不在眼睛，而在他们总以为自己只是在看。',
+  bard:      '你唱歌的时候，街灯会亮得比平时早一点。\n\n「太阳」的颂歌不是给人听的，是给那些躲在阴影里的东西听的——它们听完就会燃烧。',
+  reader:    '白塔的书架没有尽头，每一本书都在等你写下最后一页。\n\n知识从来不是免费的，它收的学费是你原本确信的东西。',
+  sailor:    '第一次出海，风暴把桅杆折断，也把你身上那层「普通人」的皮撕了下来。\n\n「暴君」喜欢听话的水手，更喜欢能在雷里站直的水手。',
+  mystic:    '你在祭坛前割开手掌，血滴落在石面上，没有渗进去，而是被喝掉了。\n\n「倒吊人」的恩赐很公平：你给出多少痛，就换回多少力。',
+  undertaker:'你替一个无名者合上眼睛，他却在棺里睁开眼看着你。\n\n「死神」的军队不需要号角，只需要有人替他们把门打开。',
+  insomniac: '你已经七年没有真正睡着。夜里三点，所有声音都变得诚实。\n\n「黑暗」不吞噬清醒的人，它只是把他们留在原地，直到他们自己变成黑暗的一部分。',
+  warrior:   '你的第一把剑是铁匠铺的废料，第一次胜利是咬着对手的耳朵换来的。\n\n「黄昏巨人」的教义很短：站着，或者倒下。',
+  hunter:    '你在林子里追了那头鹿三天，最后发现它一直在等你。\n\n「红祭司」的火焰只为猎物流血的那一刻而燃。',
+  assassin:  '你学会了怎么走路不发出声音，怎么笑让人放松，怎么在拥抱时找到第三根肋骨下面的缝隙。\n\n「魔女」说：欲望是最好的刀鞘。',
+  farmer:    '你种下的东西长得太快，根须在夜里钻出地面，像手指一样摸索。\n\n「母亲」的土壤什么都收，也什么都还。',
+  apothecary:'你配的第一副药救活了一个人，第二副药让另一个人安静地死了。\n\n「月亮」只关心变化是否彻底——它从不问你想要哪一种。',
+  lawyer:    '你替一个明显有罪的人打赢了官司，走出法庭时，天空的颜色不太对。\n\n「黑皇帝」的规则只有一条：赢的人写规则。',
+  arbiter:   '你敲下法槌的那一刻，整条街的钟同时停了一秒。\n\n「审判者」不审判罪，只审判秩序——而秩序从不宽恕。',
+  criminal:  '你第一次杀人时手在抖，第三次时已经不抖了，第七次时你开始期待。\n\n「深渊」从不推人下去，它只是把台阶修得越来越短。',
+  prisoner:  '锁链在你身上留下的不是伤痕，是形状。\n\n「被缚者」教会你：真正的自由，是让束缚长在自己身上。',
+  seer:      '你看见了不该看的那一页，从此每一面镜子后面都多了一双眼睛。\n\n「隐者」的代价很明确：知道得越多，越不能说自己知道。',
+  polymath:  '你拆开一只怀表，再装回去时它多走了一根指针。\n\n「完美者」的完美不在于没有缺陷，而在于缺陷也能工作。',
+  monster:   '你掷出的骰子第一次停在棱上，第二次停在你没画的那一面。\n\n「命运之轮」不偏袒任何人，它只是觉得你的表情很有趣。'
+};
+function prologueOf(p){ return PROLOGUE[p.id] || (p.group + '的雾在这里最薄。\n\n' + p.desc); }
+function openPrologue(id){
+  const s = curSave();
+  const p = PATH_BY_ID[id || (s && s.pathId) || 'diviner'];
+  openModal(`<h2 style="font-size:21px;color:${p.color}">序章 · ${p.name}</h2>
+    <div class="sub">${p.group} · ${p.god} · 序列 9「${p.seqs[9][0]}」</div>
+    <div class="prologue">${prologueOf(p).split('\n').map(function(x){ return x ? '<p>'+x+'</p>' : ''; }).join('')}</div>
+    <div class="acts"><button class="btn" data-act="closeModal">合 上</button></div>`);
+}
 
 function sponsorHtml(){
   return `<h2 style="font-size:22px;color:#d9a35b">赞 助 作 者</h2>
@@ -3774,6 +4291,13 @@ function rankHtml(){
   const stars = need ? Array.from({length:need},(_,i)=> i<pts ? '●' : '○').join(' ') : '—';
   const total = (s.wins||0) + (s.losses||0);
   const rate = total ? Math.round((s.wins||0)/total*100) : 0;
+  // 赛季看板
+  const sn = seasonNow();
+  if(s.seasonId !== sn.id){ s.seasonId = sn.id; s.seasonPts = 0; }
+  const spts = s.seasonPts || 0;
+  const stier = seasonTierOf(spts);
+  let snext = null;
+  for(const x of SEASON_TIERS){ if(x.pts > spts){ snext = x; break; } }
 
   return `<section class="screen on" style="justify-content:center;padding-top:6px">
     <div class="head" style="width:min(1020px,94vw)"><div>
@@ -3797,6 +4321,16 @@ function rankHtml(){
           ${need ? `本段位 ${pts}/${need} 星 · 再赢 <b style="color:#f0d79a;font-weight:400">${need-pts}</b> 局升到 ${nxt.name} · ${nxt.title}` : '已至最高段位，继续对战只为金币'}
         </div>
         <div style="font-size:11px;color:#6d6678;margin-top:10px">胜 +1 星，败 -1 星（最低 0 星，不降段）</div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.1)">
+          <div style="font-size:10.5px;letter-spacing:.22em;color:#6d6678">当前赛季</div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
+            <span style="font-family:'Noto Serif SC',serif;font-size:15px;color:#e8d3a0">${sn.name}</span>
+            <span style="font-size:11.5px;color:#8b8494">${stier.n} · ${spts} 分</span>
+          </div>
+          <div style="font-size:11px;color:#6d6678;margin-top:5px">
+            ${snext ? '距 ' + snext.n + ' 还差 ' + (snext.pts - spts) + ' 分' : '本赛季已达最高等级'} · 段位对决每胜一场 +3 分
+          </div>
+        </div>
       </div>
 
       <div class="lv" style="flex:0 0 336px;display:block;padding:20px 24px">
@@ -3857,36 +4391,42 @@ function paintCodex(){
 }
 
 function codexHtml(){
+  const sv = curSave();
   let list='';
   PATHS.forEach(p=>{
-    list += `<div class="${state.codexPath===p.id?'on':''}" data-act="codexPick" data-id="${p.id}">
+    const kn = (sv && sv.known && sv.known[p.id]) ? sv.known[p.id].length : 0;
+    const hay = (p.name + ' ' + p.group + ' ' + p.god + ' ' + p.seqs.map(function(x){ return x[0]; }).join(' ')).toLowerCase();
+    list += `<div class="${state.codexPath===p.id?'on':''}" data-act="codexPick" data-id="${p.id}" data-hay="${hay}">
       <span style="color:${state.codexPath===p.id?p.color:'inherit'}">${p.name}</span>
-      <span style="float:right;font-size:10px;color:#5e5769">${p.group}</span></div>`;
+      <span style="float:right;font-size:10px;color:${kn>=10?'#7fbd8f':'#5e5769'}">${kn}/10</span></div>`;
   });
   const p = PATH_BY_ID[state.codexPath];
+  const pk = (sv && sv.known && sv.known[p.id]) ? sv.known[p.id].length : 0;
   let rows='';
   p.seqs.forEach((sq,i)=>{
     const seq = 9-i;
     const st = unitStats(p.id, seq);
+    const un = sv && sv.known && sv.known[p.id] && sv.known[p.id].indexOf(seq)>=0;
     rows += `<div class="crow">
       <canvas class="cprev" width="132" height="156" data-p="${p.id}" data-s="${seq}"></canvas>
-      <div class="sq" style="color:${p.color};border-color:${p.color}55">${seq}</div>
-      <div class="cn">${sq[0]}</div>
+      <div class="sq" style="color:${un?p.color:'#5b5466'};border-color:${un?p.color+'55':'#2a2733'}">${seq}</div>
+      <div class="cn">${sq[0]}${un?'':'<span style="font-size:9px;color:#5f586d;margin-left:6px">未解锁</span>'}</div>
       <div class="cd2">${sq[3]}
         <div style="margin-top:3px;color:#5f586d;font-size:10px">${st.archLabel} · 生命 ${st.hp} · 攻击 ${st.atk.toFixed(0)} · 射程 ${st.range} · 费用 ${st.cost}</div>
       </div>
-      <div class="cs">${neighbors(p.id).length?'':'独系'}</div>
+      <div class="cs">${un?'✓':''}</div>
     </div>`;
   });
   return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
-    <div class="head"><div><h2>途径图鉴</h2><p>22 条神之途径 · 每条 10 个序列 · 共 220 个兵种</p></div>
-      <div class="acts"><button class="btn small ghost" data-act="back">返回</button></div></div>
+    <div class="head"><div><h2>途径图鉴</h2><p>22 条神之途径 · 每条 10 个序列 · 共 220 个兵种 · 已解锁 ${knownCount(sv)} / 220</p></div>
+      <div class="acts"><input id="codexQ" class="txtinp" style="width:190px;padding:7px 10px;font-size:12px" placeholder="搜索途径 / 兵种"><button class="btn small ghost" data-act="back">返回</button></div></div>
     <div class="codex">
-      <div class="clist scroll">${list}</div>
+      <div class="clist scroll" id="codexList">${list}</div>
       <div class="cbody scroll">
         <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">
           <span style="font-family:'Noto Serif SC',serif;font-size:20px;color:${p.color}">${p.name}</span>
-          <span style="font-size:11px;color:#7d7590">序列 0 · ${p.seqs[9][0]} · ${p.group}</span>
+          <span style="font-size:11px;color:#7d7590">序列 0 · ${p.seqs[9][0]} · ${p.group} · 已解锁 ${pk}/10</span>
+          <button class="btn small ghost" style="margin-left:auto;flex:0 0 auto" data-act="prologuePath" data-id="${p.id}">序 章</button>
         </div>
         <div style="font-size:11.5px;color:#8b8494;margin-bottom:12px">相邻途径：${neighbors(p.id).map(id=>'<span style="color:'+PATH_BY_ID[id].color+'">'+pathName(id)+'</span>').join('、')||'无（独系）'}</div>
         ${rows}
@@ -3908,6 +4448,9 @@ function openTroops(){
     const un = isUnlocked(s, p.id, seq);
     const cost = unlockCost(seq);
     rows += `<div class="crow">
+      <img src="assets/units/${p.id}_${seq}.webp" alt="" loading="lazy"
+        style="flex:0 0 30px;width:30px;height:36px;object-fit:contain;margin:-5px 1px -5px 0;
+        filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))${un?'':';opacity:.6;filter:grayscale(.8) brightness(.85)'}">
       <div class="sq" style="color:${p.color};border-color:${p.color}55">${seq}</div>
       <div class="cn">${sq[0]}</div>
       <div class="cd2">${sq[3]}</div>
@@ -3920,17 +4463,80 @@ function openTroops(){
   });
   openModal(`<h2 style="font-size:20px;color:${p.color}">${p.name} · 兵种</h2>
     <div class="sub">当前金币 ${fmt(s.gold)}</div>
-    <div style="max-height:52vh;overflow-y:auto">${rows}</div>
+    <div style="max-height:58vh;overflow-y:auto">${rows}</div>
     <div class="acts"><button class="btn" data-act="closeModal">关 闭</button></div>`);
 }
 
 /* =======================================================================
    战斗界面
    ======================================================================= */
+/* 分步新手引导：三步，每步只讲一件事 */
+const TUT_STEPS = [
+  { h:'第一步 · 造兵', b:'点底栏兵种卡，或按 <b>1-0</b> 直接造兵。金币不够时会置灰。', t:'金币每秒自动增长，造兵、击杀都会影响收支' },
+  { h:'第二步 · 看战场', b:'拖动画布平移镜头，滚轮或 <b>+/-</b> 缩放，<b>C</b> 复位，<b>空格</b> 暂停。', t:'点战场上的任意单位可以查看它的属性与技能' },
+  { h:'第三步 · 赢下来', b:'把兵推到最右端摧毁敌方基座即胜；自己的基座被推平则败。', t:'序列越高越强，但造价与冷却也越高' }
+];
+function tutHtml(){
+  const i = Math.min(TUT_STEPS.length-1, Math.max(0, state.tutStep|0));
+  const s = TUT_STEPS[i];
+  const last = i === TUT_STEPS.length-1;
+  const dots = TUT_STEPS.map(function(_,k){ return '<i class="'+(k===i?'on':'')+'"></i>'; }).join('');
+  return `<div class="tut" id="tutBox">
+      <h4>${s.h}<span class="dots">${dots}</span></h4>
+      <ul><li>${s.b}</li></ul>
+      <div class="mini-tip" style="margin:2px 0 10px;color:#7d7688">${s.t}</div>
+      <div class="acts">
+        <button class="btn ghost" data-act="${last?'uiTutClose':'uiTutNext'}">${last?'开始对战':'下一步'}</button>
+        ${last?'':'<button class="btn ghost" style="opacity:.7" data-act="uiTutClose">跳过</button>'}
+      </div>
+    </div>`;
+}
+/* 战场指令：集火 / 坚守 / 撤退 */
+function issueOrder(b, type){
+  if(!b || b.over || b.paused) return;
+  if(b.netRole === 'client'){ toast('战场指令由主机结算，客机暂不支持'); return; }
+  const dur = type==='hold' ? 8 : (type==='retreat' ? 5 : 7);
+  if(type==='focus'){
+    let best = null;
+    for(const u of b.units){
+      if(u.dead || u.side!=='right') continue;
+      if(!best || u.x < best.x) best = u;
+    }
+    if(!best){ toast('场上暂无敌方单位'); return; }
+    for(const u of b.units){ if(!u.dead && u.side==='left') u.focusId = best.id; }
+    b.killBanner = { text:'全 体 集 火', sub:best.name, t:1.2 };
+  } else if(type==='hold'){
+    b.killBanner = { text:'原 地 坚 守', sub:'8 秒内不再推进', t:1.2 };
+  } else {
+    b.killBanner = { text:'脱 离 交 战', sub:'后撤 5 秒', t:1.2 };
+  }
+  b.order = { type:type, t:dur, max:dur };
+  SFX.click();
+  orderUI(b);
+}
+function orderUI(b){
+  const st = document.getElementById('ordState');
+  const btns = document.querySelectorAll('.orders .ord');
+  for(const el of btns){
+    const k = el.dataset.k;
+    el.classList.toggle('on', !!(b && b.order && b.order.type===k));
+    el.classList.toggle('cool', !!(b && (!b.order || b.order.type!==k) && b.order));
+  }
+  if(st){
+    const names = { focus:'集火', hold:'坚守', retreat:'撤退' };
+    st.textContent = (b && b.order) ? (names[b.order.type] + ' ' + Math.max(0,b.order.t).toFixed(1) + 's') : '';
+  }
+}
+window.onOrderEnd = function(){ const b = state.battle; orderUI(b); };
+
 function battleHtml(cfg){
   const pl = PATH_BY_ID[cfg.pathId], pe = PATH_BY_ID[cfg.enemyPath];
-  const modeName = cfg.mode==='story' ? '故事模式' : '段位对决';
-  const modeSub = cfg.mode==='story' ? ('第 '+(cfg.stage+1)+' 关') : ('序列 '+(9-(cfg.stage||0)));
+  const MODE_NAME = { story:'故事模式', rank:'段位对决', endless:'无尽试炼', train:'训练场', daily:'每日挑战' };
+  const modeName = MODE_NAME[cfg.mode] || '段位对决';
+  const modeSub = cfg.mode==='story' ? ('第 '+(cfg.stage+1)+' 关')
+    : (cfg.mode==='endless' ? '第 1 波'
+    : (cfg.mode==='train' ? '自由试兵'
+    : (cfg.mode==='daily' ? dayKey() : ('序列 '+(9-(cfg.stage||0))))));
   const tut = !hasSeenTut();
   return `<div class="hud">
     <div class="hside">
@@ -3981,6 +4587,12 @@ function battleHtml(cfg){
       <div class="ct wide on" data-act="uiCamFollow" title="回到自动跟随（C）">跟随</div>
     </div>
     <div class="camtip" id="camTip">拖动画面平移 · 滚轮缩放 · 双击回中</div>
+    <div class="orders" id="orders">
+      <div class="ord" data-act="order" data-k="focus" title="全体锁定最近的敌方单位">集 火<em>Q</em></div>
+      <div class="ord" data-act="order" data-k="hold" title="原地待命 8 秒，只打进入射程的敌人">坚 守<em>W</em></div>
+      <div class="ord" data-act="order" data-k="retreat" title="撤回基座 5 秒，脱离交战">撤 退<em>E</em></div>
+      <div class="ord-state" id="ordState"></div>
+    </div>
     <div id="pauseMask" class="pausemask">
       <div class="pause-card">
         <div class="pc-title">已 暂 停</div>
@@ -3999,15 +4611,7 @@ function battleHtml(cfg){
         <div class="pc-tip">空格 继续 · ESC 暂停 · 1-0 造兵</div>
       </div>
     </div>
-    ${tut ? `<div class="tut" id="tutBox">
-      <h4>操作指引</h4>
-      <ul>
-        <li><b>1-0</b>或点击卡片造兵</li>
-        <li><b>金币</b>随时间增长</li>
-        <li>推线摧毁敌方基座即胜</li>
-      </ul>
-      <button class="btn ghost" data-act="uiTutClose">知道了</button>
-    </div>` : ''}
+    ${tut ? tutHtml() : ''}
   </div>
   <div class="dock">
     <div class="dock-top">
@@ -4026,6 +4630,7 @@ function startBattle(cfg){
   const bEl = $('#battle');
   bEl.classList.add('on');
   bEl.innerHTML = battleHtml(cfg);
+  state.tutStep = 0;
   closeModal();
   const b = new Battle(cfg);
   preloadSprites([cfg.pathId, cfg.enemyPath]);
@@ -4071,6 +4676,7 @@ function bindCamera(b){
 
   cv.addEventListener('pointerdown', e=>{
     if(e.button !== 0 || b.over) return;
+    hideUnitInspect();
     dragging = true; moved = false;
     sx = e.clientX; sy = e.clientY; cx0 = b.camX; cy0 = b.camY;
     try{ cv.setPointerCapture(e.pointerId); }catch(err){}
@@ -4089,6 +4695,7 @@ function bindCamera(b){
     if(!dragging) return;
     dragging = false; cv.classList.remove('drag');
     try{ cv.releasePointerCapture(e.pointerId); }catch(err){}
+    if(!moved && e.button === 0) inspectAt(b, e.clientX, e.clientY);
   };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
@@ -4112,6 +4719,65 @@ function bindCamera(b){
   }, { passive:false });
 
   cv.addEventListener('dblclick', ()=>{ b.resetCam(); camUI(); });
+}
+
+/* ---------- 战场单位浮层：点单位看属性 ---------- */
+const SKILL_LABEL = {
+  crit:'暴击', dodge:'闪避', ls:'吸血', splash:'溅射', burn:'灼烧', poi:'中毒', slow:'减速',
+  stun:'眩晕', fear:'恐惧', curse:'诅咒', mark:'标记', shield:'护盾', heal:'治疗',
+  auraA:'攻击光环', auraS:'速度光环', auraD:'减伤光环', summon:'召唤', revive:'复活',
+  boom:'死亡爆破', chain:'连锁', trueD:'真实伤害', exec:'斩杀', taunt:'嘲讽', stealth:'潜行',
+  thorns:'反伤', regen:'再生', loot:'掠夺', pierce:'穿透', blink:'闪现', rage:'狂暴', first:'先手'
+};
+function SKILL_TXT(k){ return SKILL_LABEL[k] || ''; }
+function hideUnitInspect(){ const el = document.getElementById('uinspect'); if(el) el.remove(); }
+function inspectAt(b, clientX, clientY){
+  if(!b || b.over) return;
+  const cv = $('#cv'); if(!cv) return;
+  const r = cv.getBoundingClientRect();
+  const cw = r.width || state.cw, ch = r.height || state.ch;
+  if(!cw || !ch) return;
+  const boxW = Math.min(cw, ch*VW/H), boxH = boxW*H/VW;
+  const ox = (cw - boxW)/2, oy = (ch - boxH)/2;
+  const s = boxW / (VW/(b.zoom||1));
+  const camX = Math.max(0, Math.min(Math.max(0, W - VW/(b.zoom||1)), b.camX));
+  const camY = Math.max(0, Math.min(Math.max(0, H - (H/(b.zoom||1))), b.camY||0));
+  const wx = (clientX - r.left - ox)/s + camX;
+  const wy = (clientY - r.top - oy)/s + camY;
+  let best = null, bd = 1e9;
+  for(const u of b.units){
+    if(u.dead) continue;
+    const dx = u.x - wx, dy = u.y - wy;
+    const d = Math.sqrt(dx*dx*0.35 + dy*dy);
+    if(Math.abs(dx) < 46 && Math.abs(dy) < 96 && d < bd){ bd = d; best = u; }
+  }
+  hideUnitInspect();
+  if(!best) return;
+  showUnitInspect(best, clientX, clientY);
+}
+function showUnitInspect(u, cx, cy){
+  const st = u.st, p = PATH_BY_ID[u.pathId] || {name:'', color:'#c9a86a'};
+  const sk = (st.skills||[]).map(function(x){ return SKILL_TXT(x[0]); }).filter(Boolean).slice(0,4);
+  const el = document.createElement('div');
+  el.id = 'uinspect'; el.className = 'uinspect';
+  const hpP = Math.max(0, Math.min(100, u.hp/Math.max(1,u.maxHp)*100));
+  el.innerHTML = `<div class="ui-h" style="color:${p.color}">
+      <b>${st.name}</b><em>${u.side==='left'?'我方':'敌方'}${u.minion?' · 召唤':''}</em>
+    </div>
+    <div class="ui-bar"><i style="width:${hpP}%;background:${u.side==='left'?'#c9a86a':'#c0504d'}"></i>
+      <span>${Math.ceil(u.hp)} / ${u.maxHp}</span></div>
+    <div class="ui-s">
+      <span>攻击 <b>${u.atk.toFixed(0)}</b></span><span>射程 <b>${Math.round(u.range)}</b></span>
+      <span>序列 <b>${u.seq}</b></span><span>移速 <b>${u.spd}</b></span>
+    </div>
+    ${sk.length ? '<div class="ui-k">'+sk.join(' · ')+'</div>' : ''}
+    ${st.desc ? '<div class="ui-d">'+st.desc+'</div>' : ''}`;
+  document.body.appendChild(el);
+  const w = el.offsetWidth || 236, h = el.offsetHeight || 132;
+  let left = cx - w/2, top = cy - h - 16;
+  left = Math.max(8, Math.min(window.innerWidth - w - 8, left));
+  if(top < 8) top = Math.min(window.innerHeight - h - 8, cy + 20);
+  el.style.left = left+'px'; el.style.top = top+'px';
 }
 
 /* =======================================================================
@@ -4221,7 +4887,7 @@ function renderDock(b){
   for(let seq=9; seq>=0; seq--){
     const st = unitStats(b.dockPath, seq);
     const un = b.cfg.isUnlocked(b.dockPath, seq);
-    const cost = b.costOf('left', b.dockPath, seq);
+    const cost = b.costOf(b.mySide || 'left', b.dockPath, seq);
     const div = el(`<div class="ucard ${un?'':'locked'}" data-act="build" data-path="${b.dockPath}" data-seq="${seq}" style="--c:${p.color}">
       <canvas class="ucv" width="120" height="116"></canvas>
       <b class="hk">${seq===0?'0':seq}</b>
@@ -4243,9 +4909,10 @@ function renderDock(b){
 
 function tickDock(b){
   if(!b.cardEls) return;
+  const my = b.mySide || 'left';
   for(const c of b.cardEls){
-    const left = b.cdLeft('left', b.dockPath, c.seq);
-    const cost = b.costOf('left', b.dockPath, c.seq);
+    const left = b.cdLeft(my, b.dockPath, c.seq);
+    const cost = b.costOf(my, b.dockPath, c.seq);
     if(left>0){
       c.cdEl.style.display='flex';
       c.cdTxt.textContent = left.toFixed(1);
@@ -4263,32 +4930,43 @@ function tickDock(b){
 }
 
 function updateHud(b){
-  const pl = Math.max(0, b.hp.left/b.hpMax.left*100);
-  const pr = Math.max(0, b.hp.right/b.hpMax.right*100);
+  const my = b.mySide || 'left';
+  const op = my === 'left' ? 'right' : 'left';
+  const pl = Math.max(0, b.hp[my]/b.hpMax[my]*100);
+  const pr = Math.max(0, b.hp[op]/b.hpMax[op]*100);
   const hl = $('#hpL'), hr = $('#hpR');
   if(hl) hl.style.width = pl+'%';
   if(hr) hr.style.width = pr+'%';
   const tl = $('#hptxL'), tr = $('#hptxR');
-  if(tl) tl.textContent = Math.ceil(b.hp.left)+' / '+b.hpMax.left;
-  if(tr) tr.textContent = Math.ceil(b.hp.right)+' / '+b.hpMax.right;
+  if(tl) tl.textContent = Math.ceil(b.hp[my])+' / '+b.hpMax[my];
+  if(tr) tr.textContent = Math.ceil(b.hp[op])+' / '+b.hpMax[op];
   const gl = $('#goldL'), gr = $('#goldR');
-  if(gl) gl.lastElementChild.textContent = Math.floor(b.gold.left);
-  if(gr) gr.lastElementChild.textContent = Math.floor(b.gold.right);
+  if(gl) gl.lastElementChild.textContent = Math.floor(b.gold[my]);
+  if(gr) gr.lastElementChild.textContent = Math.floor(b.gold[op]);
   const wsM = $('#wsMe'), wsE = $('#wsEn');
   if(wsM && wsE && b.units){
-    let mf = LEFT_BASE, ef = RIGHT_BASE;
+    let mine = my==='left' ? LEFT_BASE : RIGHT_BASE;
+    let foe = my==='left' ? RIGHT_BASE : LEFT_BASE;
     for(const u of b.units){
       if(u.dead) continue;
-      if(u.side==='left'){ if(u.x > mf) mf = u.x; }
-      else { if(u.x < ef) ef = u.x; }
+      if(u.side===my){ if(my==='left' ? u.x > mine : u.x < mine) mine = u.x; }
+      else { if(my==='left' ? u.x < foe : u.x > foe) foe = u.x; }
     }
-    wsM.style.left = (mf / W * 100).toFixed(2) + '%';
-    wsE.style.left = (ef / W * 100).toFixed(2) + '%';
+    wsM.style.left = (mine / W * 100).toFixed(2) + '%';
+    wsE.style.left = (foe / W * 100).toFixed(2) + '%';
   }
   const ck = $('#clock');
   if(ck){
     const m = Math.floor(b.t/60), s = Math.floor(b.t%60);
     ck.textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  }
+  // 无尽波次 / 指令状态
+  const cs = $('#clockSub');
+  if(cs && b.cfg.mode==='endless') cs.textContent = '无尽试炼 · 第 ' + (b.wave||1) + ' 波';
+  const os = $('#ordState');
+  if(os){
+    const names = { focus:'集火', hold:'坚守', retreat:'撤退' };
+    os.textContent = b.order ? (names[b.order.type] + ' ' + Math.max(0,b.order.t).toFixed(1) + 's') : '';
   }
 }
 
@@ -4314,6 +4992,7 @@ function loop(ts){
 
 function endBattle(){
   cancelAnimationFrame(state.raf);
+  if(NET.role) netStop(true);
   state.battle = null;
   $('#battle').classList.remove('on');
   $('#battle').innerHTML = '';
@@ -5181,6 +5860,40 @@ function baseCfg(){
     mode:'story', stage:0, title:''
   };
 }
+/* ---------------- 单局三选一：开战前挑一个增益 ---------------- */
+const BUFFS = [
+  {id:'gold',  n:'贪婪之瞳', d:'本局金币收入 +25%',        i:'◈', gold:1.25},
+  {id:'atk',   n:'锋锐',     d:'我方单位攻击 +12%',        i:'⚔', atk:1.12},
+  {id:'spd',   n:'疾行',     d:'我方单位移速 +12%',        i:'➤', spd:1.12},
+  {id:'cost',  n:'廉价征召', d:'造兵造价 -12%',            i:'◇', cost:0.88},
+  {id:'hp',    n:'铁壁',     d:'我方基座生命 +20%',        i:'▣', hp:1.2},
+  {id:'cd',    n:'急速冷却', d:'兵种冷却 -18%',            i:'⟳', cd:0.82},
+  {id:'bounty',n:'赏金猎人', d:'击杀赏金 +30%',            i:'†', bounty:1.3},
+  {id:'first', n:'先手',     d:'每个单位第一次攻击 +25%',  i:'✦', first:1.25},
+  {id:'range', n:'远视',     d:'我方远程单位射程 +10%',    i:'◎', range:1.1},
+  {id:'heal',  n:'余烬',     d:'我方基座每秒回复 4 点',    i:'✚', regen:4}
+];
+function buffById(id){ for(const b of BUFFS){ if(b.id===id) return b; } return null; }
+function applyBuff(cfg, bf){
+  if(!bf) return cfg;
+  cfg.buff = bf;
+  if(bf.hp) cfg.baseHp = Math.round(cfg.baseHp * bf.hp);
+  return cfg;
+}
+function offerBuffs(cfg){
+  const pool = BUFFS.slice().sort(function(){ return Math.random()-0.5; }).slice(0,3);
+  state.pendingCfg = cfg; state.buffOffer = pool;
+  openModal(`<h2 style="font-size:21px;color:#e8d3a0">开 战 前 · 三 选 一</h2>
+    <div class="sub">挑一个本局增益，只在当前这一局生效</div>
+    <div class="buffrow">
+      ${pool.map(function(b,i){ return `<div class="buffc" data-act="pickBuff" data-i="${i}">
+        <div class="bi">${b.i}</div><div class="bn">${b.n}</div><div class="bd">${b.d}</div></div>`; }).join('')}
+    </div>
+    <div class="acts">
+      <button class="btn ghost" data-act="skipBuff">不选，直接开战</button>
+    </div>`);
+}
+
 function startStory(idx){
   const st = STORY[idx];
   const c = baseCfg();
@@ -5190,7 +5903,9 @@ function startStory(idx){
   c.enemyName = PATH_BY_ID[st.enemy].name+' · 敌';
   c.aiSmart = 0.35 + idx*0.045;
   c.aiPace = 1.45 - idx*0.07;
-  startBattle(c);
+  c.aiStyle = idx < 3 ? 'swarm' : (idx < 6 ? 'steady' : (idx < 9 ? 'rush' : 'tech'));
+  if(idx === 9){ c.boss = true; c.title += ' · 首领战'; }
+  offerBuffs(c);
 }
 function startRank(){
   const s = curSave();
@@ -5209,8 +5924,187 @@ function startRank(){
   c.enemyName = '镜像 · '+r.title;
   c.aiSmart = Math.min(0.92, 0.45 + (9-r.tier)*0.045 + pts*0.02);
   c.aiPace = Math.max(0.92, 1.30 - (9-r.tier)*0.06 + pts*0.02);
+  c.aiStyle = ['swarm','swarm','steady','steady','steady','rush','rush','rush','tech','tech'][Math.min(9, idx)] || 'steady';
   c.practice = !!OPTS.practice;
   if(c.practice) c.title = r.name + ' · 练习模式';
+  offerBuffs(c);
+}
+
+/* ---------------- 无尽试炼 ---------------- */
+function startEndless(){
+  const s = curSave();
+  const idx = rankIndexOf(s);
+  const r = RANKS[idx];
+  const c = baseCfg();
+  c.mode = 'endless';
+  c.title = '无尽试炼 · 序列 ' + r.tier + ' 起';
+  c.enemyPath = c.pathId;
+  c.enemyTier = Math.max(0, r.tier - 2);
+  c.enemyIncome = r.income * 0.85;
+  c.baseHp = Math.round(r.hp * 0.8);
+  c.reward = Math.max(120, Math.round(r.reward * 0.7));
+  c.enemyName = '无尽 · 镜像';
+  c.aiSmart = 0.6; c.aiPace = 1.15;
+  c.aiStyle = ['swarm','steady','rush','tech'][Math.min(3, Math.floor(idx/3))];
+  offerBuffs(c);
+}
+
+/* ---------------- 每日挑战 ---------------- */
+function startDaily(){
+  const d = dailySpec();
+  const c = baseCfg();
+  c.mode = 'daily'; c.stage = 0;
+  c.title = '每日挑战 · ' + d.mod.n;
+  c.enemyPath = d.pathId;
+  c.enemyTier = Math.max(0, d.tier - (d.mod.elite ? 1 : 0));
+  c.enemyIncome = 10.5;
+  c.baseHp = Math.round(3400 * (d.mod.hp || 1));
+  c.reward = d.reward;
+  c.enemyName = '每日 · ' + PATH_BY_ID[d.pathId].name;
+  c.aiSmart = 0.62;
+  c.aiPace = 1.12 * (d.mod.pace || 1);
+  c.aiStyle = 'steady';
+  c.incomeMul = d.mod.income || 1;
+  c.startGold = Math.round(300 * (d.mod.gold || 1));
+  c.bountyMul = d.mod.bounty || 1;
+  c.daily = d;
+  offerBuffs(c);
+}
+
+/* ---------------- 局域网联机（实验）：主机权威 + 快照同步 ---------------- */
+const NET = { role:null, timer:null, peer:false, room:'' };
+function netSend(msg){
+  try{ if(window.duel && window.duel.lanSend) window.duel.lanSend(msg); }catch(e){}
+}
+function netStop(silent){
+  if(NET.timer){ clearInterval(NET.timer); NET.timer = null; }
+  NET.role = null; NET.peer = false;
+  try{ if(window.duel && window.duel.lanClose) window.duel.lanClose(); }catch(e){}
+  if(!silent) toast('联机已断开');
+}
+function onlineLobby(){
+  openModal(`<h2 style="font-size:21px;color:#8f7ae0">联机对战 · 局域网</h2>
+    <div class="sub">同一局域网内，一台创建房间，另一台用房间地址加入</div>
+    <div style="font-size:11.5px;color:#8b8494;line-height:1.9;text-align:center;margin:8px 0 14px">
+      主机负责战场运算，客机同步画面与指令。<br>
+      <span style="color:#5f586d">跨网络需要中继服务，当前版本先支持同一路由器下的直连。</span></div>
+    <div class="acts" style="flex-direction:column;gap:10px;align-items:stretch">
+      <button class="btn" data-act="netHost">创 建 房 间</button>
+      <div style="display:flex;gap:8px">
+        <input id="netAddr" class="txtinp" style="flex:1;font-size:13px;padding:9px 10px" placeholder="房间地址 192.168.1.5:41337">
+        <button class="btn ghost" style="flex:0 0 auto" data-act="netJoin">加 入</button>
+      </div>
+      <button class="btn ghost" data-act="closeModal">取 消</button>
+    </div>`);
+  NET.role = null;
+}
+async function netHostStart(){
+  if(!window.duel || !window.duel.lanHost){ toast('联机需要在桌面客户端里使用'); return; }
+  const r = await window.duel.lanHost(41337);
+  if(!r || !r.ok){ toast('创建房间失败：' + ((r && r.error) || '端口被占用')); return; }
+  NET.role = 'host'; NET.room = r.code;
+  NET.timer = setInterval(netTick, 80);
+  openModal(`<h2 style="font-size:20px;color:#7fbd8f">房间已创建</h2>
+    <div class="sub">把下面这行地址发给同一局域网的朋友</div>
+    <div class="roomcode" data-act="copyRoom" title="点击复制">${r.code}</div>
+    <div style="font-size:11px;color:#6d6678;text-align:center">若连不上，请检查防火墙是否放行了本程序</div>
+    <div class="acts"><button class="btn ghost" data-act="netCancel">取 消 房 间</button></div>`);
+}
+async function netJoinStart(){
+  const el = document.getElementById('netAddr');
+  const raw = el ? String(el.value || '').trim() : '';
+  const m = raw.match(/^([\d.]+):(\d{2,5})$/);
+  if(!m){ toast('请填写 主机IP:端口，例如 192.168.1.5:41337'); return; }
+  if(!window.duel || !window.duel.lanJoin){ toast('联机需要在桌面客户端里使用'); return; }
+  toast('正在连接…');
+  const r = await window.duel.lanJoin(m[1], +m[2]);
+  if(!r || !r.ok){ toast('连接失败：' + ((r && r.error) || '对方未开房')); return; }
+  NET.role = 'client'; NET.peer = true;
+  NET.timer = setInterval(netTick, 80);
+  openModal(`<h2 style="font-size:20px;color:#7fbd8f">已连接</h2>
+    <div class="sub">等待主机开始对战</div>
+    <div style="font-size:12px;color:#8b8494;text-align:center;padding:14px 0">同步战场中…</div>
+    <div class="acts"><button class="btn ghost" data-act="netCancel">离 开</button></div>`);
+}
+function netTick(){
+  if(!window.duel || !window.duel.lanPoll) return;
+  window.duel.lanPoll().then(function(p){
+    if(!p) return;
+    if(p.peer === false && NET.peer && state.view==='battle'){ toast('对手已断开'); netStop(true); }
+    for(const m of (p.msgs || [])) netOnMsg(m);
+  }).catch(function(){});
+}
+function netOnMsg(m){
+  if(!m || !m.t) return;
+  const b = state.battle;
+  if(m.t === 'peer'){
+    NET.peer = !!m.on;
+    if(m.on && NET.role === 'host' && !b){
+      startOnlineHost();
+    }
+    return;
+  }
+  if(m.t === 'init' && NET.role === 'client'){
+    startOnlineClient(m);
+    return;
+  }
+  if(!b) return;
+  if(m.t === 'build' && NET.role === 'host'){
+    b.build('right', b.cfg.enemyPath, m.seq | 0);
+    return;
+  }
+  if(m.t === 'snap' && NET.role === 'client'){
+    b.applySnapshot(m);
+    return;
+  }
+  if(m.t === 'end' && NET.role === 'client'){
+    if(!b.over){ b.over = true; b.win = !!m.win; window.onBattleEnd(!!m.win, b); }
+    return;
+  }
+}
+function netBaseCfg(){
+  const s = curSave();
+  const p = PATH_BY_ID[s.pathId];
+  return { pathId:s.pathId, playerPaths:Object.keys(s.known||{diviner:1}), isUnlocked:function(){ return true; },
+    enemyPath:s.pathId, enemyTier:9, enemyIncome:11, baseHp:3600, reward:260,
+    mode:'online', stage:0, title:'局域网对战' };
+}
+function startOnlineHost(){
+  closeModal();
+  const c = netBaseCfg();
+  c.netRole = 'host';
+  c.title = '局域网对战 · 主机';
+  c.aiSmart = 0; c.aiPace = 999;
+  netSend({ t:'init', pathId:c.pathId, tier:c.enemyTier, baseHp:c.baseHp, title:c.title });
+  startBattle(c);
+  toast('对手已加入，开始对战');
+}
+function startOnlineClient(m){
+  closeModal();
+  const c = netBaseCfg();
+  c.netRole = 'client';
+  c.enemyPath = m.pathId || c.pathId;
+  c.enemyTier = m.tier || 9;
+  c.baseHp = m.baseHp || 3600;
+  c.enemyIncome = 0;
+  c.title = '局域网对战 · 客机';
+  c.aiSmart = 0; c.aiPace = 999;
+  startBattle(c);
+  toast('已进入战场');
+}
+
+/* ---------------- 训练场 ---------------- */
+function startTrain(){
+  const s = curSave();
+  const c = baseCfg();
+  c.mode = 'train';
+  c.title = '训练场 · 自由试兵';
+  c.enemyPath = s.pathId;
+  c.enemyTier = 9; c.enemyIncome = 0;
+  c.baseHp = 99999; c.reward = 0;
+  c.aiSmart = 0; c.aiPace = 999;
+  c.aiStyle = 'steady';
+  c.isUnlocked = function(){ return true; };   // 训练场全兵种免费开放
   startBattle(c);
 }
 
@@ -5219,14 +6113,25 @@ window.onBattleEnd = function(win, b){
   const cfg = b.cfg;
   const s = curSave();
   const stars = (cfg.mode==='story') ? rateBattle(cfg, b, win) : 0;
-  const reward = Math.round(cfg.reward * (win ? (1 + Math.max(0, stars-1)*0.1) : 0.1));
+  const reward = cfg.mode==='endless'
+    ? Math.round(cfg.reward * (0.5 + (b.wave||1) * 0.28))
+    : (cfg.mode==='train' ? 0 : Math.round(cfg.reward * (win ? (1 + Math.max(0, stars-1)*0.1) : 0.1)));
   let first = false;
+  let dailyFirst = false;
   let newAch = [];
   if(s){
     s.gold += reward;
     s.goldEarned = (s.goldEarned||0) + reward;
     s.kills = (s.kills||0) + (b.kills.left||0);
+    s.bossKills = (s.bossKills||0) + (b.bossKilled||0);
+    s.maxCombo = Math.max(s.maxCombo||0, b.maxStreak||0);
+    if(cfg.mode==='train') s.trains = (s.trains||0) + 1;
     const practice = !!(cfg.practice);
+    if(cfg.mode==='endless'){
+      const w = b.wave || 1;
+      if(!s.endlessBest || w > s.endlessBest){ s.endlessBest = w; first = true; }
+      s.endlessRuns = (s.endlessRuns||0) + 1;
+    }
     if(win){ if(!practice){ s.streak = (s.streak||0) + 1; s.best = Math.max(s.best||0, s.streak); } }
     else { if(!practice) s.streak = 0; }
     if(stars){ if(!s.stars) s.stars = {}; if(stars > (s.stars[cfg.stage]|0)) s.stars[cfg.stage] = stars; }
@@ -5239,8 +6144,26 @@ window.onBattleEnd = function(win, b){
           s.rankPts = (s.rankPts||0) + 1;
           if(s.rankPts >= rn){ s.rank = Math.min(9, ri+1); s.rankPts = 0; first = true; }
         } else { s.rankPts = 0; }
+        // 赛季积分：按自然月重置
+        const sn = seasonNow();
+        if(s.seasonId !== sn.id){ s.seasonId = sn.id; s.seasonPts = 0; }
+        s.seasonPts = (s.seasonPts||0) + 3;
+      }
+      if(cfg.mode==='daily'){
+        const key = (cfg.daily && cfg.daily.key) || dayKey();
+        if(s.dailyDate !== key){
+          s.dailyDate = key;
+          s.dailyDone = (s.dailyDone||0) + 1;
+          dailyFirst = true;
+        }
       }
       s.wins++;
+      if(b.hp.left / Math.max(1,b.hpMax.left) >= 0.9) s.perfectWin = true;
+      if(cfg.mode==='rank' && !practice){
+        s.rankAllWins = s.rankAllWins || {};
+        s.rankAllWins[rankIndexOf(s)] = 1;
+        if(Object.keys(s.rankAllWins).length >= 10) s.rankAll = true;
+      }
     } else {
       s.losses++;
       if(cfg.mode==='rank' && !practice) s.rankPts = Math.max(0, (s.rankPts||0) - 1);
@@ -5259,8 +6182,9 @@ window.onBattleEnd = function(win, b){
     }
   }
   const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
-  openModal(`<h2 class="${win?'win':'lose'}">${win?'胜  利':'失  败'}</h2>
+  openModal(`<h2 class="${win?'win':'lose'}">${cfg.mode==='endless' ? ('第 ' + (b.wave||1) + ' 波') : (win?'胜  利':'失  败')}</h2>
     <div class="sub">${cfg.title}</div>
+    ${cfg.mode==='endless' ? '<div class="statline"><span>历史最高</span><b>' + ((s && s.endlessBest)||1) + ' 波</b></div>' : ''}
     <div class="statline"><span>战斗时长</span><b>${mins}:${String(secs).padStart(2,'0')}</b></div>
     <div class="statline"><span>击杀</span><b>${b.kills.left} / ${b.kills.right}</b></div>
     <div class="statline"><span>造成伤害</span><b>${fmt(b.dealt.left)} / ${fmt(b.dealt.right)}</b></div>
@@ -5268,8 +6192,9 @@ window.onBattleEnd = function(win, b){
     <div class="statline"><span>战斗效率</span><b>${(b.t>4 ? (b.dealt.left/b.t).toFixed(0)+' 伤害/秒' : '—')}</b></div>
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
     ${stars ? '<div class="statline"><span>关卡评价</span><b class="stars">'+('★★★'.slice(0,stars))+' / 3</b></div>' : ''}
-    <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':'（失败：该关奖励的 1/10）')}</span><b>+${fmt(reward)}</b></div>
+    <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':(cfg.mode==='endless'?'（按波次结算）':(cfg.mode==='train'?'（训练场不结算）':'（失败：该关奖励的 1/10）')))}</span><b>+${fmt(reward)}</b></div>
     ${tipMsg}
+    ${(b.series && b.series.length>2) ? '<div class="chart"><canvas id="resChart" width="600" height="168"></canvas><div class="chart-lg"><i class="c1">我方战线</i><i class="c2">敌方战线</i><i class="c3">兵力差</i></div></div>' : ''}
     ${(newAch && newAch.length) ? '<div class="ach-get">成就达成 · '+newAch.map(function(a){return a.n;}).join(' · ')+'</div>' : ''}
     <div class="acts">
       <button class="btn ghost" data-act="toHub">返 回</button>
@@ -5277,7 +6202,53 @@ window.onBattleEnd = function(win, b){
       ${(win && cfg.mode==='story' && cfg.stage<9) ? '<button class="btn" data-act="uiNext">下 一 关</button>' : ''}
     </div>`);
   state.resultCfg = cfg;
+  drawResultChart(b);
 };
+
+/* 结算曲线：双战线位置 + 兵力差 */
+function drawResultChart(b){
+  const cv = document.getElementById('resChart'); if(!cv || !b || !b.series || b.series.length < 3) return;
+  const ctx = cv.getContext('2d');
+  const Wp = cv.width, Hp = cv.height;
+  const padL = 26, padR = 8, padT = 10, padB = 16;
+  const iw = Wp - padL - padR, ih = Hp - padT - padB;
+  ctx.clearRect(0,0,Wp,Hp);
+  const S = b.series, t0 = S[0].t, t1 = Math.max(S[S.length-1].t, t0+1);
+  const X = t => padL + (t - t0) / Math.max(1, t1 - t0) * iw;
+  const Y = v => padT + (1 - Math.max(0, Math.min(1, v))) * ih; // v: 0..1 自左至右
+  // 网格
+  ctx.strokeStyle = 'rgba(201,168,106,.13)'; ctx.lineWidth = 1;
+  for(let i=0;i<=4;i++){
+    const y = padT + ih*i/4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(Wp-padR, y); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(padL + iw/2, padT); ctx.lineTo(padL + iw/2, padT+ih); ctx.stroke();
+  // 兵力差（面积）
+  let maxN = 1;
+  for(const p of S) maxN = Math.max(maxN, p.nl + p.nr);
+  ctx.beginPath();
+  for(let i=0;i<S.length;i++){
+    const p = S[i], x = X(p.t), y = padT + ih * (0.5 - (p.nl - p.nr) / (maxN*2) * 0.5);
+    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  }
+  ctx.strokeStyle = 'rgba(201,168,106,.34)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // 战线
+  const line = (key, color) => {
+    ctx.beginPath(); let started = false;
+    for(const p of S){
+      const v = p[key]; if(v < 0) continue;
+      const x = X(p.t), y = Y(v / W);
+      started ? ctx.lineTo(x,y) : (ctx.moveTo(x,y), started = true);
+    }
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  };
+  line('fl', '#c9a86a');
+  line('fr', '#c0504d');
+  // 轴标
+  ctx.fillStyle = 'rgba(150,142,160,.85)'; ctx.font = '10px "Noto Sans SC",sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('0:00', padL, Hp-4);
+  ctx.textAlign = 'right'; ctx.fillText(Math.floor(t1/60)+':'+String(t1%60).padStart(2,'0'), Wp-padR, Hp-4);
+}
 
 /* =======================================================================
    弹窗
@@ -5472,6 +6443,25 @@ function onAct(ev){
     toast(OPTS.practice ? '练习模式已开启：不影响段位与连胜' : '练习模式已关闭');
   }
   else if(act==='playRank'){ startRank(); }
+  else if(act==='openPrologue'){ SFX.click(); openPrologue(); }
+  else if(act==='prologuePath'){ SFX.click(); openPrologue(t.dataset.id); }
+  else if(act==='toDaily'){ SFX.click(); startDaily(); }
+  else if(act==='toEndless'){ SFX.click(); startEndless(); }
+  else if(act==='toTrain'){ SFX.click(); startTrain(); }
+  else if(act==='order'){ issueOrder(state.battle, t.dataset.k); }
+  else if(act==='pickBuff'){
+    SFX.click();
+    const bf = (state.buffOffer||[])[+t.dataset.i];
+    const c = state.pendingCfg;
+    closeModal();
+    if(c){ applyBuff(c, bf); startBattle(c); }
+  }
+  else if(act==='skipBuff'){
+    SFX.click();
+    const c = state.pendingCfg;
+    closeModal();
+    if(c) startBattle(c);
+  }
   else if(act==='sponsor'){ SFX.click(); openModal(sponsorHtml()); }
   else if(act==='openRepo'){ SFX.click(); try{ window.open(REPO_URL,'_blank'); }catch(e){} }
   else if(act==='zoomQr'){
@@ -5480,13 +6470,16 @@ function onAct(ev){
       <div class="acts"><button class="btn ghost" data-act="closeModal">关 闭</button></div>`);
   }
   else if(act==='online'){
-    openModal(`<h2 style="font-size:22px;color:#d9a35b">联机模式</h2>
-      <div class="sub">ONLINE · 筹备中</div>
-      <div style="font-size:12.5px;color:#9b93a4;line-height:2;text-align:center">
-        双人在线对抗的入口已经预留。<br>
-        房间、匹配与同步将在后续版本接入。<br>
-        <span style="color:#5f586d">当前版本请先体验单机模式。</span></div>
-      <div class="acts"><button class="btn" data-act="closeModal">知道了</button></div>`);
+    SFX.click();
+    onlineLobby();
+  }
+  else if(act==='netHost'){ SFX.click(); netHostStart(); }
+  else if(act==='netJoin'){ SFX.click(); netJoinStart(); }
+  else if(act==='netCancel'){ netStop(true); closeModal(); toast('已退出联机'); }
+  else if(act==='copyRoom'){
+    const code = NET.room || '';
+    if(code && navigator.clipboard){ navigator.clipboard.writeText(code).then(function(){ toast('房间地址已复制'); }, function(){ toast(code); }); }
+    else toast(code);
   }
   else if(act==='closeModal'){ closeModal(); }
   else if(act==='retry'){ const c=state.resultCfg; closeModal(); endBattle(); if(c) startBattle(c); }
@@ -5508,7 +6501,7 @@ function onAct(ev){
   }
   else if(act==='build'){
     if(!b) return;
-    b.build('left', t.dataset.path, +t.dataset.seq);
+    b.build(b.mySide || 'left', t.dataset.path, +t.dataset.seq);
   }
   else if(act==='dockPath'){
     if(!b) return;
@@ -5531,7 +6524,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.11.0';
+const APP_VER = '1.12.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -5587,6 +6580,25 @@ function uiPauseState(on){
   }
 }
 
+function openKeymap(){
+  const rows = KEY_ACTS.map(function(a){
+    const cur = (OPTS.keys && OPTS.keys[a[0]]) || DEF_KEYS[a[0]];
+    const cap = keyCapture === a[0];
+    return `<div class="set-row">
+      <label>${a[1]}</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">当前：<b style="color:#e8d3a0;font-weight:400">${keyLabel(cur)}</b></span></div>
+      <button class="btn small ghost" style="flex:0 0 auto${cap?';border-color:#c9a86a;color:#e8d3a0':''}" data-act="uiKeyBind" data-k="${a[0]}">${cap?'请按键…':'修 改'}</button>
+    </div>`;
+  }).join('');
+  openModal(`<h2 style="font-size:20px">操作按键</h2>
+    <div class="sub">点“修改”后按任意键完成绑定 · 造兵快捷键固定为 1-0</div>
+    ${rows}
+    <div class="acts">
+      <button class="btn ghost" data-act="uiKeyReset">恢复默认</button>
+      <button class="btn" data-act="uiSettings">返 回</button>
+    </div>`);
+}
+
 function openSettings(){
   const vol = Math.round(loadVol()*100);
   const on = SFX.isOn();
@@ -5632,6 +6644,11 @@ function openSettings(){
       <label>色盲 / 高对比</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">红蓝对抗色改为橙青，文字与描边加亮</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHcSet" id="setHc">${OPTS.hc?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>操作按键</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">暂停、镜头复位、缩放与左右平移都可自定义</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiKeymap">改 键</button>
     </div>
     <div class="set-row">
       <label>低配模式</label>
@@ -5776,6 +6793,22 @@ document.addEventListener('click', ev=>{
     if(state.battle){ state.battle.camShake = 0; }
     toast(OPTS.lite ? '低配模式已开启：震动与伤害数字关闭' : '低配模式已关闭');
   }
+  else if(act==='uiKeymap'){ SFX.click(); openKeymap(); }
+  else if(act==='uiKeyBind'){
+    SFX.click();
+    keyCapture = t.dataset.k || null;
+    openKeymap();
+  }
+  else if(act==='uiKeyReset'){
+    SFX.click(); keyCapture = null;
+    OPTS.keys = Object.assign({}, DEF_KEYS); saveOpts(); openKeymap(); toast('按键已恢复默认');
+  }
+  else if(act==='uiTutNext'){
+    SFX.click();
+    state.tutStep = Math.min(TUT_STEPS.length-1, (state.tutStep|0)+1);
+    const el = $('#tutBox');
+    if(el) el.outerHTML = tutHtml();
+  }
   else if(act==='uiTutClose'){
     markTut();
     const el = $('#tutBox'); if(el) el.remove();
@@ -5811,9 +6844,11 @@ document.addEventListener('click', ev=>{
   }
   else if(act==='uiCheckUpdate'){
     SFX.click();
-    if(window.duel && window.duel.openExternal){ window.duel.openExternal(REPO_URL + '/releases/latest'); }
-    else { try{ window.open(REPO_URL + '/releases/latest', '_blank'); }catch(e){} }
-    toast('已打开 Release 页面');
+    toast('正在检查更新…');
+    checkUpdate(false);
+  }
+  else if(act==='uiOpenRelease'){
+    SFX.click(); openExt(REPO_URL + '/releases/latest'); closeModal();
   }
   else if(act==='uiResetAll'){    openModal(`<h2 style="font-size:20px;color:#c98a86">清除全部存档</h2>
       <div class="sub">此操作不可撤销</div>
@@ -5846,6 +6881,17 @@ document.addEventListener('input', ev=>{
 
 /* --- 键盘：ESC 返回/暂停，空格暂停，1-0 造兵 --- */
 document.addEventListener('keydown', ev=>{
+  /* 改键捕获：按下任意键即绑定 */
+  if(keyCapture){
+    ev.preventDefault();
+    if(ev.code !== 'Escape'){
+      const act = keyCapture; keyCapture = null;
+      for(const k in OPTS.keys){ if(OPTS.keys[k] === ev.code) OPTS.keys[k] = DEF_KEYS[k]; }
+      OPTS.keys[act] = ev.code;
+      saveOpts(); openKeymap(); toast('已改为 ' + keyLabel(ev.code));
+    } else { keyCapture = null; openKeymap(); }
+    return;
+  }
   const mask = $('#mask');
   const modalOpen = mask && mask.classList.contains('on');
   if(ev.key==='Escape'){
@@ -5855,25 +6901,42 @@ document.addEventListener('keydown', ev=>{
   }
   const b = state.battle;
   if(!b) return;
-  if(ev.code==='Space'){
+  const K = OPTS.keys || DEF_KEYS;
+  if(ev.code===K.pause){
     ev.preventDefault();
     if(modalOpen) return;
     uiPauseState(!b.paused);
     return;
   }
   if(modalOpen || b.paused) return;
-  if(ev.key==='c' || ev.key==='C'){ b.resetCam(); camUI(); return; }
-  if(ev.key==='+' || ev.key==='='){ b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); return; }
-  if(ev.key==='-' || ev.key==='_'){ b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); return; }
-  if(ev.key==='ArrowLeft' || ev.key==='ArrowRight'){
+  if(ev.code===K.camReset){ b.resetCam(); camUI(); return; }
+  if(ev.code===K.zoomIn){ b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); return; }
+  if(ev.code===K.zoomOut){ b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); return; }
+  if(ev.code===K.left || ev.code===K.right){
     ev.preventDefault();
     b.freeCam = true; camUI();
-    b.moveCam(ev.key==='ArrowLeft' ? -110 : 110, 0);
+    b.moveCam(ev.code===K.left ? -110 : 110, 0);
     return;
   }
+  if(ev.code==='KeyQ'){ issueOrder(b, 'focus'); return; }
+  if(ev.code==='KeyW'){ issueOrder(b, 'hold'); return; }
+  if(ev.code==='KeyE'){ issueOrder(b, 'retreat'); return; }
   if(ev.key>='0' && ev.key<='9'){
     const seq = ev.key==='0' ? 0 : +ev.key;
-    b.build('left', b.dockPath, seq);
+    b.build(b.mySide || 'left', b.dockPath, seq);
+  }
+});
+
+/* --- 图鉴搜索 --- */
+document.addEventListener('input', function(ev){
+  const t = ev.target;
+  if(!t || t.id !== 'codexQ') return;
+  const q = String(t.value||'').trim().toLowerCase();
+  const list = document.getElementById('codexList');
+  if(!list) return;
+  for(const row of list.children){
+    const hay = row.dataset.hay || '';
+    row.style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
   }
 });
 
@@ -5922,8 +6985,25 @@ function openUnitInfo(pathId, seq){
 
 /* ---------------- 显示选项（震动 / 伤害数字） ---------------- */
 const OPT_KEY = 'mystery_duel_opts_v1';
+/* 可改键动作（造兵 1-0 固定，不参与改键） */
+const KEY_ACTS = [
+  ['pause','暂停 / 继续'], ['camReset','镜头复位'], ['zoomIn','镜头放大'],
+  ['zoomOut','镜头缩小'], ['left','镜头左移'], ['right','镜头右移']
+];
+const DEF_KEYS = { pause:'Space', camReset:'KeyC', zoomIn:'Equal', zoomOut:'Minus', left:'ArrowLeft', right:'ArrowRight' };
+let keyCapture = null;
+function keyLabel(code){
+  if(!code) return '—';
+  const m = { Space:'空格', KeyC:'C', Equal:'+', Minus:'-', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓',
+    Escape:'Esc', ShiftLeft:'左Shift', ShiftRight:'右Shift', ControlLeft:'左Ctrl', Tab:'Tab', Enter:'Enter' };
+  if(m[code]) return m[code];
+  if(/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if(/^Digit\d$/.test(code)) return code.slice(5);
+  if(/^Numpad\d$/.test(code)) return '小键盘' + code.slice(6);
+  return code.replace(/^(Arrow|Numpad)/,'');
+}
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0 };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, keys: Object.assign({}, DEF_KEYS) };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -5936,6 +7016,11 @@ const OPTS = (function(){
         if(j.practice != null) o.practice = j.practice ? 1 : 0;
         if(j.lite != null) o.lite = j.lite ? 1 : 0;
         if(j.hc != null) o.hc = j.hc ? 1 : 0;
+        if(j.keys && typeof j.keys === 'object'){
+          for(var k in DEF_KEYS){
+            if(typeof j.keys[k] === 'string' && /^[A-Za-z0-9]+$/.test(j.keys[k])) o.keys[k] = j.keys[k];
+          }
+        }
       }
     }
   }catch(e){}
@@ -5998,7 +7083,35 @@ var ACH = [
   {id:'story4',  n:'循迹者',   d:'故事推进到第 4 关',         i:'卷', t:function(s){ return (s.story||0) >= 3; }},
   {id:'story10', n:'见证愚者', d:'通关全部十个故事关卡',      i:'♛', t:function(s){ return (s.story||0) >= 10; }},
   {id:'star18',  n:'完美叙事', d:'故事累计获得 18 颗星',      i:'★', t:function(s){ return totalStars(s) >= 18; }},
-  {id:'full3',   n:'三星通鉴', d:'故事十关全部三星',          i:'✪', t:function(s){ return count3(s) >= 10; }}
+  {id:'full3',   n:'三星通鉴', d:'故事十关全部三星',          i:'✪', t:function(s){ return count3(s) >= 10; }},
+  /* v1.12 新增 */
+  {id:'win10',   n:'十战之姿', d:'累计胜利 10 场',            i:'✧', t:function(s){ return (s.wins||0) >= 10; }},
+  {id:'win50',   n:'常胜之姿', d:'累计胜利 50 场',            i:'❖', t:function(s){ return (s.wins||0) >= 50; }},
+  {id:'win150',  n:'百战不殆', d:'累计胜利 150 场',           i:'♜', t:function(s){ return (s.wins||0) >= 150; }},
+  {id:'loss20',  n:'屡败屡战', d:'累计失败 20 场仍不弃',      i:'☂', t:function(s){ return (s.losses||0) >= 20; }},
+  {id:'streak25',n:'二十五连胜',d:'最高连胜达到 25 场',       i:'⚡', t:function(s){ return (s.best||0) >= 25; }},
+  {id:'combo8',  n:'八连杀',   d:'单局内连续击杀 8 个单位',   i:'✹', t:function(s){ return (s.maxCombo||0) >= 8; }},
+  {id:'combo16', n:'杀戮盛宴', d:'单局内连续击杀 16 个单位',  i:'☠', t:function(s){ return (s.maxCombo||0) >= 16; }},
+  {id:'end5',    n:'第五波',   d:'无尽试炼推进到第 5 波',      i:'∞', t:function(s){ return (s.endlessBest||0) >= 5; }},
+  {id:'end10',   n:'第十波',   d:'无尽试炼推进到第 10 波',     i:'∞', t:function(s){ return (s.endlessBest||0) >= 10; }},
+  {id:'end20',   n:'深不见底', d:'无尽试炼推进到第 20 波',     i:'◎', t:function(s){ return (s.endlessBest||0) >= 20; }},
+  {id:'boss1',   n:'弑首领',   d:'击败一名敌方首领',          i:'♛', t:function(s){ return (s.bossKills||0) >= 1; }},
+  {id:'boss10',  n:'首领猎人', d:'累计击败 10 名首领',        i:'⚔', t:function(s){ return (s.bossKills||0) >= 10; }},
+  {id:'daily1',  n:'今日份的雾',d:'完成一次每日挑战',         i:'日', t:function(s){ return (s.dailyDone||0) >= 1; }},
+  {id:'daily7',  n:'七日不断', d:'累计完成 7 次每日挑战',      i:'曜', t:function(s){ return (s.dailyDone||0) >= 7; }},
+  {id:'daily30', n:'灰雾常客', d:'累计完成 30 次每日挑战',     i:'⊛', t:function(s){ return (s.dailyDone||0) >= 30; }},
+  {id:'season1', n:'执灯者',   d:'赛季积分达到 12',            i:'✦', t:function(s){ return (s.seasonPts||0) >= 12; }},
+  {id:'season2', n:'守秘人',   d:'赛季积分达到 60',            i:'❂', t:function(s){ return (s.seasonPts||0) >= 60; }},
+  {id:'season3', n:'神眷者',   d:'赛季积分达到 160',           i:'✵', t:function(s){ return (s.seasonPts||0) >= 160; }},
+  {id:'paths6',  n:'六途并进', d:'接触 6 条途径',              i:'⌘', t:function(s){ return pathCount(s) >= 6; }},
+  {id:'paths12', n:'十二途径', d:'接触 12 条途径',             i:'⌬', t:function(s){ return pathCount(s) >= 12; }},
+  {id:'paths22', n:'全途通识', d:'接触全部 22 条途径',         i:'✺', t:function(s){ return pathCount(s) >= 22; }},
+  {id:'unlock60',n:'半部图鉴', d:'累计解锁 60 个兵种',         i:'▤', t:function(s){ return knownCount(s) >= 60; }},
+  {id:'unlock120',n:'图鉴大成',d:'累计解锁 120 个兵种',        i:'▦', t:function(s){ return knownCount(s) >= 120; }},
+  {id:'gold200k',n:'金河',     d:'累计获得 200,000 金币',      i:'⛃', t:function(s){ return (s.goldEarned||0) >= 200000; }},
+  {id:'train5',  n:'演武',     d:'在训练场试兵 5 次',          i:'演', t:function(s){ return (s.trains||0) >= 5; }},
+  {id:'rankAll', n:'十段走遍', d:'在全部十个段位各取胜一场',   i:'⛨', t:function(s){ return !!s.rankAll; }},
+  {id:'perfect', n:'毫发无伤', d:'以 90% 以上基地生命取胜',    i:'❉', t:function(s){ return !!s.perfectWin; }}
 ];
 var ACH_INDEX = {};
 ACH.forEach(function(a){ ACH_INDEX[a.id] = a; });
@@ -6018,7 +7131,7 @@ function achToast(a){
   }, 3800);
 }
 
-function checkAch(s){
+function checkAch(s, silent){
   if(!s) return [];
   if(!Array.isArray(s.ach)) s.ach = [];
   var got = [];
@@ -6029,7 +7142,7 @@ function checkAch(s){
     try{ ok = !!a.t(s); }catch(e){ ok = false; }
     if(ok){ s.ach.push(a.id); got.push(a); }
   }
-  if(got.length){
+  if(got.length && !silent){
     try{ saveAll(state.slots); }catch(e){}
     got.forEach(function(a, i){ setTimeout(function(){ achToast(a); }, i * 820); });
     try{ SFX.win(); }catch(e){}
@@ -6288,7 +7401,142 @@ const BGM = (function(){
   const h = (location.hash||'').replace('#','');
   if(h==='saves') state.view='saves';
   render();
+  autoUpdateCheck();
+  if(h==='selftest') setTimeout(runSelfTest, 500);
 })();
+
+/* =======================================================================
+   自检：只在 #selftest 下运行，用来在打包前回归核心逻辑
+   ======================================================================= */
+function runSelfTest(){
+  const out = [];
+  const ok = function(name, cond, extra){ out.push((cond?'PASS':'FAIL') + ' ' + name + (extra ? ' :: ' + extra : '')); };
+  try{
+    if(!state.slots.length){ state.slots.push(newSave('diviner')); state.slotIdx = 0; }
+    if(state.slotIdx < 0) state.slotIdx = 0;
+    const s = curSave();
+
+    // 1) 各模式空跑 600 帧
+    const cases = [
+      ['story', {mode:'story', stage:0, enemyTier:9, enemyIncome:8, baseHp:3000, reward:200, aiPace:1.2, aiSmart:.4, aiStyle:'swarm'}],
+      ['rank',  {mode:'rank',  stage:3, enemyTier:6, enemyIncome:10, baseHp:3400, reward:400, aiPace:1.1, aiSmart:.6, aiStyle:'rush'}],
+      ['endless',{mode:'endless',stage:0, enemyTier:8, enemyIncome:9, baseHp:3000, reward:300, aiPace:1.1, aiSmart:.6, aiStyle:'steady'}],
+      ['daily', {mode:'daily', stage:0, enemyTier:5, enemyIncome:10.5, baseHp:3400, reward:500, aiPace:1.1, aiSmart:.6, aiStyle:'steady', startGold:150, bountyMul:2}],
+      ['train', {mode:'train', stage:0, enemyTier:9, enemyIncome:0, baseHp:99999, reward:0, aiPace:999, aiSmart:0, aiStyle:'steady'}]
+    ];
+    for(const c of cases){
+      let err = '';
+      try{
+        const cfg = baseCfg();
+        Object.assign(cfg, c[1]);
+        cfg.title = c[0];
+        const b = new Battle(cfg);
+        for(let i=0;i<900;i++) b.update(1/60);
+        for(let i=0;i<6;i++){ b.gold.left = 999; b.build('left', cfg.pathId, 9); }
+        for(let i=0;i<1800;i++) b.update(1/60);
+        ok('simulate ' + c[0], !b.over || b.win !== undefined, 'units=' + b.units.length + ' kills=' + b.kills.left);
+      }catch(e){ err = e.message; ok('simulate ' + c[0], false, err); }
+    }
+
+    // 1b) 长盘对抗：确认双方真能接触、开杀、掉血（地图拉长后最容易坏的就是这段）
+    for(const mode of ['story','rank']){
+      try{
+        const cfg = baseCfg();
+        Object.assign(cfg, {mode:mode, enemyTier:7, enemyIncome:9, baseHp:3200, aiPace:1.0, aiSmart:.5, aiStyle:'swarm', title:'combat-' + mode});
+        const b = new Battle(cfg);
+        for(let i=0;i<900;i++) b.update(1/60);
+        for(let i=0;i<8;i++){ b.gold.left = 999; b.build('left', cfg.pathId, 9); }
+        for(let i=0;i<5400;i++) b.update(1/60);
+        const kills = b.kills.left + b.kills.right;
+        const dmg = (cfg.baseHp - b.hp.left) + (cfg.baseHp - b.hp.right);
+        ok('combat ' + mode, kills > 0 || dmg > 0, 'kills=' + kills + ' dmg=' + Math.round(dmg) + ' units=' + b.units.length);
+      }catch(e){ ok('combat ' + mode, false, e.message); }
+    }
+
+    // 2) 无尽推进
+    try{
+      const cfg = baseCfg();
+      Object.assign(cfg, {mode:'endless', enemyTier:8, baseHp:1000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'t'});
+      const b = new Battle(cfg);
+      b.hp.right = 0; b.update(1/60);
+      ok('endless wave up', b.wave === 2 && b.hp.right > 0, 'wave=' + b.wave);
+    }catch(e){ ok('endless wave up', false, e.message); }
+
+    // 3) 首领空投
+    try{
+      const cfg = baseCfg();
+      Object.assign(cfg, {mode:'story', boss:true, enemyTier:6, baseHp:3000, aiPace:1.2, aiSmart:.5, title:'boss'});
+      const b = new Battle(cfg);
+      b.bossTimer = 0; b.update(1/60);
+      const boss = b.units.find(function(u){ return u.boss; });
+      ok('boss spawn', !!boss, boss ? boss.name : 'none');
+    }catch(e){ ok('boss spawn', false, e.message); }
+
+    // 4) 三选一增益生效
+    try{
+      const cfg = baseCfg();
+      Object.assign(cfg, {mode:'rank', enemyTier:7, baseHp:3000, aiPace:1.2, aiSmart:.5, title:'buff'});
+      applyBuff(cfg, buffById('cost'));
+      const b = new Battle(cfg);
+      const base = unitStats(cfg.pathId, 9).cost;
+      ok('buff cost', b.costOf('left', cfg.pathId, 9) <= base, 'cost=' + b.costOf('left', cfg.pathId, 9) + ' base=' + base);
+      applyBuff(cfg, buffById('hp'));
+      ok('buff hp', cfg.baseHp >= 3000, 'hp=' + cfg.baseHp);
+    }catch(e){ ok('buff', false, e.message); }
+
+    // 5) 快照同步
+    try{
+      const cfg = baseCfg();
+      Object.assign(cfg, {mode:'online', enemyTier:6, baseHp:3000, aiPace:1.2, aiSmart:.5, title:'net'});
+      const host = new Battle(cfg);
+      for(let i=0;i<60;i++) host.update(1/60);
+      const c2 = Object.assign({}, cfg, {netRole:'client'});
+      const cli = new Battle(c2);
+      const snap = { u:[{i:1,s:'left',p:cfg.pathId,q:9,x:600,y:400,h:100,m:120,sh:0,b:0,z:1,n:0}],
+        hp:[3000,3000], hpM:[3000,3000], g:[100,100], k:[0,0], m:[1,1], d:[0,0], t:10, w:1 };
+      cli.applySnapshot(snap);
+      cli.interpTick(1/60);
+      ok('snapshot apply', cli.units.length === 1 && cli.hp.left === 3000, 'units=' + cli.units.length);
+    }catch(e){ ok('snapshot apply', false, e.message); }
+
+    // 6) 内容与配置完整性
+    ok('paths 22', PATHS.length === 22, 'n=' + PATHS.length);
+    ok('prologue 22', Object.keys(PROLOGUE).length === 22, 'n=' + Object.keys(PROLOGUE).length);
+    ok('ach 40', ACH.length >= 40, 'n=' + ACH.length);
+    ok('daily spec', !!dailySpec().mod && !!dailySpec().pathId);
+    ok('season', !!seasonNow().name && SEASON_TIERS.length >= 5);
+    ok('tut steps', TUT_STEPS.length === 3 && tutHtml().indexOf('tutBox') > 0);
+    ok('keymap', !!OPTS.keys && !!DEF_KEYS.pause);
+    ok('exports', typeof applyImportText === 'function' && typeof exportRaw === 'function' && typeof saveAll === 'function');
+
+    // 7) 成就触发不炸
+    try{
+      const fake = Object.assign({}, s, {wins:200, losses:30, kills:2000, goldEarned:300000, best:30,
+        maxCombo:20, endlessBest:22, bossKills:12, dailyDone:31, seasonPts:200, trains:6,
+        rankAll:true, perfectWin:true, story:10, stars:{0:3,1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3}});
+      fake.known = fake.known || {};
+      PATHS.forEach(function(p){ fake.known[p.id] = [0,1,2,3,4,5,6,7,8,9]; });
+      const got = checkAch(fake, true);
+      ok('ach evaluate', Array.isArray(got), 'n=' + (got ? got.length : 0));
+    }catch(e){ ok('ach evaluate', false, e.message); }
+
+  }catch(e){ out.push('FAIL fatal :: ' + e.message); }
+
+  const pass = out.filter(function(x){ return x.indexOf('PASS') === 0; }).length;
+  const fail = out.length - pass;
+  const summary = 'SELFTEST ' + (fail ? 'FAILED' : 'OK') + ' pass=' + pass + ' fail=' + fail;
+  out.push(summary);
+  const text = out.join('\n');
+  try{ if(window.duel && window.duel.log) window.duel.log('SELFTEST\n' + text); }catch(e){}
+  try{ console.log(text); }catch(e){}
+  try{ document.title = summary; }catch(e){}
+  const box = document.createElement('pre');
+  box.id = 'selftestOut';
+  box.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#000;color:#0f0;font:12px monospace;padding:10px;max-height:100vh;overflow:auto';
+  box.textContent = text;
+  document.body.appendChild(box);
+  return { pass:pass, fail:fail, lines:out };
+}
 </script>
 </body>
 </html>

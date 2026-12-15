@@ -60,6 +60,7 @@ function restoreState() {
 }
 
 function saveState() {
+  if (SHOT_ARG) return;
   if (!win || win.isDestroyed()) return;
   clearTimeout(pendingSave);
   pendingSave = setTimeout(() => {
@@ -70,11 +71,73 @@ function saveState() {
   }, 400);
 }
 
+/* --shot：开发截图。窗口放到屏幕外，静音，逐屏抓图后退出 */
+async function runShots(dirName) {
+  const outDir = path.join(ROOT, dirName);
+  fs.mkdirSync(outDir, { recursive: true });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ev = (code) => win.webContents.executeJavaScript(code, true);
+  const snap = async (name) => {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(path.join(outDir, name + '.png'), img.toPNG());
+  };
+  const click = async (sel) => {
+    const ok = await ev(`(function(){var e=document.querySelector(${JSON.stringify(sel)}); if(!e) return false; e.click(); return true;})()`);
+    if (!ok) writeLog('SHOT missing ' + sel);
+    return ok;
+  };
+
+  win.setPosition(-4000, 40);
+  win.showInactive();
+  await sleep(2400);
+  win.setBounds({ x: -4000, y: 40, width: 1000, height: 600 });
+  await sleep(1600);
+  await snap('00-hub-small');
+  win.setBounds({ x: -4000, y: 40, width: 1440, height: 900 });
+  await sleep(1600);
+  await snap('01-hub');
+
+  await click('[data-act="uiSettings"]');
+  await sleep(700);
+  await snap('02-settings');
+  await click('[data-act="uiClose"]');
+  await sleep(500);
+
+  await click('[data-act="toSaves"]');
+  await sleep(700);
+  await snap('03-saves');
+
+  await click('.slot[data-act="openSlot"]');
+  await sleep(800);
+  await snap('04-modes');
+
+  await click('[data-act="toTroops"]');
+  await sleep(700);
+  await snap('05-troops');
+  await click('[data-act="back"]');
+  await sleep(500);
+
+  await click('[data-act="toTrain"]');
+  await sleep(2800);
+  await snap('06-battle');
+  await sleep(5200);
+  await snap('07-battle-mid');
+
+  // 小窗（1366×768 笔记本 125% 缩放时差不多就是这个尺寸）复查一遍
+  win.setBounds({ x: -4000, y: 40, width: 1000, height: 600 });
+  await sleep(2500);
+  await snap('08-small-battle');
+
+  win.hide();
+  app.quit();
+}
+
 /* ---------- 窗口 ---------- */
 /* --hidden：后台静默启动（自动化测试用），不占桌面、不进任务栏 */
 const HIDDEN = process.argv.indexOf('--hidden') >= 0 || process.env.DUEL_HIDDEN === '1';
+const SHOT_ARG = process.argv.find((a) => a.startsWith('--shot')) || '';
 function createWindow() {
-  const st = restoreState();
+  const st = SHOT_ARG ? { width: 1440, height: 900 } : restoreState();
   win = new BrowserWindow({
     width: st.width,
     height: st.height,
@@ -113,7 +176,16 @@ function createWindow() {
   win.on('move', () => { if (!win.isMaximized()) saveState(); });
   win.on('close', () => { saveState(); });
 
-  win.loadURL('app://local/index.html');
+  // --selftest：隐藏启动并直接跑内置自检，结果写进 renderer.log
+  const hash = process.argv.indexOf('--selftest') >= 0 ? '#selftest' : '';
+  win.loadURL('app://local/index.html' + hash);
+
+  // --shot：开发用截图，窗口挪到屏幕外，不干扰桌面，也不出声
+  const shotArg = SHOT_ARG;
+  if (shotArg) {
+    win.webContents.setAudioMuted(true);
+    win.webContents.once('did-finish-load', () => { runShots(shotArg.split('=')[1] || 'shots').catch(() => app.quit()); });
+  }
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -237,6 +309,57 @@ function registerIpc() {
       return true;
     }
     return false;
+  });
+
+  /* 局域网联机：TCP 直连，房间码即 IP:端口 */
+  const lan = require('./lan');
+  ipcMain.handle('duel:lan-host', async (_e, port) => lan.host(Number(port) || 41337));
+  ipcMain.handle('duel:lan-join', async (_e, opt) => lan.join({ host: String(opt && opt.host), port: Number(opt && opt.port) || 41337 }));
+  ipcMain.handle('duel:lan-send', async (_e, msg) => lan.send(msg));
+  ipcMain.handle('duel:lan-poll', async () => lan.poll());
+  ipcMain.handle('duel:lan-close', async () => { lan.close(); return true; });
+  ipcMain.handle('duel:lan-ip', async () => lan.lanIp());
+
+  /* 自动更新检查：向 GitHub 取最新 tag，与当前版本比较 */
+  ipcMain.handle('duel:check-update', async (_e, cur) => {
+    const https = require('https');
+    const cmp = (a, b) => {
+      const pa = String(a).split('.').map((x) => parseInt(x, 10) || 0);
+      const pb = String(b).split('.').map((x) => parseInt(x, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+      }
+      return 0;
+    };
+    return await new Promise((resolve) => {
+      const req = https.get(
+        'https://api.github.com/repos/HYGH-MAX/mystery-duel/releases/latest',
+        { headers: { 'User-Agent': 'mystery-duel', Accept: 'application/vnd.github+json' }, timeout: 9000 },
+        (res) => {
+          let body = '';
+          res.on('data', (d) => { body += d; });
+          res.on('end', () => {
+            try {
+              const j = JSON.parse(body);
+              const tag = String(j.tag_name || '').replace(/^v/i, '');
+              if (!tag) return resolve({ ok: false, error: 'no-release' });
+              resolve({
+                ok: true,
+                latest: tag,
+                url: String(j.html_url || ''),
+                newer: cmp(tag, cur) > 0,
+                notes: String(j.name || j.body || '').slice(0, 300)
+              });
+            } catch (err) {
+              resolve({ ok: false, error: 'bad-json' });
+            }
+          });
+        }
+      );
+      req.on('timeout', () => { req.destroy(); resolve({ ok: false, error: 'timeout' }); });
+      req.on('error', (err) => resolve({ ok: false, error: String(err && err.message ? err.message : err) }));
+    });
   });
 }
 

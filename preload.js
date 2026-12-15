@@ -6,5 +6,12 @@ contextBridge.exposeInMainWorld('duel', {
   saveFile: (name, text) => ipcRenderer.invoke('duel:save-file', { name, text }),
   openExternal: (url) => ipcRenderer.invoke('duel:open-external', url),
   log: (text) => ipcRenderer.send('duel:log', String(text || '').slice(0, 4000)),
-  openLog: () => ipcRenderer.invoke('duel:open-log')
+  openLog: () => ipcRenderer.invoke('duel:open-log'),
+  checkUpdate: (cur) => ipcRenderer.invoke('duel:check-update', String(cur || '')),
+  lanHost: (port) => ipcRenderer.invoke('duel:lan-host', port),
+  lanJoin: (host, port, room) => ipcRenderer.invoke('duel:lan-join', { host, port, room }),
+  lanSend: (msg) => ipcRenderer.invoke('duel:lan-send', msg),
+  lanClose: () => ipcRenderer.invoke('duel:lan-close'),
+  lanPoll: () => ipcRenderer.invoke('duel:lan-poll'),
+  lanIp: () => ipcRenderer.invoke('duel:lan-ip')
 });
