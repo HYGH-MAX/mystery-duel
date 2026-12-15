@@ -157,6 +157,26 @@ async function runShots(dirName) {
   await sleep(260);
   await snap('09-action');
 
+  // 序列特效阶梯：9/7/5/3/1 各一个并排，检查视觉层级是否拉得开
+  await ev(`(function(){
+    try{
+      var cfg = baseCfg();
+      Object.assign(cfg, {mode:'train', enemyTier:9, enemyIncome:0, baseHp:99999, aiPace:999, aiSmart:0, aiStyle:'steady', title:'序列阶梯'});
+      startBattle(cfg);
+      var b = state.battle;
+      b.units.length = 0;
+      [9,7,5,3,1].forEach(function(sq, i){
+        var u = b.spawn('left', cfg.pathId, sq);
+        u.x = 210 + i*160; u.y = 440;
+      });
+      for(var k=0;k<36;k++) b.update(1/60);
+      b.zoom = 1; b.camX = 0; b.camY = 0;
+      return 'n=' + b.units.length;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT fx ' + r));
+  await sleep(420);
+  await snap('09b-fx-ladder');
+
   // 无尽波次面板：推平一波后应停下等玩家选择
   await ev(`(function(){
     try{

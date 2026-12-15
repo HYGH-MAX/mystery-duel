@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.19.0</title>
+<title>诡秘对抗赛 v1.20.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1359,6 +1359,37 @@ function hexA(hex, a){
   return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
 }
 
+/* ===== 序列视觉层级：序列越高，召唤与待机特效越重 =====
+   0=序列9-8（朴素） 1=7-6 2=5-4 3=3-2 4=序列1（最重） */
+function seqFx(seq){
+  if(seq>=8) return 0;
+  if(seq>=6) return 1;
+  if(seq>=4) return 2;
+  if(seq>=2) return 3;
+  return 4;
+}
+function fxLvl(){
+  try{
+    if(typeof OPTS === 'undefined' || !OPTS) return 2;
+    const v = (OPTS.fx != null) ? OPTS.fx : 2;
+    if(OPTS.lite) return Math.min(v, 1);
+    return v;
+  }catch(e){ return 2; }
+}
+/* 途径签名：同一序列不同途径的形状/刻度数也不同，避免"全都长得一样" */
+function pathSig(pathId){
+  let h = 0;
+  for(let i=0;i<pathId.length;i++) h = (h*31 + pathId.charCodeAt(i)) & 0x3ff;
+  return h;
+}
+/* 序列决定体型：序列 9 瘦小，序列 1 明显高大，拉开"分量感" */
+function seqScale(seq){
+  var v = 0.90 + (9 - seq) * 0.042;
+  return Math.min(1.28, v);
+}
+/* 职业决定脚下法阵的边数，同序列不同职业也不一样 */
+var ARCH_SIDES = { melee:3, ranged:4, mage:6, assassin:5, fly:3, support:12 };
+
 /* ---------- 兵种绘制：地面光池 + 圆角血条 + 徽章 ---------- */
 function rrPath(ctx, x, y, w, h, r){
   r = Math.min(r, h/2, w/2);
@@ -1569,8 +1600,114 @@ function actPoseOf(u){
   return v;
 }
 
+/* 单位底层特效：地面法阵 / 外辉 /  summons 光柱，全部画在立绘之下 */
+function drawSeqFxUnder(ctx, u, s, t){
+  if(!fxLvl() || u.noRing) return;
+  const tier = seqFx(u.seq);
+  if(tier < 1) return;
+  const C = u.color;
+  const sg = pathSig(u.pathId);
+  const baseY = s*0.32;
+  ctx.save();
+  ctx.translate(0, baseY);
+  // 地面法阵：层数随序列增加
+  const rings = Math.min(tier, 4);
+  for(let k=0;k<=rings;k++){
+    const r = s*(0.76 + k*0.15);
+    ctx.strokeStyle = hexA(C, 0.14 + tier*0.035);
+    ctx.lineWidth = k===0 ? 1.3 : 1;
+    ctx.beginPath(); ctx.ellipse(0, 0, r, r*0.34, 0, 0, 6.29); ctx.stroke();
+  }
+  // 旋转刻度：条数与起点由途径决定，同序列不同途径也不一样
+  const n = 3 + (sg % 5);
+  const rot = t*(tier>=4 ? 0.5 : 0.3) + (sg % 7);
+  ctx.strokeStyle = hexA(C, 0.26 + tier*0.03);
+  ctx.lineWidth = 1;
+  for(let i=0;i<n;i++){
+    const a = rot + i*6.283/n;
+    const r1 = s*0.78, r2 = s*(0.84 + tier*0.05);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*r1, Math.sin(a)*r1*0.34);
+    ctx.lineTo(Math.cos(a)*r2, Math.sin(a)*r2*0.34);
+    ctx.stroke();
+  }
+  // 职业印记：法阵中心的低多边形，边数由职业决定（近战三角 / 远程四边 / 法师六边 / 刺客五边 / 飞行三角 / 辅助十二边）
+  const sides = ARCH_SIDES[u.arch] || 4;
+  const rr0 = s*0.52;
+  ctx.strokeStyle = hexA(C, 0.22 + tier*0.035);
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  for(let i=0;i<sides;i++){
+    const a = -rot*1.35 + i*6.283/sides;
+    const px = Math.cos(a)*rr0, py = Math.sin(a)*rr0*0.40;
+    if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath(); ctx.stroke();
+  ctx.restore();
+  // 身体外辉
+  if(tier >= 2){
+    const g = ctx.createRadialGradient(0, -s*0.5, s*0.1, 0, -s*0.5, s*1.7);
+    g.addColorStop(0, hexA(C, 0.14 + (tier-2)*0.045));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, -s*0.5, s*1.7, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+  // 序列 1 专属：脚下升起的光柱
+  if(tier >= 4){
+    const hgt = s*3.4;
+    const g = ctx.createLinearGradient(0, baseY, 0, baseY-hgt);
+    g.addColorStop(0, hexA(C, 0.20));
+    g.addColorStop(.5, hexA(C, 0.075));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    const wob = 1 + Math.sin(t*2.2 + u.bob)*0.07;
+    ctx.fillRect(-s*0.36*wob, baseY-hgt, s*0.72*wob, hgt);
+    ctx.restore();
+  }
+  // 落地白光：召唤瞬间的一记闪
+  if(u.spawnT > 0){
+    const k = u.spawnT / 0.55;
+    const g2 = ctx.createRadialGradient(0, -s*0.5, 0, 0, -s*0.5, s*2.0);
+    g2.addColorStop(0, 'rgba(255,250,232,'+(k*0.55)+')');
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g2;
+    ctx.beginPath(); ctx.arc(0, -s*0.5, s*2.0, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* 单位上层特效：环绕光粒，画在立绘之上 */
+function drawSeqFxOver(ctx, u, s, t){
+  if(!fxLvl() || u.noRing) return;
+  const tier = seqFx(u.seq);
+  if(tier < 3) return;
+  const C = u.color;
+  const n = tier >= 4 ? 8 : 4;
+  const spd = tier >= 4 ? 1.5 : 1.1;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let i=0;i<n;i++){
+    const a = t*spd + i*6.283/n;
+    const rr = s*(0.95 + Math.sin(t*1.7+i)*0.08);
+    const x = Math.cos(a)*rr;
+    const y = -s*0.5 + Math.sin(a*1.3)*s*0.55;
+    ctx.fillStyle = hexA(C, 0.60);
+    ctx.beginPath(); ctx.arc(x, y, tier>=4 ? 2.6 : 1.9, 0, 6.29); ctx.fill();
+    ctx.fillStyle = hexA(C, 0.18);
+    ctx.beginPath(); ctx.arc(x, y, tier>=4 ? 6.5 : 4.6, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawUnitNew(ctx, u, t){
-  const s = u.st.size * 1.36 * (u.sizeMul || 1);
+  const s = u.st.size * 1.36 * (u.sizeMul || 1) * seqScale(u.seq);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -1580,6 +1717,19 @@ function drawUnitNew(ctx, u, t){
   const bob = Math.sin(t*3 + u.bob)*0.9;
   const baseY = s*0.32;
   const isL = u.side === 'left';
+
+  // 高序列移动残影（世界坐标，画在本体之下）
+  if(u.trail && u.trail.length && fxLvl() && !u.noRing && seqFx(u.seq) >= 3){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for(let i=0;i<u.trail.length;i++){
+      const tp = u.trail[i];
+      const a = 0.12 * (1 - i/(u.trail.length+1));
+      ctx.fillStyle = hexA(u.color, a);
+      ctx.beginPath(); ctx.ellipse(tp.x, tp.y - s*0.52, s*0.24, s*0.52, 0, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.translate(u.x, u.y);
@@ -1603,6 +1753,9 @@ function drawUnitNew(ctx, u, t){
     ctx.strokeStyle = c1 + '0.52)'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(0, baseY, s*0.52, s*0.17, 0, 0, 6.29); ctx.stroke();
   }
+
+  // —— 序列法阵 / 外辉 / 光柱（压在立绘下面）——
+  drawSeqFxUnder(ctx, u, s, t);
 
   // —— 身体 ——
   ctx.save();
@@ -1639,12 +1792,20 @@ function drawUnitNew(ctx, u, t){
     const sc = spriteScaled(spr, u.pathId + '_' + u.seq, ih0);
     const iw = sc.width, ih = sc.height;
     const bx0 = -iw*0.5, by0 = baseY - ih + s*0.10;
+    const stTier = seqFx(u.seq);
     if(u.stealth) ctx.globalAlpha = 0.45;
+    /* 序列越高越亮：只给序列 3 以上提亮（数量少，省滤色开销），低序列靠尺寸与光环自然弱化 */
+    let filt = '';
+    if(!OPTS.lite && fxLvl() >= 1 && stTier >= 3){
+      filt = 'brightness(' + (1.10 + (stTier-3)*0.09).toFixed(2) + ') saturate(1.12)';
+    }
+    if(filt) ctx.filter = filt;
     ctx.drawImage(sc, bx0, by0);
+    if(filt) ctx.filter = 'none';
     if(!u.stealth && !OPTS.lite){
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.13;
+      ctx.globalAlpha = 0.10 + stTier*0.045;
       ctx.drawImage(sc, bx0, by0);
       ctx.restore();
     } else { ctx.globalAlpha = 0.32; }
@@ -1655,6 +1816,9 @@ function drawUnitNew(ctx, u, t){
     drawHand(ctx, s, L, C, A, rim, t);
     drawSigLayer(ctx, s, L, A, C, t, false);
   }
+
+  // 环绕光粒（高序列专属）
+  drawSeqFxOver(ctx, u, s, t);
 
   // 序列徽记（带外辉）
   const sprTopY = (spr && spr.width) ? (s*0.32 - s*1.66) : (-s*1.02);
@@ -3282,9 +3446,51 @@ class Battle {
       if(bf.first){ u.firstM = (u.firstM||1)*bf.first; }
     }
     this.units.push(u);
+    u.spawnT = (isMinion ? 0 : 0.55);
+    u.trail = [];
     if(this.made) this.made[u.side] = (this.made[u.side]||0) + 1;
-    this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:34, life:.45, max:.45, color:u.color});
+    this.spawnBurst(u);
     return u;
+  }
+
+  /* ---------- 召唤特效：按序列分档，越高越重 ---------- */
+  spawnBurst(u){
+    const C = u.color;
+    const tier = seqFx(u.seq);
+    const s = u.st.size * 1.36 * (u.sizeMul || 1);
+    const cap = ()=> this.fx.length < 540;
+    if(!fxLvl() || u.minion){
+      if(cap()) this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:u.minion? s*0.7 : 34, life:.45, max:.45, color:C});
+      return;
+    }
+    // 每一档都有的基础扩散圈，档位越高圈越大
+    if(cap()) this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:34+tier*11, life:.45+tier*0.05, max:.45+tier*0.05, color:C, w:1.6+tier*0.25});
+    // 档 1 起：地面法阵展开
+    if(tier >= 1 && cap()){
+      this.fx.push({t:'rune', x:u.x, y:u.y, r:s*(0.95+tier*0.09), n:3+(pathSig(u.pathId)%5), life:.8, max:.8, color:C});
+    }
+    // 档 2 起：地面冲击环
+    if(tier >= 2 && cap()){
+      this.fx.push({t:'shock', x:u.x, y:u.y, r:s*(1.5+tier*0.3), life:.5, max:.5, color:C});
+    }
+    // 档 3 起：升起光柱 + 火花
+    if(tier >= 3){
+      if(cap()) this.fx.push({t:'pillar', x:u.x, y:u.y, h:s*3.0, w:s*0.75, life:.62, max:.62, color:C});
+      const pn = (tier >= 4 ? 14 : 8);
+      for(let i=0;i<pn;i++){
+        if(!cap()) break;
+        this.fx.push({t:'spark', x:u.x+rand(-s*0.5,s*0.5), y:u.y+rand(-4,8), vx:rand(-46,46), vy:rand(-130,-56), life:rand(.5,.95), max:1, color:C, r:rand(1.2,2.6)});
+      }
+    }
+    // 档 4（序列 1）：闪电落场 + 序列铭牌 + 震屏
+    if(tier >= 4){
+      for(let i=0;i<3;i++){
+        if(!cap()) break;
+        this.fx.push({t:'bolt', x1:u.x+rand(-34,34), y1:u.y-s*2.6, x2:u.x+rand(-12,12), y2:u.y-s*0.4, life:.24, max:.24, color:C});
+      }
+      if(cap()) this.fx.push({t:'text', x:u.x, y:u.y-s*2.35, vy:-18, life:1.15, max:1.15, text:'序列 '+u.seq, color:C, size:13});
+      if(OPTS && OPTS.shake) this.camShake = Math.max(this.camShake, 4.5);
+    }
   }
 
   /* ---------- 光环计算 ---------- */
@@ -3641,6 +3847,29 @@ class Battle {
       u.life += dt;
       if(u.act){ u.act.t += (u.stunT>0 ? dt*0.25 : dt); if(u.act.t >= u.act.d) u.act = null; }
       if(u.hitT > 0) u.hitT = Math.max(0, u.hitT - dt);
+      if(u.spawnT > 0) u.spawnT = Math.max(0, u.spawnT - dt);
+      // 高序列残影：只在实际位移后采样，站着不动不堆亮度
+      if(u.trail && seqFx(u.seq) >= 3){
+        u.trailAcc = (u.trailAcc || 0) + dt;
+        if(u.trailAcc > 0.09){
+          u.trailAcc = 0;
+          const last = u.trail[u.trail.length-1];
+          if(!last || Math.abs(last.x-u.x) + Math.abs(last.y-u.y) > 5){
+            u.trail.push({x:u.x, y:u.y});
+            if(u.trail.length > 3) u.trail.shift();
+          }
+        }
+      }
+      // 序列 3 及以上：脚下周期性荡开涟漪，站着也有存在感
+      if(seqFx(u.seq) >= 3 && fxLvl() >= 2){
+        u.pulseT = (u.pulseT || 0) + dt;
+        if(u.pulseT > 1.6){
+          u.pulseT = 0;
+          if(this.fx.length < 540){
+            this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:u.st.size*1.36*seqScale(u.seq)*1.55, life:.9, max:.9, color:u.color, ga:0.34});
+          }
+        }
+      }
       if(u.minion && u.life>16){ u.dead = true; continue; }
       // DOT
       if(u.burnT>0){ u.burnT-=dt; u.hp -= u.burnD*dt; if(u.hp<=0){ this.kill(u, u.side==='left'?'right':'left', null); continue; } }
@@ -4142,9 +4371,68 @@ class Battle {
       ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.stroke();
     } else if(f.t==='ring'){
       const r = lerp(f.r, f.r2, 1-k);
-      ctx.globalAlpha = k*0.8;
-      ctx.strokeStyle = f.color; ctx.lineWidth = 1.6;
+      ctx.globalAlpha = k*(f.ga || 0.8);
+      ctx.strokeStyle = f.color; ctx.lineWidth = f.w || 1.6;
       ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.stroke();
+      if(f.w){ // 高序列的扩散圈带一层柔光
+        ctx.globalAlpha = k*0.22;
+        ctx.lineWidth = (f.w||1.6)*3.4;
+        ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.stroke();
+      }
+    } else if(f.t==='rune'){
+      // 召唤法阵：椭圆展开 + 旋转刻度
+      const p = 1-k;
+      const R = f.r * (0.45 + p*0.55);
+      const n = f.n || 4;
+      const rot = p*1.7;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = k*0.72;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, R, R*0.34, 0, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.40;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, R*1.18, R*0.40, 0, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.66;
+      for(let i=0;i<n;i++){
+        const a = rot + i*6.283/n;
+        ctx.beginPath();
+        ctx.moveTo(f.x+Math.cos(a)*R*0.96, f.y+Math.sin(a)*R*0.96*0.34);
+        ctx.lineTo(f.x+Math.cos(a)*R*1.17, f.y+Math.sin(a)*R*1.17*0.34);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if(f.t==='shock'){
+      // 落地冲击环：横着铺开的一道
+      const R = f.r * (0.35 + (1-k)*0.95);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = f.color;
+      ctx.globalAlpha = k*0.58; ctx.lineWidth = 0.6 + k*2.4;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, R, R*0.30, 0, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.22; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, R*0.88, R*0.26, 0, 0, 6.29); ctx.stroke();
+      ctx.restore();
+    } else if(f.t==='pillar'){
+      // 召唤光柱：从地面往上收
+      const p = 1-k;
+      const hh = f.h * (0.55 + p*0.7);
+      const ww = f.w * (1 - p*0.5);
+      const g = ctx.createLinearGradient(f.x, f.y, f.x, f.y-hh);
+      g.addColorStop(0, hexA(f.color, 0.46*k));
+      g.addColorStop(.42, hexA(f.color, 0.17*k));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = g;
+      ctx.fillRect(f.x-ww/2, f.y-hh, ww, hh);
+      ctx.restore();
+    } else if(f.t==='spark'){
+      ctx.globalAlpha = Math.min(1, k*1.4);
+      ctx.fillStyle = f.color;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r*(0.5+k*0.7), 0, 6.29); ctx.fill();
+      ctx.globalAlpha = k*0.25;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r*3, 0, 6.29); ctx.fill();
     } else if(f.t==='slash'){
       ctx.globalAlpha = k*0.9;
       ctx.strokeStyle = f.color; ctx.lineWidth = 2.2;
@@ -7121,7 +7409,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.19.0';
+const APP_VER = '1.20.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7352,6 +7640,14 @@ function openSettings(){
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiKeymap">改 键</button>
     </div>
     <div class="set-row">
+      <label>战斗特效</label>
+      <div class="fill" style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
+        ${[[0,'关 闭'],[1,'简 约'],[2,'标 准'],[3,'华 丽']].map(function(p){
+          return '<button class="btn small '+(OPTS.fx===p[0]?'':'ghost')+'" style="flex:0 0 auto" data-act="uiFxSet" data-fx="'+p[0]+'">'+p[1]+'</button>';
+        }).join('')}
+      </div>
+    </div>
+    <div class="set-row">
       <label>低配模式</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭震动与伤害数字、天气减半，老机器更稳</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiLiteSet" id="setLite">${OPTS.lite?'开 启':'关 闭'}</button>
@@ -7550,6 +7846,13 @@ document.addEventListener('click', ev=>{
     const d3 = $('#setDmg'); if(d3) d3.textContent = OPTS.dmg?'开 启':'关 闭';
     if(state.battle){ state.battle.camShake = 0; }
     toast(OPTS.lite ? '低配模式已开启：震动与伤害数字关闭' : '低配模式已关闭');
+  }
+  else if(act==='uiFxSet'){
+    SFX.click();
+    const v = parseInt(t.dataset.fx, 10);
+    OPTS.fx = (v===0||v===1||v===2||v===3) ? v : 2;
+    saveOpts(); openSettings();
+    toast('战斗特效：' + ['关闭','简约','标准','华丽'][OPTS.fx]);
   }
   else if(act==='uiScaleSet'){
     SFX.click();
@@ -7808,7 +8111,7 @@ function keyLabel(code){
   return code.replace(/^(Arrow|Numpad)/,'');
 }
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 0, uiScale: 1, keys: Object.assign({}, DEF_KEYS) };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 0, uiScale: 1, fx: 2, keys: Object.assign({}, DEF_KEYS) };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -7823,6 +8126,7 @@ const OPTS = (function(){
         if(j.hc != null) o.hc = j.hc ? 1 : 0;
         if(j.autoWave != null) o.autoWave = j.autoWave ? 1 : 0;
         if([0.9,1,1.1,1.25].indexOf(j.uiScale) >= 0) o.uiScale = j.uiScale;
+        if(j.fx === 0 || j.fx === 1 || j.fx === 2 || j.fx === 3) o.fx = j.fx;
         if(j.keys && typeof j.keys === 'object'){
           for(var k in DEF_KEYS){
             if(typeof j.keys[k] === 'string' && /^[A-Za-z0-9]+$/.test(j.keys[k])) o.keys[k] = j.keys[k];
@@ -8948,6 +9252,22 @@ function runSelfTest(){
     ok('exports', typeof applyImportText === 'function' && typeof exportRaw === 'function' && typeof saveAll === 'function');
     ok('replay api', typeof startReplay === 'function' && typeof saveReplayFile === 'function' && typeof window.onReplayEnd === 'function');
     ok('ui scale', [0.9,1,1.1,1.25].indexOf(OPTS.uiScale) >= 0, 'z=' + OPTS.uiScale);
+
+    // 6b) 序列视觉分档：越高档位越大，召唤特效数量随档位递增
+    try{
+      const tiers = [seqFx(9), seqFx(7), seqFx(5), seqFx(3), seqFx(1)];
+      const mono = tiers.join(',') === '0,1,2,3,4';
+      const b2 = new Battle(Object.assign(baseCfg(), {mode:'train', title:'fx', isUnlocked:function(){ return true; }}));
+      const f0 = b2.fx.length;
+      const u8 = b2.spawn('left','diviner',9);
+      const n8 = b2.fx.length - f0;
+      b2.fx.length = f0;
+      b2.units.length = 0;
+      const u1 = b2.spawn('left','diviner',1);
+      const n1 = b2.fx.length - f0;
+      const trailInit = Array.isArray(u1.trail) && u1.spawnT > 0;
+      ok('seq fx tier', mono && n1 > n8 && n1 >= 10 && trailInit, 'tiers=' + tiers.join('') + ' fx9=' + n8 + ' fx1=' + n1);
+    }catch(e){ ok('seq fx tier', false, e.message); }
 
     // 7) 成就触发不炸
     try{
