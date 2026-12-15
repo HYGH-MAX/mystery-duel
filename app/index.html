@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.13.0</title>
+<title>诡秘对抗赛 v1.14.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -775,6 +775,8 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .uinfo-skill{color:#f0d79a;font-size:12px;margin-bottom:3px}
 .uinfo-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:9px;font-size:11px;color:#8b8494}
 .uinfo-grid b{color:#e9dfc6;font-weight:500;font-family:var(--ui-serif);margin-left:5px;font-variant-numeric:tabular-nums}
+.uinfo-act{margin-top:9px;font-size:11px;color:#8b8494;letter-spacing:.02em}
+.uinfo-act b{color:#e8d3a0;font-weight:400;font-family:var(--ui-serif)}
 .uinfo-state{margin-top:14px;font-size:11px;color:#8a7f6a;border-left:2px solid rgba(201,168,106,.4);padding-left:9px;line-height:1.7}
 
 /* 画布：按比例缩放居中，留边交给舞台背景 */
@@ -1419,6 +1421,154 @@ function preloadSprites(list){
   }
 }
 
+/* =======================================================================
+   v1.14 兵种动作表演层
+   位图立绘不能做骨骼，所以动作用「编排过的变换 + 轨迹 + 命中特效」讲：
+   每个兵种绑一个攻击原语与一个秘技原语，22 途径 × 10 序列全部单独指定。
+   ======================================================================= */
+function mkAct(d, o){
+  o = o || {};
+  return {
+    d: d, fx: o.fx || 'arc', trail: o.trail || 0,
+    pose: function(p){
+      const w = Math.sin(Math.PI * Math.pow(p, 0.72));
+      const k = Math.sin(Math.PI * p);
+      return {
+        dx: (o.dx||0) * w, dy: (o.dy||0) * w,
+        sx: 1 + (o.sx||0) * k, sy: 1 + (o.sy||0) * k,
+        rot: (o.rot||0) * Math.sin(p * Math.PI * 2) * (1 - p * 0.25)
+      };
+    }
+  };
+}
+const ACT_PRIM = {
+  thrust:  mkAct(.30, {dx:16, sx:.08, sy:-.04, trail:1, fx:'pierce'}),
+  cleave:  mkAct(.38, {rot:.26, dx:7, sy:-.05, trail:2, fx:'arc'}),
+  chop:    mkAct(.40, {rot:.20, dy:-7, sx:.06, trail:2, fx:'arc'}),
+  leap:    mkAct(.46, {dx:20, dy:-16, sx:.10, sy:.10, trail:2, fx:'arc'}),
+  slam:    mkAct(.44, {dy:8, sy:-.10, sx:.12, trail:1, fx:'stomp'}),
+  whirl:   mkAct(.42, {rot:.5, dx:6, trail:2, fx:'arc'}),
+  flurry:  mkAct(.34, {dx:12, sx:.06, trail:2, fx:'pierce'}),
+  bash:    mkAct(.32, {dx:14, sx:.10, sy:-.05, trail:1, fx:'punch'}),
+  whip:    mkAct(.36, {dx:10, rot:.18, trail:2, fx:'lash'}),
+  grab:    mkAct(.34, {dx:9, sx:.06, trail:0, fx:'punch'}),
+  lunge:   mkAct(.38, {dx:22, dy:-6, sx:.10, trail:1, fx:'punch'}),
+  stomp:   mkAct(.42, {dy:9, sy:-.12, sx:.10, trail:0, fx:'stomp'}),
+  dual:    mkAct(.34, {rot:-.22, dx:10, trail:2, fx:'arc'}),
+  backstab:mkAct(.28, {dx:24, sx:.08, trail:2, fx:'pierce'}),
+  draw:    mkAct(.42, {dx:-6, rot:-.10, sy:.05, trail:0, fx:'shot'}),
+  shoot:   mkAct(.26, {dx:-4, trail:0, fx:'shot'}),
+  tap:     mkAct(.24, {dx:3, trail:0, fx:'spark'}),
+  hurl:    mkAct(.40, {rot:-.18, dy:-8, sx:.06, trail:0, fx:'throw'}),
+  beam:    mkAct(.50, {dx:-3, sx:.04, trail:0, fx:'beam'}),
+  point:   mkAct(.30, {dx:4, trail:0, fx:'spark'}),
+  chant:   mkAct(.62, {dy:-4, sy:.05, trail:0, fx:'rune'}),
+  rune:    mkAct(.55, {dy:-3, trail:0, fx:'rune'}),
+  circle:  mkAct(.68, {dy:-2, trail:0, fx:'circle'}),
+  burst:   mkAct(.52, {sx:.12, sy:.12, dy:-6, trail:0, fx:'burst'}),
+  summon:  mkAct(.70, {dy:-5, sx:.05, sy:.05, trail:0, fx:'summon'}),
+  blink:   mkAct(.30, {dx:18, sx:.06, trail:0, fx:'blink'}),
+  roll:    mkAct(.36, {dx:14, rot:.4, dy:4, trail:1, fx:'dust'})
+};
+const ACT_CN = {
+  thrust:'突刺', cleave:'横斩', chop:'下劈', leap:'跃击', slam:'重砸', whirl:'回旋斩',
+  flurry:'连刺', bash:'盾撞', whip:'鞭击', grab:'擒拿', lunge:'扑击', stomp:'践踏',
+  dual:'双持斩', backstab:'背刺', draw:'拉弓', shoot:'射击', tap:'点射', hurl:'抛掷',
+  beam:'引导射线', point:'指决', chant:'咏唱', rune:'符文', circle:'法阵', burst:'爆裂',
+  summon:'召唤', blink:'瞬移', roll:'翻滚'
+};
+/* 每条途径 10 个序列（序列 9 → 序列 0）各一组 [攻击原语, 秘技原语] */
+const ACT_TABLE = {
+  diviner:   {atk:['point','thrust','burst','thrust','beam','burst','point','beam','burst','summon'],
+              sk: ['circle','rune','burst','blink','summon','circle','rune','burst','summon','circle']},
+  apprentice:{atk:['tap','thrust','shoot','shoot','blink','beam','point','burst','beam','burst'],
+              sk: ['rune','blink','circle','rune','blink','burst','circle','summon','rune','burst']},
+  thief:     {atk:['backstab','tap','shoot','thrust','flurry','backstab','beam','backstab','whip','burst'],
+              sk: ['blink','rune','point','burst','rune','circle','summon','blink','burst','circle']},
+  spectator: {atk:['point','tap','beam','point','burst','beam','point','beam','burst','burst'],
+              sk: ['rune','circle','rune','circle','burst','rune','circle','burst','circle','burst']},
+  bard:      {atk:['tap','beam','burst','point','beam','burst','point','beam','burst','burst'],
+              sk: ['circle','rune','circle','rune','burst','circle','rune','burst','circle','burst']},
+  reader:    {atk:['tap','shoot','tap','shoot','beam','burst','point','beam','burst','burst'],
+              sk: ['rune','circle','rune','circle','rune','burst','circle','burst','rune','burst']},
+  sailor:    {atk:['cleave','whip','chop','whirl','whip','cleave','slam','whirl','slam','burst'],
+              sk: ['circle','rune','burst','circle','summon','burst','circle','rune','burst','circle']},
+  mystic:    {atk:['grab','tap','point','whip','burst','grab','beam','whip','burst','burst'],
+              sk: ['rune','circle','burst','rune','circle','burst','rune','circle','burst','circle']},
+  undertaker:{atk:['chop','slam','chop','slam','stomp','chop','slam','whirl','slam','burst'],
+              sk: ['circle','rune','summon','circle','burst','rune','summon','circle','burst','circle']},
+  insomniac: {atk:['backstab','flurry','thrust','flurry','backstab','dual','flurry','blink','dual','burst'],
+              sk: ['blink','rune','burst','blink','circle','rune','blink','burst','circle','burst']},
+  warrior:   {atk:['cleave','bash','chop','slam','whirl','cleave','bash','stomp','slam','burst'],
+              sk: ['stomp','burst','circle','rune','burst','circle','bash','slam','circle','burst']},
+  hunter:    {atk:['draw','shoot','tap','shoot','hurl','draw','shoot','flurry','burst','burst'],
+              sk: ['rune','circle','burst','rune','circle','burst','rune','circle','burst','circle']},
+  assassin:  {atk:['backstab','thrust','flurry','dual','backstab','blink','flurry','dual','backstab','burst'],
+              sk: ['blink','rune','burst','blink','circle','rune','burst','blink','circle','burst']},
+  farmer:    {atk:['chop','cleave','whip','slam','whirl','cleave','chop','stomp','whip','burst'],
+              sk: ['rune','circle','summon','rune','burst','circle','rune','summon','circle','burst']},
+  apothecary:{atk:['hurl','tap','hurl','shoot','burst','hurl','tap','hurl','burst','burst'],
+              sk: ['circle','rune','burst','circle','rune','burst','circle','rune','burst','circle']},
+  lawyer:    {atk:['point','tap','tap','beam','point','beam','point','burst','beam','burst'],
+              sk: ['rune','circle','rune','circle','burst','rune','circle','burst','rune','circle']},
+  arbiter:   {atk:['slam','chop','bash','slam','stomp','chop','slam','burst','stomp','burst'],
+              sk: ['circle','rune','burst','circle','burst','rune','circle','rune','burst','circle']},
+  criminal:  {atk:['whip','grab','bash','whip','flurry','grab','whip','burst','flurry','burst'],
+              sk: ['rune','circle','burst','rune','circle','burst','rune','burst','circle','circle']},
+  prisoner:  {atk:['bash','slam','stomp','whip','grab','slam','bash','burst','stomp','burst'],
+              sk: ['burst','circle','rune','burst','circle','rune','burst','rune','circle','burst']},
+  seer:      {atk:['point','beam','tap','beam','burst','point','beam','burst','beam','burst'],
+              sk: ['rune','circle','rune','circle','burst','rune','burst','circle','rune','circle']},
+  polymath:  {atk:['bash','slam','tap','shoot','burst','slam','bash','beam','burst','burst'],
+              sk: ['rune','circle','summon','rune','burst','circle','rune','summon','circle','burst']},
+  monster:   {atk:['lunge','grab','chop','lunge','stomp','grab','lunge','burst','stomp','burst'],
+              sk: ['circle','burst','rune','circle','burst','rune','circle','burst','rune','burst']}
+};
+/* 同一途径内不许两个序列出现完全相同的招式组合：撞了就顺位换一个本途径未用过的秘技 */
+(function dedupActTable(){
+  for(const id in ACT_TABLE){
+    const t = ACT_TABLE[id], used = {};
+    for(let i=0;i<10;i++){
+      let key = t.atk[i] + '+' + t.sk[i];
+      if(used[key]){
+        for(let j=0;j<t.sk.length;j++){
+          const k2 = t.atk[i] + '+' + t.sk[j];
+          if(!used[k2]){ t.sk[i] = t.sk[j]; key = k2; break; }
+        }
+      }
+      if(used[key]){
+        // 秘技全撞了：连攻击原语一起换，保证同途径 10 个序列招式组合不重复
+        outer:
+        for(let a2=0;a2<t.atk.length;a2++){
+          for(let s2=0;s2<t.sk.length;s2++){
+            const k3 = t.atk[a2] + '+' + t.sk[s2];
+            if(!used[k3]){ t.atk[i] = t.atk[a2]; t.sk[i] = t.sk[s2]; key = k3; break outer; }
+          }
+        }
+      }
+      used[key] = 1;
+    }
+  }
+})();
+function unitActOf(pathId, seq){
+  const t = ACT_TABLE[pathId] || ACT_TABLE.diviner;
+  const i = Math.max(0, Math.min(9, 9 - seq));
+  const a = t.atk[i], s = t.sk[i];
+  return { atk:a, sk:s, atkName:ACT_CN[a] || a, skName:ACT_CN[s] || s, i:i };
+}
+function actPoseOf(u){
+  if(!u.act) return null;
+  const P = ACT_PRIM[u.act.key];
+  if(!P) return null;
+  const p = Math.max(0, Math.min(1, u.act.t / u.act.d));
+  const v = P.pose(p);
+  // 收势淡出，避免动作结束后立绘突然回弹
+  const fade = p > .82 ? (1 - p) / .18 : 1;
+  v.dx *= fade; v.dy *= fade; v.rot *= fade;
+  v.sx = 1 + (v.sx - 1) * fade; v.sy = 1 + (v.sy - 1) * fade;
+  return v;
+}
+
 function drawUnitNew(ctx, u, t){
   const s = u.st.size * 1.36 * (u.sizeMul || 1);
   const L = lookOf(u.pathId, u.seq);
@@ -1457,6 +1607,16 @@ function drawUnitNew(ctx, u, t){
   // —— 身体 ——
   ctx.save();
   ctx.translate(0, bob);
+  // 动作表演：位移 / 蓄力 / 收势，全部作用在立绘上，不影响判定
+  const PV = actPoseOf(u);
+  if(PV){
+    const sgn = isL ? 1 : -1;
+    ctx.translate(PV.dx * sgn, PV.dy);
+    if(PV.rot) ctx.rotate(PV.rot * sgn);
+    if(PV.sx !== 1 || PV.sy !== 1) ctx.scale(PV.sx, PV.sy);
+  } else if(u.hitT > 0){
+    ctx.translate((u.side==='left' ? -1 : 1) * Math.min(3, u.hitT * 18), 0);
+  }
   if(L.k==='giant') ctx.scale(1.12, 1.12);
   if(u.side==='right') ctx.scale(-1, 1);
 
@@ -3061,6 +3221,7 @@ class Battle {
       auraA:null, auraS:null, auraD:null,
       burnOn:null, poiOn:null, slowOn:null, stunOn:null, fearOn:null, curseOn:null, markOn:null,
       bob: rand(0,6.28), summons: 0, life: 0,
+      act: null, hitT: 0,
       rankJ: (this.aliveCount(side,pathId,seq) % 4) * 42,
       laneY: 0
     };
@@ -3181,6 +3342,7 @@ class Battle {
     }
     if(dmg<=0) return 0;
     tgt.hp -= dmg;
+    if(!opt.dot) tgt.hitT = .18;
     this.dealt[src.side] += dmg;
     // 吸血
     if(src.ls && !opt.noLifesteal){
@@ -3246,6 +3408,41 @@ class Battle {
     }
   }
 
+  /* ---------- 动作表演层 ---------- */
+  performAct(u, kind){
+    const a = unitActOf(u.pathId, u.seq);
+    const key = kind === 'skill' ? a.sk : a.atk;
+    const P = ACT_PRIM[key] || ACT_PRIM.thrust;
+    u.act = { key:key, t:0, d:P.d * (kind === 'skill' ? 1.15 : 1), trail:P.trail };
+    const dir = u.dir, s = (u.st && u.st.size) || 20;
+    const fy = u.y - s * 0.72, px = u.x + dir * 9;
+    const col = u.color;
+    const push = (o)=>{ if(this.fx.length < 420) this.fx.push(o); };
+    switch(P.fx){
+      case 'arc':    push({t:'arc', x:px, y:fy, a:dir>0 ? -.55 : Math.PI+.55, len:24+s*.4, life:.22, max:.22, color:col, w:2.6}); break;
+      case 'pierce': push({t:'pierce', x:px, y:fy, a:dir>0 ? 0 : Math.PI, len:20+s*.5, life:.18, max:.18, color:col}); break;
+      case 'punch':  push({t:'punch', x:px+dir*10, y:fy, r:14+s*.2, life:.24, max:.24, color:col}); break;
+      case 'stomp':  push({t:'stomp', x:u.x+dir*6, y:u.y+6, r:18+s*.35, life:.34, max:.34, color:col}); break;
+      case 'lash':   push({t:'lash', x:u.x, y:fy, x2:u.x+dir*(46+s*.6), y2:fy-6, life:.22, max:.22, color:col}); break;
+      case 'shot': case 'throw':
+                     push({t:'spark', x:px+dir*8, y:fy, life:.16, max:.16, color:col}); break;
+      case 'spark':  push({t:'punch', x:px+dir*6, y:fy, r:8, life:.18, max:.18, color:col}); break;
+      case 'beam':   push({t:'beam', x:px, y:fy, len:70+s*1.2, a:dir>0 ? 0 : Math.PI, life:.26, max:.26, color:col}); break;
+      case 'rune':   push({t:'rune', x:u.x, y:u.y+8, r:22+s*.5, life:.5, max:.5, color:col}); break;
+      case 'circle': push({t:'rune', x:u.x, y:u.y+8, r:30+s*.7, life:.7, max:.7, color:col, big:1}); break;
+      case 'burst':  push({t:'burst', x:u.x+dir*6, y:fy, r:24+s*.4, life:.34, max:.34, color:col}); break;
+      case 'summon': push({t:'rune', x:u.x, y:u.y+8, r:18+s*.4, life:.6, max:.6, color:col});
+                     push({t:'spark', x:u.x, y:u.y-8, life:.5, max:.5, color:col}); break;
+      case 'blink':  push({t:'blink', x:u.x, y:u.y, life:.28, max:.28, color:col}); break;
+      default:       push({t:'dust', x:u.x, y:u.y+6, life:.3, max:.3, color:col});
+    }
+    // 序列越高，招式叠的层数越多（序列 5 以下加光点，序列 2 以下再叠一圈冲击）；低配模式只留基础层
+    const lite = (typeof OPTS !== 'undefined' && OPTS && OPTS.lite);
+    if(!lite && u.seq <= 5) push({t:'spark', x:px + dir*4, y:fy, life:.3, max:.3, color:col});
+    if(!lite && u.seq <= 2) push({t:'burst', x:px + dir*6, y:fy, r:26+s*.55, life:.42, max:.42, color:col});
+    if(kind === 'skill' && u.side === (this.mySide || 'left')) this.camShake = Math.max(this.camShake, 1.2);
+  }
+
   /* ---------- 攻击 ---------- */
   attack(u, tgt){
     u.hits++;
@@ -3260,6 +3457,7 @@ class Battle {
     let crit = false;
     if(u.critC>0 && Math.random()<u.critC){ mult *= u.critM; crit = true; }
     u.stealth = false;
+    this.performAct(u, 'atk');
 
     const isRanged = u.range > 70 || u.arch==='ranged' || u.arch==='mage' || u.arch==='support';
     if(isRanged){
@@ -3324,6 +3522,7 @@ class Battle {
     if(u.shieldCdMax){
       u.shieldCd -= dt;
       if(u.shieldCd<=0){ u.shieldCd = u.shieldCdMax; u.shield = u.shieldMax;
+        this.performAct(u, 'skill');
         this.fx.push({t:'ring', x:u.x, y:u.y, r:6, r2:26, life:.4, max:.4, color:'#9fd0ff'}); }
     }
     if(u.healCdMax){
@@ -3333,6 +3532,7 @@ class Battle {
         let best=null, low=1;
         for(const t of this.units){ if(t.dead||t.side!==u.side) continue; const r=t.hp/t.maxHp; if(r<low && r<0.92){low=r;best=t;} }
         if(best){
+          this.performAct(u, 'skill');
           best.hp = Math.min(best.maxHp, best.hp+u.healAmt);
           this.fx.push({t:'text', x:best.x, y:best.y-30, vy:-26, life:.8, max:.8, text:'+'+u.healAmt, color:'#8fd6a0', size:12});
           this.fx.push({t:'ring', x:best.x, y:best.y, r:4, r2:24, life:.4, max:.4, color:'#8fd6a0'});
@@ -3343,6 +3543,7 @@ class Battle {
       u.summonCd -= dt;
       if(u.summonCd<=0 && u.summons<6){
         u.summonCd = u.summonCdMax; u.summons++;
+        this.performAct(u, 'skill');
         const m = this.spawn(u.side, u.pathId, u.seq, true);
         m.hp = m.maxHp = Math.round(u.maxHp*0.22); m.atk = u.atk*0.32; m.life = 14;
         m.minion = true; m.color = u.color;
@@ -3357,6 +3558,7 @@ class Battle {
         if(enemies.length){
           const farthest = enemies.reduce((a,b)=> (Math.abs(b.x-u.x)>Math.abs(a.x-u.x)?b:a));
           if(Math.abs(farthest.x-u.x) > 90){
+            this.performAct(u, 'skill');
             this.fx.push({t:'ring', x:u.x, y:u.y, r:4, r2:26, life:.3, max:.3, color:u.color});
             u.x = farthest.x - u.dir*40;
             this.fx.push({t:'ring', x:u.x, y:u.y, r:4, r2:26, life:.3, max:.3, color:u.color});
@@ -3430,6 +3632,8 @@ class Battle {
     for(const u of this.units){
       if(u.dead) continue;
       u.life += dt;
+      if(u.act){ u.act.t += (u.stunT>0 ? dt*0.25 : dt); if(u.act.t >= u.act.d) u.act = null; }
+      if(u.hitT > 0) u.hitT = Math.max(0, u.hitT - dt);
       if(u.minion && u.life>16){ u.dead = true; continue; }
       // DOT
       if(u.burnT>0){ u.burnT-=dt; u.hp -= u.burnD*dt; if(u.hp<=0){ this.kill(u, u.side==='left'?'right':'left', null); continue; } }
@@ -3921,6 +4125,115 @@ class Battle {
       ctx.globalAlpha = k;
       ctx.fillStyle = f.color;
       ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,6.29); ctx.fill();
+    } else if(f.t==='arc'){
+      ctx.globalAlpha = k*0.95;
+      ctx.strokeStyle = f.color; ctx.lineWidth = f.w || 2.4;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-1.0, f.a+1.0); ctx.stroke();
+      ctx.globalAlpha = k*0.35; ctx.lineWidth = (f.w||2.4)*2.2;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-0.8, f.a+0.8); ctx.stroke();
+    } else if(f.t==='pierce'){
+      const L = f.len * (0.6 + (1-k)*0.5);
+      const ca = Math.cos(f.a), sa = Math.sin(f.a);
+      ctx.globalAlpha = k*0.95;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(f.x - ca*L*0.2, f.y - sa*L*0.2);
+      ctx.lineTo(f.x + ca*L, f.y + sa*L); ctx.stroke();
+      ctx.globalAlpha = k*0.4; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + ca*L*0.8, f.y + sa*L*0.8); ctx.stroke();
+    } else if(f.t==='punch'){
+      const r = f.r * (1 - k*0.55);
+      const g = ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,r);
+      g.addColorStop(0,'rgba(255,250,235,'+(k*0.85)+')');
+      g.addColorStop(.45, f.color);
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha = k*0.9; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.fill();
+      ctx.strokeStyle = f.color; ctx.lineWidth = 1.4; ctx.globalAlpha = k*0.7;
+      ctx.beginPath(); ctx.arc(f.x,f.y,r*1.25,0,6.29); ctx.stroke();
+    } else if(f.t==='stomp'){
+      const rx = f.r * (0.5 + (1-k)*1.5);
+      ctx.globalAlpha = k*0.75;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, rx*0.34, 0, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.5; ctx.lineWidth = 1.2;
+      for(let i=0;i<3;i++){
+        const ang = -0.9 + i*0.9;
+        ctx.beginPath();
+        ctx.moveTo(f.x + Math.cos(ang)*rx*0.5, f.y + Math.sin(ang)*rx*0.17);
+        ctx.lineTo(f.x + Math.cos(ang)*rx*1.1, f.y + Math.sin(ang)*rx*0.38);
+        ctx.stroke();
+      }
+    } else if(f.t==='lash'){
+      const mx = (f.x + f.x2)/2, my = (f.y + f.y2)/2 - 10*(1-k) - 6;
+      ctx.globalAlpha = k*0.9;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y);
+      ctx.quadraticCurveTo(mx, my, f.x2, f.y2); ctx.stroke();
+      ctx.globalAlpha = k*0.3; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y);
+      ctx.quadraticCurveTo(mx, my, f.x2, f.y2); ctx.stroke();
+    } else if(f.t==='spark'){
+      ctx.globalAlpha = k;
+      ctx.fillStyle = f.color;
+      for(let i=0;i<5;i++){
+        const a = i*1.257 + f.x*0.01, d = (1-k)*13 + 2;
+        ctx.beginPath(); ctx.arc(f.x+Math.cos(a)*d, f.y+Math.sin(a)*d, 1.7, 0, 6.29); ctx.fill();
+      }
+      ctx.globalAlpha = k*0.8;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 2.6, 0, 6.29); ctx.fill();
+    } else if(f.t==='beam'){
+      const ca = Math.cos(f.a), sa = Math.sin(f.a);
+      ctx.globalAlpha = k*0.55;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x+ca*f.len, f.y+sa*f.len); ctx.stroke();
+      ctx.globalAlpha = k*0.95; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x+ca*f.len, f.y+sa*f.len); ctx.stroke();
+    } else if(f.t==='rune'){
+      const rx = f.r * (0.75 + (1-k)*0.5);
+      const rot = (1-k) * 2.4 + f.x*0.02;
+      ctx.globalAlpha = k*0.7;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, rx*0.34, 0, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.45;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, rx*0.6, rx*0.2, 0, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.6; ctx.lineWidth = 1.2;
+      for(let i=0;i<(f.big?8:5);i++){
+        const a = rot + i*(f.big?0.785:1.257);
+        const px = f.x + Math.cos(a)*rx, py = f.y + Math.sin(a)*rx*0.34;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*5, py + Math.sin(a)*1.8); ctx.stroke();
+      }
+    } else if(f.t==='burst'){
+      const r = f.r * (0.4 + (1-k)*1.1);
+      ctx.globalAlpha = k*0.8;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.29); ctx.stroke();
+      ctx.globalAlpha = k*0.55; ctx.lineWidth = 1.4;
+      for(let i=0;i<6;i++){
+        const a = i*1.047 + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(f.x + Math.cos(a)*r*0.5, f.y + Math.sin(a)*r*0.5);
+        ctx.lineTo(f.x + Math.cos(a)*r*1.15, f.y + Math.sin(a)*r*1.15);
+        ctx.stroke();
+      }
+    } else if(f.t==='blink'){
+      ctx.globalAlpha = k*0.5;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 1.6;
+      for(let i=0;i<3;i++){
+        const ox = (f.x%7) + i*7;
+        ctx.beginPath();
+        ctx.moveTo(f.x - ox, f.y);
+        ctx.lineTo(f.x - ox, f.y - 30 - i*5);
+        ctx.stroke();
+      }
+    } else if(f.t==='dust'){
+      ctx.globalAlpha = k*0.45;
+      ctx.fillStyle = f.color;
+      for(let i=0;i<4;i++){
+        const a = i*1.57 + 0.4, d = (1-k)*16 + 4;
+        ctx.beginPath();
+        ctx.ellipse(f.x+Math.cos(a)*d, f.y+Math.sin(a)*d*0.4, 3.4*(1-k)+1, 2.2*(1-k)+0.8, 0, 0, 6.29);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -6671,7 +6984,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.13.0';
+const APP_VER = '1.14.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7164,6 +7477,7 @@ loadVol();
 
 function openUnitInfo(pathId, seq){
   const st = unitStats(pathId, seq), p = PATH_BY_ID[pathId];
+  const AC = unitActOf(pathId, seq);
   const s = curSave();
   const un = !!(s && s.known[pathId] && s.known[pathId].indexOf(seq)>=0);
   const cost = unlockCost(seq);
@@ -7181,6 +7495,7 @@ function openUnitInfo(pathId, seq){
           <span>冷却<b>${st.cd.toFixed(1)}s</b></span>
           <span>上限<b>${st.cap}</b></span>
         </div>
+        <div class="uinfo-act">攻击 · <b>${AC.atkName}</b>　秘技 · <b>${AC.skName}</b></div>
       </div>
     </div>
     <div class="uinfo-state">${un?'已解锁 · 可在战斗底栏直接征召':'未解锁 · 存档内花费 '+fmt(cost)+' 金币永久解锁；对局中可租用（造价 ×1.6）'}</div>
@@ -7764,6 +8079,45 @@ function runSelfTest(){
       const snap2 = b4.snapData();
       ok('snap field time', typeof snap2.time === 'number' && snap2.t === undefined, 'time=' + snap2.time);
     }catch(e){ ok('v1.13 batch', false, e.message); }
+
+    // 5c) v1.14 动作表演层
+    try{
+      let primBad = 0, dupInPath = 0, poseBad = 0;
+      const pairs = {}, combos = {};
+      for(const p of PATHS){
+        const seen = {};
+        for(let q=0;q<=9;q++){
+          const a = unitActOf(p.id, q);
+          if(!ACT_PRIM[a.atk] || !ACT_PRIM[a.sk]) primBad++;
+          const kk = a.atk + '+' + a.sk;
+          if(seen[kk]) dupInPath++;
+          seen[kk] = 1;
+          combos[kk] = 1;
+          pairs[p.id + ':' + q] = 1;
+        }
+      }
+      for(const k in ACT_PRIM){
+        if(!(ACT_PRIM[k].d > 0)) primBad++;
+        for(const pp of [0,.25,.5,.75,1]){
+          const v = ACT_PRIM[k].pose(pp);
+          if(!isFinite(v.dx)||!isFinite(v.dy)||!isFinite(v.sx)||!isFinite(v.sy)||!isFinite(v.rot)) poseBad++;
+        }
+      }
+      ok('act table 220', primBad === 0 && dupInPath === 0 && Object.keys(pairs).length === 220,
+        'prims=' + primBad + ' dupInPath=' + dupInPath + ' units=' + Object.keys(pairs).length + ' combos=' + Object.keys(combos).length);
+      ok('act pose finite', poseBad === 0, 'bad=' + poseBad);
+      // 实战里真能触发动作，且动作会自行收势
+      const cfgA = baseCfg();
+      Object.assign(cfgA, {mode:'rank', enemyTier:7, enemyIncome:10, baseHp:4000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'act'});
+      const ba = new Battle(cfgA);
+      for(let i=0;i<240;i++) ba.update(1/60);
+      ba.gold.left = 999; ba.gold.right = 999;
+      for(let i=0;i<4;i++){ ba.build('left', cfgA.pathId, 9); ba.build('right', cfgA.enemyPath, 9); }
+      let seenAct = false;
+      for(let i=0;i<2400;i++){ ba.update(1/60); for(const u of ba.units) if(u.act) seenAct = true; }
+      const leftAct = ba.units.some(function(u){ return u.act; });
+      ok('act plays', seenAct, 'seen=' + seenAct + ' busy=' + leftAct);
+    }catch(e){ ok('act layer', false, e.message); }
 
     // 6) 内容与配置完整性
     ok('paths 22', PATHS.length === 22, 'n=' + PATHS.length);

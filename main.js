@@ -114,6 +114,11 @@ async function runShots(dirName) {
   await click('[data-act="toTroops"]');
   await sleep(700);
   await snap('05-troops');
+  await click('[data-act="ladInfo"]');
+  await sleep(700);
+  await snap('05b-unitinfo');
+  await click('[data-act="uiClose"]');
+  await sleep(400);
   await click('[data-act="back"]');
   await sleep(500);
 
@@ -127,6 +132,30 @@ async function runShots(dirName) {
   win.setBounds({ x: -4000, y: 40, width: 1000, height: 600 });
   await sleep(2500);
   await snap('08-small-battle');
+
+  // 动作演示：直接开一局带兵的对局，快进到接战并强制若干单位出招，抓动作中段
+  win.setBounds({ x: -4000, y: 40, width: 1440, height: 900 });
+  await sleep(600);
+  await ev(`(function(){
+    try{
+      var cfg = baseCfg();
+      Object.assign(cfg, {mode:'rank', enemyTier:6, enemyIncome:12, baseHp:99999, aiPace:0.6, aiSmart:.5, aiStyle:'swarm', title:'动作演示'});
+      startBattle(cfg);
+      var b = state.battle;
+      b.gold.left = 9999; b.gold.right = 9999;
+      for(var i=0;i<6;i++){ b.build('left', cfg.pathId, 9-i); b.build('right', cfg.enemyPath, 9-i); }
+      for(var k=0;k<60*16;k++) b.update(1/60);
+      var arr = b.units.filter(function(u){ return !u.dead; });
+      arr.slice(0, 10).forEach(function(u, i){
+        b.performAct(u, i % 2 ? 'skill' : 'atk');
+        if(u.act) u.act.t = u.act.d * 0.42;
+      });
+      b.update(1/60);
+      return arr.length;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT action units=' + r));
+  await sleep(260);
+  await snap('09-action');
 
   win.hide();
   app.quit();
