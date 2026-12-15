@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, shell, dialog, screen, session } = require('electron');
+const { app, BrowserWindow, protocol, shell, dialog, screen, session, ipcMain } = require('electron');
 const path = require('path');
 const fsp = require('fs/promises');
 
@@ -6,6 +6,8 @@ const ROOT = __dirname;
 const DEV = !app.isPackaged;
 
 const APP_ID = 'com.hyghmax.mysteryduel';
+// 1366×768 屏在 125% 缩放下逻辑分辨率只有 1092×614，最小高度不能卡到 660
+const MIN_W = 1000, MIN_H = 600;
 app.setAppUserModelId(APP_ID);
 
 protocol.registerSchemesAsPrivileged([{
@@ -38,8 +40,8 @@ function restoreState() {
     x: state.x ?? 0, y: state.y ?? 0,
     width: state.width, height: state.height
   }).workArea;
-  state.width = Math.min(Math.max(state.width, 1024), area.width);
-  state.height = Math.min(Math.max(state.height, 660), area.height);
+  state.width = Math.min(Math.max(state.width, MIN_W), area.width);
+  state.height = Math.min(Math.max(state.height, MIN_H), area.height);
   if (Number.isFinite(state.x)) state.x = Math.min(Math.max(state.x, area.x), area.x + area.width - 120);
   if (Number.isFinite(state.y)) state.y = Math.min(Math.max(state.y, area.y), area.y + area.height - 80);
   return state;
@@ -64,14 +66,15 @@ function createWindow() {
     height: st.height,
     x: st.x,
     y: st.y,
-    minWidth: 1024,
-    minHeight: 660,
+    minWidth: MIN_W,
+    minHeight: MIN_H,
     backgroundColor: '#08060e',
     show: false,
     autoHideMenuBar: true,
     title: '诡秘对抗赛',
     icon: path.join(ROOT, 'app', 'icon.png'),
     webPreferences: {
+      preload: path.join(ROOT, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -170,6 +173,46 @@ function registerProtocol() {
   });
 }
 
+/* ---------- 存档导出（直接写入系统下载目录，不弹对话框） ---------- */
+function uniquePath(dir, name) {
+  const ext = path.extname(name);
+  const base = path.basename(name, ext);
+  let p = path.join(dir, name);
+  let i = 1;
+  while (true) {
+    try {
+      require('fs').accessSync(p);
+      p = path.join(dir, base + '-' + i + ext);
+      i++;
+    } catch (_) {
+      return p;
+    }
+  }
+}
+
+function registerIpc() {
+  ipcMain.handle('duel:save-file', async (_e, payload) => {
+    const name = String((payload && payload.name) || 'save.json').replace(/[\\/:*?"<>|]/g, '_');
+    const text = String((payload && payload.text) || '');
+    try {
+      const dir = app.getPath('downloads');
+      const target = uniquePath(dir, name);
+      await fsp.writeFile(target, text, 'utf8');
+      return { ok: true, path: target };
+    } catch (err) {
+      return { ok: false, error: String(err && err.message ? err.message : err) };
+    }
+  });
+
+  ipcMain.handle('duel:open-external', async (_e, url) => {
+    if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+      await shell.openExternal(url);
+      return true;
+    }
+    return false;
+  });
+}
+
 /* ---------- 生命周期 ---------- */
 process.on('uncaughtException', (err) => {
   try {
@@ -192,6 +235,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     registerProtocol();
+    registerIpc();
 
     // 游戏不需要摄像头、麦克风、通知等权限，一律拒绝
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));

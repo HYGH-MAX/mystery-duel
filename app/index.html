@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.8.1</title>
+<title>诡秘对抗赛 v1.8.2</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2511,6 +2511,21 @@ function readStore(){
 function writeStore(o){
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(o)); }
   catch(e){ MEM = o; }
+}
+/* 导入存档：校验结构 -> 覆盖整份存档 -> 重载页面 */
+function applyImportText(text){
+  try{
+    const o = JSON.parse(String(text));
+    const raw = (o && typeof o.saves === 'string') ? o.saves : '';
+    if(!raw) throw new Error('不是有效的存档文件');
+    const st = JSON.parse(raw);
+    if(!st || !Array.isArray(st.slots)) throw new Error('存档结构不对');
+    const hasAny = st.slots.some(function(sl){ return !!sl; });
+    localStorage.setItem(SAVE_KEY, raw);
+    toast(hasAny ? '存档已导入，正在重载…' : '存档已导入（内容为空）');
+    setTimeout(function(){ location.reload(); }, 600);
+    return true;
+  }catch(e){ toast('导入失败：' + e.message); return false; }
 }
 function loadSaves(){
   const o = readStore();
@@ -5272,7 +5287,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.8.1';
+const APP_VER = '1.8.2';
 const VOL_KEY = 'mystery_duel_vol_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
@@ -5356,6 +5371,18 @@ function openSettings(){
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">胜负条件、星级评价、段位规则</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHelp">查 看</button>
     </div>
+    <div class="set-row">
+      <label>存档备份</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">导出为 json 文件；换设备或清缓存前先备份</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiExport">导 出</button>
+      <button class="btn small ghost" style="flex:0 0 auto;margin-left:6px" data-act="uiImport">导 入</button>
+    </div>
+    <div class="set-row">
+      <label>版本更新</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">当前 v${APP_VER}，去 Release 页看看新版</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiCheckUpdate">检 查</button>
+    </div>
+    <input type="file" id="impFile" accept=".json,application/json" style="display:none">
     <div class="about-box">
       <b>诡秘对抗赛 v${APP_VER}</b> · 单文件 HTML + Canvas<br>
       同人作品，背景与序列设定来自《诡秘之主》，非商业用途。<br>
@@ -5451,8 +5478,42 @@ document.addEventListener('click', ev=>{
     markTut();
     const el = $('#tutBox'); if(el) el.remove();
   }
-  else if(act==='uiResetAll'){
-    openModal(`<h2 style="font-size:20px;color:#c98a86">清除全部存档</h2>
+  else if(act==='uiExport'){
+    SFX.click();
+    try{
+      const raw = localStorage.getItem(SAVE_KEY) || '{}';
+      const pack = { app:'mystery-duel', ver:APP_VER, at:new Date().toISOString(), saves: raw };
+      const text = JSON.stringify(pack, null, 2);
+      const d = new Date();
+      const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+      const fname = '诡秘对抗赛存档_' + stamp + '.json';
+      if(window.duel && window.duel.saveFile){
+        window.duel.saveFile(fname, text).then(function(r){
+          if(r && r.ok) toast('已导出到 ' + r.path);
+          else toast('导出失败：' + ((r && r.error) || '未知错误'));
+        }).catch(function(e){ toast('导出失败：' + e.message); });
+      } else {
+        const blob = new Blob([text], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+        toast('存档已导出到下载目录');
+      }
+    }catch(e){ toast('导出失败：' + e.message); }
+  }
+  else if(act==='uiImport'){
+    SFX.click();
+    const inp = $('#impFile'); if(inp){ inp.value = ''; inp.click(); }
+  }
+  else if(act==='uiCheckUpdate'){
+    SFX.click();
+    if(window.duel && window.duel.openExternal){ window.duel.openExternal(REPO_URL + '/releases/latest'); }
+    else { try{ window.open(REPO_URL + '/releases/latest', '_blank'); }catch(e){} }
+    toast('已打开 Release 页面');
+  }
+  else if(act==='uiResetAll'){    openModal(`<h2 style="font-size:20px;color:#c98a86">清除全部存档</h2>
       <div class="sub">此操作不可撤销</div>
       <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">
         三个存档的途径、兵种解锁、金币、段位与故事进度将全部清空。</div>
@@ -5514,6 +5575,18 @@ document.addEventListener('keydown', ev=>{
   }
 });
 
+/* --- 存档导入（文件选择） --- */
+document.addEventListener('change', ev=>{
+  const t = ev.target;
+  if(!t || t.id !== 'impFile') return;
+  const f = t.files && t.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{ applyImportText(rd.result); };
+  rd.onerror = ()=>toast('读取文件失败');
+  rd.readAsText(f, 'utf-8');
+});
+
 loadVol();
 
 function openUnitInfo(pathId, seq){
@@ -5527,7 +5600,6 @@ function openUnitInfo(pathId, seq){
       <img src="assets/units/${pathId}_${seq}.webp" alt="${st.name}" onerror="this.style.visibility='hidden'">
       <div class="uinfo-b">
         <div class="uinfo-skill">${st.desc||''}</div>
-        <div>${st.desc||''}</div>
         <div class="uinfo-grid">
           <span>生命<b>${fmt(st.hp)}</b></span>
           <span>攻击<b>${st.atk.toFixed(0)}</b></span>
