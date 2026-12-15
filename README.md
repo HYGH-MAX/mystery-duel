@@ -114,25 +114,32 @@ v1.6 起把整套界面按"能上架"的标准重做，v1.7 补齐内容层，v1
 
 **方式一：直接下载 exe（Windows x64）**
 
-在 [Releases](https://github.com/HYGH-MAX/mystery-duel/releases) 里下载 `MysteryDuel.exe`（应用内名为《诡秘对抗赛》，GitHub 不支持中文资产名），双击即玩，免安装。首次启动要自解压，等 5～10 秒。
+在 [Releases](https://github.com/HYGH-MAX/mystery-duel/releases) 里下载 `MysteryDuel.exe`（应用内名为《诡秘对抗赛》，GitHub 不支持中文资产名），双击即玩，免安装。
 
-**方式二：浏览器里玩**
+它是便携版：每次启动会先把约 240 MB 的运行文件解到临时目录，出画面约 5～6 秒，关掉即清理，不占硬盘。如果你嫌启动慢，用方式二。
+
+**方式二：下载免解压版（启动最快）**
+
+Releases 里的 `MysteryDuel-portable.zip` 解压到任意目录（约 240 MB），双击里面的 `诡秘对抗赛.exe` 即可，启动约 1 秒，不再临时解压。删掉文件夹就是卸载。
+
+**方式三：浏览器里玩**
 
 直接双击 `app/index.html`（Chrome / Edge 均可）。存档走 localStorage。**注意：兵种立绘在 `app/assets/units/`，请连同 `assets` 目录一起拷走**，只拷 HTML 会退回程序化绘制。
 
-**方式三：自己构建**
+**方式四：自己构建**
 
 ```bash
 npm install
 npm start          # 开发模式运行
 npm run dist       # 打包单文件 exe，产物在 dist/
+npm run dist:dir   # 打包免解压目录，产物在 dist/win-unpacked/
 ```
 
-依赖 Node 18+。打包默认使用 electron-builder 的 portable 目标。
+依赖 Node 18+。打包默认使用 electron-builder 的 portable 目标，`build/icon.ico` 是 7 种尺寸（16–256）的多帧图标。
 
-快捷键：`F11` 全屏，`F12` 开发者工具。
+快捷键：`F11` 全屏；开发者工具（`F12`）只在 `npm start` 开发模式下可用。
 
-存档位置：`%APPDATA%\诡秘对抗赛`（Electron 版）。
+存档与设置：`%APPDATA%\mystery-duel`（Electron 版，localStorage + `window-state.json`）。窗口大小、位置、是否最大化会被记住，换显示器后会自动夹回可视区域。
 
 ## 目录结构
 
@@ -143,9 +150,10 @@ npm run dist       # 打包单文件 exe，产物在 dist/
 │  ├─ assets/units/   # 220 张兵种立绘（webp，248×248 透明底）
 │  ├─ assets/heroes/  # 44 张主菜单高清立绘（webp，约 890×1300 透明底，22 途径 × 序列 0/6）
 │  └─ sponsor.png     # 赞助码
-├─ main.js            # Electron 主进程：自定义 app:// 协议 + 窗口
+├─ main.js            # Electron 主进程：自定义 app:// 协议 + 窗口状态记忆
 ├─ package.json       # 依赖与打包配置
-├─ icon.png           # 应用图标
+├─ icon.png           # 应用图标源图（512×512）
+├─ build/icon.ico     # 打包用多尺寸图标（16/24/32/48/64/128/256）
 ├─ docs/              # README 配图
 └─ tools/
    ├─ make-icon.ps1       # 图标生成脚本（System.Drawing）

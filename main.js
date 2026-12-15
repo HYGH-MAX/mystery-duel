@@ -1,103 +1,201 @@
-const { app, BrowserWindow, protocol, shell } = require('electron');
+const { app, BrowserWindow, protocol, shell, dialog, screen, session } = require('electron');
 const path = require('path');
-const fs = require('fs/promises');
+const fsp = require('fs/promises');
 
 const ROOT = __dirname;
+const DEV = !app.isPackaged;
+
+const APP_ID = 'com.hyghmax.mysteryduel';
+app.setAppUserModelId(APP_ID);
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'app',
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
 }]);
 
-app.setAppUserModelId('com.hygh.mysteryduel');
-
 let win = null;
+let reloadedOnce = false;
 
+/* ---------- 窗口尺寸记忆 ---------- */
+const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
+let pendingSave = null;
+
+function loadState() {
+  try {
+    const s = JSON.parse(require('fs').readFileSync(stateFile(), 'utf8'));
+    if (s && Number.isFinite(s.width) && Number.isFinite(s.height)) return s;
+  } catch (_) { /* 首次启动或文件损坏，用默认值 */ }
+  return null;
+}
+
+function restoreState() {
+  const def = { width: 1440, height: 900, x: undefined, y: undefined, maximized: false };
+  const s = loadState();
+  if (!s) return def;
+  const state = { ...def, ...s };
+  // 屏幕变化后旧坐标可能落到可视区域之外，做一次夹取
+  const area = screen.getDisplayMatching({
+    x: state.x ?? 0, y: state.y ?? 0,
+    width: state.width, height: state.height
+  }).workArea;
+  state.width = Math.min(Math.max(state.width, 1024), area.width);
+  state.height = Math.min(Math.max(state.height, 660), area.height);
+  if (Number.isFinite(state.x)) state.x = Math.min(Math.max(state.x, area.x), area.x + area.width - 120);
+  if (Number.isFinite(state.y)) state.y = Math.min(Math.max(state.y, area.y), area.y + area.height - 80);
+  return state;
+}
+
+function saveState() {
+  if (!win || win.isDestroyed()) return;
+  clearTimeout(pendingSave);
+  pendingSave = setTimeout(() => {
+    if (!win || win.isDestroyed()) return;
+    const b = win.isMaximized() || win.isFullScreen() ? (win.__normal || win.getNormalBounds()) : win.getBounds();
+    const data = { x: b.x, y: b.y, width: b.width, height: b.height, maximized: win.isMaximized() };
+    fsp.writeFile(stateFile(), JSON.stringify(data)).catch(() => {});
+  }, 400);
+}
+
+/* ---------- 窗口 ---------- */
 function createWindow() {
+  const st = restoreState();
   win = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    width: st.width,
+    height: st.height,
+    x: st.x,
+    y: st.y,
     minWidth: 1024,
     minHeight: 660,
     backgroundColor: '#08060e',
     show: false,
     autoHideMenuBar: true,
     title: '诡秘对抗赛',
+    icon: path.join(ROOT, 'app', 'icon.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       backgroundThrottling: false,
       spellcheck: false
     }
   });
+
   win.setMenu(null);
-  win.once('ready-to-show', () => win.show());
+  if (st.maximized) win.maximize();
+
+  win.once('ready-to-show', () => {
+    win.show();
+    win.focus();
+  });
+
+  win.on('maximize', () => { win.__normal = win.getNormalBounds(); saveState(); });
+  win.on('unmaximize', () => { saveState(); });
+  win.on('resize', () => { if (!win.isMaximized()) saveState(); });
+  win.on('move', () => { if (!win.isMaximized()) saveState(); });
+  win.on('close', () => { saveState(); });
+
   win.loadURL('app://local/index.html');
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('app://')) {
       e.preventDefault();
       if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     }
   });
+
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') {
       win.setFullScreen(!win.isFullScreen());
       e.preventDefault();
-    } else if (input.key === 'F12') {
-      win.webContents.toggleDevTools();
+    } else if (!DEV && (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))) {
       e.preventDefault();
     }
   });
+
+  // 渲染进程崩了自动拉起一次，避免玩家看到白屏
+  win.webContents.on('render-process-gone', () => {
+    if (reloadedOnce || !win || win.isDestroyed()) return;
+    reloadedOnce = true;
+    setTimeout(() => { if (win && !win.isDestroyed()) win.reload(); }, 600);
+  });
+
   win.on('closed', () => { win = null; });
 }
+
+/* ---------- 本地资源协议 ---------- */
+function registerProtocol() {
+  const types = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.json': 'application/json; charset=utf-8',
+    '.woff2': 'font/woff2'
+  };
+
+  protocol.handle('app', async (req) => {
+    let p = '/index.html';
+    try {
+      const u = new URL(req.url);
+      p = decodeURIComponent(u.pathname) || '/index.html';
+    } catch (_) { /* 保持默认首页 */ }
+    const base = path.join(ROOT, 'app');
+    const target = path.normalize(path.join(base, p));
+    if (!target.startsWith(base)) {
+      return new Response('forbidden', { status: 403 });
+    }
+    const ext = path.extname(target).toLowerCase();
+    const headers = {
+      'content-type': types[ext] || 'application/octet-stream',
+      // 素材在包内不会变，允许长缓存：首屏 264 张立绘不必每次重新解码
+      'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=604800, immutable'
+    };
+    try {
+      const buf = await fsp.readFile(target);
+      return new Response(new Uint8Array(buf), { status: 200, headers });
+    } catch (_) {
+      return new Response('not found', { status: 404 });
+    }
+  });
+}
+
+/* ---------- 生命周期 ---------- */
+process.on('uncaughtException', (err) => {
+  try {
+    dialog.showErrorBox('诡秘对抗赛 启动异常', String(err && err.stack ? err.stack : err));
+  } catch (_) { /* 无法弹窗时静默退出 */ }
+  app.quit();
+});
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
   });
 
   app.whenReady().then(() => {
-    protocol.handle('app', async (req) => {
-      let p = '/index.html';
-      try {
-        const u = new URL(req.url);
-        p = decodeURIComponent(u.pathname) || '/index.html';
-      } catch (_) { /* 保持默认 */ }
-      const base = path.join(ROOT, 'app');
-      const target = path.normalize(path.join(base, p));
-      if (!target.startsWith(base)) {
-        return new Response('forbidden', { status: 403 });
-      }
-      const types = {
-        '.html': 'text/html; charset=utf-8',
-        '.js': 'text/javascript; charset=utf-8',
-        '.css': 'text/css; charset=utf-8',
-        '.png': 'image/png',
-        '.webp': 'image/webp',
-        '.gif': 'image/gif',
-        '.jpg': 'image/jpeg',
-        '.svg': 'image/svg+xml',
-        '.json': 'application/json; charset=utf-8',
-        '.woff2': 'font/woff2'
-      };
-      try {
-        const buf = await fs.readFile(target);
-        return new Response(new Uint8Array(buf), {
-          status: 200,
-          headers: { 'content-type': types[path.extname(target).toLowerCase()] || 'application/octet-stream' }
-        });
-      } catch (err) {
-        return new Response('not found', { status: 404 });
-      }
-    });
+    registerProtocol();
+
+    // 游戏不需要摄像头、麦克风、通知等权限，一律拒绝
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+
     createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });

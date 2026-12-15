@@ -1,6 +1,6 @@
 {
   "name": "mystery-duel",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "诡秘对抗赛 — 《诡秘之主》同人横版造兵对抗小游戏",
   "author": "HYGH-MAX",
   "license": "MIT",
@@ -8,7 +8,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64"
+    "dist": "electron-builder --win portable --x64",
+    "dist:dir": "electron-builder --win dir --x64"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -18,13 +19,13 @@
     "appId": "com.hyghmax.mysteryduel",
     "productName": "诡秘对抗赛",
     "asar": true,
+    "electronLanguages": ["zh-CN", "zh-TW", "en-US"],
     "directories": {
       "output": "dist"
     },
     "files": [
       "main.js",
-      "app/**/*",
-      "icon.png"
+      "app/**/*"
     ],
     "win": {
       "target": [
@@ -33,7 +34,7 @@
           "arch": ["x64"]
         }
       ],
-      "icon": "icon.png"
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "诡秘对抗赛.exe",
