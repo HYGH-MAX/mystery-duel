@@ -110,4 +110,97 @@ function poll() {
   return { msgs: out, peer: peerOn };
 }
 
-module.exports = { host, join, send, poll, close, lanIp };
+/* ---------------- 公网中继：都主动连服务器，按房间码配对 ---------------- */
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function newRoomCode(n) {
+  const len = n || 6;
+  let out = '';
+  for (let i = 0; i < len; i++) out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return out;
+}
+
+// role: 'host' | 'client'
+function relayOpen(opt, role) {
+  close();
+  return new Promise((resolve) => {
+    const addr = String(opt.relay || '').trim();
+    const port = Number(opt.port) || 41337;
+    const room = String(opt.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (!addr || room.length < 4) { resolve({ ok: false, error: '中继地址或房间码不完整' }); return; }
+
+    let done = false;
+    let hs = '';
+    const s = net.connect({ host: addr, port }, () => {
+      try { s.write(JSON.stringify({ t: 'hello', room, role, ver: 1 }) + '\n'); } catch (_) {}
+    });
+    s.setNoDelay(true);
+    s.setKeepAlive(true, 30000);
+    s.setEncoding('utf8');
+
+    function settle(r) {
+      if (done) return;
+      done = true;
+      resolve(r);
+    }
+
+    const timer = setTimeout(() => {
+      settle({ ok: false, error: 'relay timeout' });
+      try { s.destroy(); } catch (_) {}
+    }, 12000);
+
+    function onHandshake(chunk) {
+      hs += chunk;
+      let i;
+      while ((i = hs.indexOf('\n')) >= 0) {
+        const line = hs.slice(0, i);
+        hs = hs.slice(i + 1);
+        if (!line.trim()) continue;
+        let m;
+        try { m = JSON.parse(line); } catch (_) { continue; }
+
+        if (m.t === 'waiting') {
+          settle({ ok: true, room, waiting: true, relay: addr, port });
+          continue;
+        }
+        if (m.t === 'ready') {
+          clearTimeout(timer);
+          s.removeListener('data', onHandshake);
+          attach(s);
+          settle({ ok: true, room, waiting: false, relay: addr, port });
+          return;
+        }
+        if (m.t === 'err') {
+          clearTimeout(timer);
+          if (done) {
+            push({ t: 'neterr', msg: m.msg || 'relay error' });
+            push({ t: 'peer', on: false });
+            try { s.destroy(); } catch (_) {}
+          } else {
+            settle({ ok: false, error: m.msg || 'relay error' });
+            try { s.destroy(); } catch (_) {}
+          }
+          return;
+        }
+      }
+    }
+    s.on('data', onHandshake);
+    s.once('error', (e) => {
+      clearTimeout(timer);
+      const msg = String(e && e.message ? e.message : e);
+      if (done) push({ t: 'neterr', msg });
+      else settle({ ok: false, error: msg });
+    });
+    s.once('close', () => {
+      clearTimeout(timer);
+      if (!sock) { peerOn = false; settle({ ok: false, error: 'relay closed' }); }
+    });
+  });
+}
+
+module.exports = {
+  host, join, send, poll, close, lanIp,
+  relayOpen, newRoomCode,
+  relayHost: (opt) => relayOpen(opt, 'host'),
+  relayJoin: (opt) => relayOpen(opt, 'client')
+};

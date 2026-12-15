@@ -157,6 +157,35 @@ async function runShots(dirName) {
   await sleep(260);
   await snap('09-action');
 
+  // 无尽波次面板：推平一波后应停下等玩家选择
+  await ev(`(function(){
+    try{
+      var cfg = baseCfg();
+      Object.assign(cfg, {mode:'endless', enemyTier:8, enemyIncome:10, baseHp:5000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'无尽试炼'});
+      startBattle(cfg);
+      var b = state.battle;
+      b.gold.left = 9999;
+      for(var i=0;i<3;i++) b.build('left', cfg.pathId, 9-i);
+      for(var k=0;k<60*5;k++) b.update(1/60);
+      b.hp.right = 0; b.update(1/60);
+      return 'hold=' + b.waveHold + ' wave=' + b.wave;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT wave ' + r));
+  await sleep(700);
+  await snap('10-wave');
+
+  // 音量面板
+  await ev(`(function(){
+    try{
+      closeModal();
+      if(state.battle){ state.battle.waveHold = false; state.battle.paused = false; state.battle.over = true; }
+      openVolPanel();
+      return 'ok';
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT vol ' + r));
+  await sleep(700);
+  await snap('11-volume');
+
   win.hide();
   app.quit();
 }
@@ -382,6 +411,18 @@ function registerIpc() {
   const lan = require('./lan');
   ipcMain.handle('duel:lan-host', async (_e, port) => lan.host(Number(port) || 41337));
   ipcMain.handle('duel:lan-join', async (_e, opt) => lan.join({ host: String(opt && opt.host), port: Number(opt && opt.port) || 41337 }));
+  /* 公网中继：双方都连中继，按房间码配对 */
+  ipcMain.handle('duel:lan-relay-host', async (_e, opt) => lan.relayHost({
+    relay: String((opt && opt.relay) || ''),
+    port: Number(opt && opt.port) || 41337,
+    room: String((opt && opt.room) || '')
+  }));
+  ipcMain.handle('duel:lan-relay-join', async (_e, opt) => lan.relayJoin({
+    relay: String((opt && opt.relay) || ''),
+    port: Number(opt && opt.port) || 41337,
+    room: String((opt && opt.room) || '')
+  }));
+  ipcMain.handle('duel:lan-code', async () => lan.newRoomCode(6));
   ipcMain.handle('duel:lan-send', async (_e, msg) => lan.send(msg));
   ipcMain.handle('duel:lan-poll', async () => lan.poll());
   ipcMain.handle('duel:lan-close', async () => { lan.close(); return true; });

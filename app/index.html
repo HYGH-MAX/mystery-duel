@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.14.0</title>
+<title>诡秘对抗赛 v1.15.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3116,6 +3116,7 @@ class Battle {
     this.buff = cfg.buff || null;      // {id,name,desc}
     this.wave = 1;
     this.waveT = 0;
+    this.waveHold = false;             // 无尽模式：推平一波后停下等玩家选择
     this.bossTimer = cfg.boss ? 14 : 0;
     this.streakKills = 0;
     this.streakT = 0;
@@ -3760,7 +3761,17 @@ class Battle {
       if(this.cfg.mode==='train'){
         this.hp.left = this.hpMax.left; this.hp.right = this.hpMax.right;
       } else if(this.hp.right<=0){
-        if(this.cfg.mode==='endless') this.nextWave();
+        if(this.cfg.mode==='endless'){
+          this.hp.right = 0;
+          if(!this.waveHold){
+            if(OPTS.autoWave) this.nextWave();
+            else {
+              this.waveHold = true;
+              this.paused = true;
+              if(window.onWaveHold) window.onWaveHold(this);
+            }
+          }
+        }
         else this.finish(true);
       } else if(this.hp.left<=0) this.finish(false);
     }
@@ -3869,6 +3880,19 @@ class Battle {
     this.killBanner = { text:'第 ' + this.wave + ' 波', sub:'敌方基座重建 · 强度提升', t:2.4 };
     SFX.win();
     if(window.onWave) window.onWave(this.wave);
+  }
+
+  /* 波次间歇：玩家确认后才推进；也可以直接收手结算 */
+  resumeWave(){
+    if(!this.waveHold) return;
+    this.waveHold = false;
+    this.paused = false;
+    this.nextWave();
+  }
+  stopWaveRun(){
+    this.waveHold = false;
+    this.paused = false;
+    this.finish(true);
   }
 
   /* 首领空投：同途径、体型与血量大幅强化，击败后给大额赏金 */
@@ -4912,7 +4936,7 @@ const AI_STYLE = {
 
 function battleHtml(cfg){
   const pl = PATH_BY_ID[cfg.pathId], pe = PATH_BY_ID[cfg.enemyPath];
-  const MODE_NAME = { story:'故事模式', rank:'段位对决', endless:'无尽试炼', train:'训练场', daily:'每日挑战', replay:'战斗回放', online:'局域网对战' };
+  const MODE_NAME = { story:'故事模式', rank:'段位对决', endless:'无尽试炼', train:'训练场', daily:'每日挑战', replay:'战斗回放', online:'联机对战' };
   const modeName = MODE_NAME[cfg.mode] || '段位对决';
   const modeSub = cfg.mode==='story' ? ('第 '+(cfg.stage+1)+' 关')
     : (cfg.mode==='endless' ? '第 1 波'
@@ -4955,7 +4979,7 @@ function battleHtml(cfg){
     <div class="hud-btns">
       <div class="ibtn" data-act="uiPause" id="btnPause" title="暂停 / 继续（空格）">❚❚<em>暂停</em></div>
       <div class="ibtn" data-act="uiSpeed" id="btnSpeed" title="战斗倍速">1×<em>倍速</em></div>
-      <div class="ibtn" data-act="uiSnd" id="btnSnd" title="音效开关">♪<em>音效</em></div>
+      <div class="ibtn" data-act="uiVol" id="btnVol" title="音量与音效设置">♪<em>音量</em></div>
       <div class="ibtn warn" data-act="uiQuit" title="退出本局">✕<em>退出</em></div>
     </div>
   </div>
@@ -6440,21 +6464,75 @@ function netStop(silent){
   try{ if(window.duel && window.duel.lanClose) window.duel.lanClose(); }catch(e){}
   if(!silent) toast('联机已断开');
 }
+function relayDefaults(){
+  let v = '';
+  try{ v = localStorage.getItem('duel.relay') || ''; }catch(e){}
+  if(!v) v = '47.95.150.236:41337';
+  return v;
+}
+function parseRelayAddr(raw){
+  const m = String(raw || '').trim().match(/^([\w.\-]+):(\d{2,5})$/);
+  if(!m) return null;
+  return { host: m[1], port: +m[2], text: m[1] + ':' + m[2] };
+}
 function onlineLobby(){
-  openModal(`<h2 style="font-size:21px;color:#8f7ae0">联机对战 · 局域网</h2>
-    <div class="sub">同一局域网内，一台创建房间，另一台用房间地址加入</div>
-    <div style="font-size:11.5px;color:#8b8494;line-height:1.9;text-align:center;margin:8px 0 14px">
-      主机负责战场运算，客机同步画面与指令。<br>
-      <span style="color:#5f586d">跨网络需要中继服务，当前版本先支持同一路由器下的直连。</span></div>
-    <div class="acts" style="flex-direction:column;gap:10px;align-items:stretch">
-      <button class="btn" data-act="netHost">创 建 房 间</button>
-      <div style="display:flex;gap:8px">
-        <input id="netAddr" class="txtinp" style="flex:1;font-size:13px;padding:9px 10px" placeholder="房间地址 192.168.1.5:41337">
-        <button class="btn ghost" style="flex:0 0 auto" data-act="netJoin">加 入</button>
+  openModal(`<h2 style="font-size:21px;color:#8f7ae0">联机对战</h2>
+    <div class="sub">同一路由器下，一台开房，另一台填房间地址加入</div>
+    <div style="border:1px solid #2c2740;border-radius:10px;padding:11px 12px;margin:12px 0 10px;background:#16121f">
+      <div style="font-size:12px;color:#8b8494;margin-bottom:3px"><b>局域网直连</b> · 两台机器在同一个 Wi-Fi 下</div>
+      <div style="display:flex;gap:8px;margin-top:9px">
+        <input id="netAddr" class="txtinp" style="flex:1;font-size:12.5px;padding:8px 10px" placeholder="房间地址 192.168.1.5:41337">
+        <button class="btn ghost" style="flex:0 0 auto;padding:8px 14px" data-act="netJoin">加入</button>
       </div>
-      <button class="btn ghost" data-act="closeModal">取 消</button>
-    </div>`);
+      <button class="btn ghost" style="width:100%;margin-top:8px;padding:8px" data-act="netHost">创建局域网房间</button>
+    </div>
+    <div style="font-size:11px;color:#6d6678;text-align:center;line-height:1.8">主机负责战场运算，客机同步画面与指令<br><span style="color:#5f586d">跨网络联机在开发中</span></div>
+    <div class="acts"><button class="btn ghost" data-act="closeModal">取 消</button></div>`);
   NET.role = null;
+}
+async function netRelayHostStart(){
+  if(!window.duel || !window.duel.lanRelayHost){ toast('联机需要在桌面客户端里使用'); return; }
+  const el = document.getElementById('relayAddr');
+  const a = parseRelayAddr(el ? el.value : '');
+  if(!a){ toast('中继地址格式应为 IP:端口，例如 47.95.150.236:41337'); return; }
+  try{ localStorage.setItem('duel.relay', a.text); }catch(e){}
+  const code = await window.duel.lanCode();
+  toast('正在向中继开房…');
+  const r = await window.duel.lanRelayHost({ relay: a.host, port: a.port, room: code });
+  if(!r || !r.ok){ toast('创建房间失败：' + ((r && r.error) || '中继不可达')); return; }
+  NET.role = 'host'; NET.room = code; NET.relay = a.text; NET.peer = false;
+  if(NET.timer) clearInterval(NET.timer);
+  NET.timer = setInterval(netTick, 80);
+  openModal(`<h2 style="font-size:20px;color:#7fbd8f">房间已创建</h2>
+    <div class="sub">把房间码发给朋友，他在「加入」里输入即可</div>
+    <div class="roomcode" data-act="copyRoom" title="点击复制">${code}</div>
+    <div style="font-size:11.5px;color:#8b8494;line-height:1.9;text-align:center">
+      中继：${a.text}<br><span style="color:#6d6678">等待对手加入…</span></div>
+    <div class="acts"><button class="btn ghost" data-act="netCancel">取 消 房 间</button></div>`);
+}
+async function netRelayJoinStart(){
+  if(!window.duel || !window.duel.lanRelayJoin){ toast('联机需要在桌面客户端里使用'); return; }
+  const el = document.getElementById('relayAddr');
+  const a = parseRelayAddr(el ? el.value : '');
+  const rEl = document.getElementById('relayRoom');
+  const code = (rEl ? String(rEl.value || '') : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(!a){ toast('中继地址格式应为 IP:端口'); return; }
+  if(code.length < 4){ toast('请输入 6 位房间码'); return; }
+  try{ localStorage.setItem('duel.relay', a.text); }catch(e){}
+  toast('正在连接中继…');
+  const r = await window.duel.lanRelayJoin({ relay: a.host, port: a.port, room: code });
+  if(!r || !r.ok){
+    const err = r && r.error ? String(r.error) : '中继不可达';
+    toast('加入失败：' + (err === 'no room' ? '房间不存在或已过期' : err));
+    return;
+  }
+  NET.role = 'client'; NET.peer = true; NET.room = code; NET.relay = a.text;
+  if(NET.timer) clearInterval(NET.timer);
+  NET.timer = setInterval(netTick, 80);
+  openModal(`<h2 style="font-size:20px;color:#7fbd8f">已连接</h2>
+    <div class="sub">房间码 ${code} · 中继 ${a.text}</div>
+    <div style="font-size:12px;color:#8b8494;text-align:center;padding:14px 0">等待主机开始对战…</div>
+    <div class="acts"><button class="btn ghost" data-act="netCancel">离 开</button></div>`);
 }
 async function netHostStart(){
   if(!window.duel || !window.duel.lanHost){ toast('联机需要在桌面客户端里使用'); return; }
@@ -6494,6 +6572,7 @@ function netTick(){
 }
 function netOnMsg(m){
   if(!m || !m.t) return;
+  if(m.t === 'neterr'){ toast('联机异常：' + (m.msg || '连接中断')); return; }
   const b = state.battle;
   if(m.t === 'peer'){
     NET.peer = !!m.on;
@@ -6525,13 +6604,13 @@ function netBaseCfg(){
   const p = PATH_BY_ID[s.pathId];
   return { pathId:s.pathId, playerPaths:Object.keys(s.known||{diviner:1}), isUnlocked:function(){ return true; },
     enemyPath:s.pathId, enemyTier:9, enemyIncome:11, baseHp:3600, reward:260,
-    mode:'online', stage:0, title:'局域网对战' };
+    mode:'online', stage:0, title:'联机对战' };
 }
 function startOnlineHost(){
   closeModal();
   const c = netBaseCfg();
   c.netRole = 'host';
-  c.title = '局域网对战 · 主机';
+  c.title = '联机对战 · 主机';
   c.aiSmart = 0; c.aiPace = 999;
   netSend({ t:'init', pathId:c.pathId, tier:c.enemyTier, baseHp:c.baseHp, title:c.title });
   startBattle(c);
@@ -6545,7 +6624,7 @@ function startOnlineClient(m){
   c.enemyTier = m.tier || 9;
   c.baseHp = m.baseHp || 3600;
   c.enemyIncome = 0;
-  c.title = '局域网对战 · 客机';
+  c.title = '联机对战 · 客机';
   c.aiSmart = 0; c.aiPace = 999;
   startBattle(c);
   toast('已进入战场');
@@ -6565,6 +6644,27 @@ function startTrain(){
   c.isUnlocked = function(){ return true; };   // 训练场全兵种免费开放
   startBattle(c);
 }
+
+/* 无尽模式：推平一波后停下，让玩家决定继续还是收手 */
+window.onWaveHold = function(b){
+  if(!b || b.over) return;
+  const w = b.wave || 1;
+  const reward = Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28));
+  openModal(`<h2 style="font-size:22px;color:#c9a86a">第 ${w} 波 已通过</h2>
+    <div class="sub">无尽试炼 · 敌方基座已被推平</div>
+    <div class="statline"><span>本局击杀</span><b>${b.kills.left}</b></div>
+    <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
+    <div class="statline"><span>当前金币</span><b>${Math.floor(b.gold.left)}</b></div>
+    <div style="font-size:11.5px;color:#8b8494;text-align:center;line-height:1.9;margin:10px 0 2px">
+      下一波敌方基座血量 <b style="color:#c9a86a">+24%</b>，解锁序列继续上探<br>
+      <span style="color:#6d6678">现在收手，按 ${w} 波结算约 ${reward} 金币</span></div>
+    <div class="acts">
+      <button class="btn" data-act="waveNext">进入第 ${w + 1} 波</button>
+      <button class="btn ghost" data-act="waveStop">结束并结算</button>
+    </div>
+    <div style="font-size:10.5px;color:#5f586d;text-align:center;margin-top:8px">设置 → 无尽自动进波，可跳过这个确认</div>`);
+  try{ SFX.win(); }catch(e){}
+};
 
 window.onBattleEnd = function(win, b){
   if(state.battle !== b) return;
@@ -6722,6 +6822,11 @@ function openModal(html){
 function closeModal(){
   const m = $('#mask');
   m.classList.remove('on'); m.innerHTML='';
+  const r = state.volResume;
+  if(r){
+    state.volResume = null;
+    if(state.battle === r && !r.over) r.paused = false;
+  }
 }
 
 /* =======================================================================
@@ -6935,10 +7040,13 @@ function onAct(ev){
   }
   else if(act==='netHost'){ SFX.click(); netHostStart(); }
   else if(act==='netJoin'){ SFX.click(); netJoinStart(); }
+  else if(act==='netRelayHost'){ SFX.click(); netRelayHostStart(); }
+  else if(act==='netRelayJoin'){ SFX.click(); netRelayJoinStart(); }
   else if(act==='netCancel'){ netStop(true); closeModal(); toast('已退出联机'); }
   else if(act==='copyRoom'){
     const code = NET.room || '';
-    if(code && navigator.clipboard){ navigator.clipboard.writeText(code).then(function(){ toast('房间地址已复制'); }, function(){ toast(code); }); }
+    const tip = /:/.test(code) ? '房间地址已复制' : '房间码已复制';
+    if(code && navigator.clipboard){ navigator.clipboard.writeText(code).then(function(){ toast(tip); }, function(){ toast(code); }); }
     else toast(code);
   }
   else if(act==='closeModal'){ closeModal(); }
@@ -6984,7 +7092,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.14.0';
+const APP_VER = '1.15.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7022,6 +7130,11 @@ function markTut(){
 
 function uiPauseState(on){
   const b = state.battle; if(!b) return;
+  // 波次间歇期间，暂停键等同「继续下一波」
+  if(b.waveHold){
+    if(!on){ closeModal(); b.resumeWave(); toast('进入第 ' + b.wave + ' 波'); }
+    return;
+  }
   b.paused = !!on;
   const pm = $('#pauseMask');
   if(pm) pm.classList.toggle('on', b.paused);
@@ -7057,6 +7170,37 @@ function openKeymap(){
       <button class="btn ghost" data-act="uiKeyReset">恢复默认</button>
       <button class="btn" data-act="uiSettings">返 回</button>
     </div>`);
+}
+
+/* 战斗内音量面板：一键调音效与音乐，打开时自动暂停 */
+function openVolPanel(){
+  const b = state.battle;
+  if(b && !b.over && !b.paused){ b.paused = true; state.volResume = b; }
+  const vol = Math.round(loadVol()*100), on = SFX.isOn();
+  const bgmVol = Math.round(BGM.getVol()*100), bgmOn = BGM.isOn();
+  openModal(`<h2 style="font-size:21px">音 量</h2>
+    <div class="sub">AUDIO</div>
+    <div class="set-row">
+      <label>音效音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${vol}" data-set="vol"></div>
+      <span class="val" id="volVal">${vol}%</span>
+    </div>
+    <div class="set-row">
+      <label>音乐音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
+      <span class="val" id="bgmVal">${bgmVol}%</span>
+    </div>
+    <div class="set-row">
+      <label>音效开关</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭后所有打击与提示音静音</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiSndSet" id="setSnd">${on?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>环境音乐</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">程序生成的氛围乐，不占安装体积</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
+    </div>
+    <div class="acts"><button class="btn" data-act="closeModal">完 成</button></div>`);
 }
 
 function openSettings(){
@@ -7104,6 +7248,11 @@ function openSettings(){
       <label>色盲 / 高对比</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">红蓝对抗色改为橙青，文字与描边加亮</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHcSet" id="setHc">${OPTS.hc?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>无尽自动进波</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭时推平一波会停下，等你确认再打下一波</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiAutoWave" id="setAutoWave">${OPTS.autoWave?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>界面缩放</label>
@@ -7201,7 +7350,28 @@ document.addEventListener('click', ev=>{
     const c = state.resultCfg; closeModal(); endBattle();
     if(c) startStory(c.stage+1);
   }
+  else if(act==='uiVol'){
+    const b = state.battle;
+    if(b && b.waveHold){ toast('请先选择进入下一波或结束'); return; }
+    SFX.click(); openVolPanel();
+  }
   else if(act==='uiSettings'){ SFX.click(); openSettings(); }
+  else if(act==='waveNext'){
+    const b = state.battle;
+    if(b && b.waveHold){ closeModal(); b.resumeWave(); toast('进入第 ' + b.wave + ' 波'); }
+    else closeModal();
+  }
+  else if(act==='waveStop'){
+    const b = state.battle;
+    if(b && b.waveHold){ closeModal(); b.stopWaveRun(); }
+    else closeModal();
+  }
+  else if(act==='uiAutoWave'){
+    OPTS.autoWave = OPTS.autoWave ? 0 : 1;
+    saveOpts();
+    const el = $('#setAutoWave'); if(el) el.textContent = OPTS.autoWave ? '开 启' : '关 闭';
+    toast(OPTS.autoWave ? '无尽模式将自动进波' : '无尽模式每波停下确认');
+  }
   else if(act==='uiClose'){ closeModal(); }
   else if(act==='uiFull'){ SFX.click(); uiFull(); }
   else if(act==='uiSndSet'){
@@ -7526,7 +7696,7 @@ function keyLabel(code){
   return code.replace(/^(Arrow|Numpad)/,'');
 }
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, uiScale: 1, keys: Object.assign({}, DEF_KEYS) };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 0, uiScale: 1, keys: Object.assign({}, DEF_KEYS) };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -7539,6 +7709,7 @@ const OPTS = (function(){
         if(j.practice != null) o.practice = j.practice ? 1 : 0;
         if(j.lite != null) o.lite = j.lite ? 1 : 0;
         if(j.hc != null) o.hc = j.hc ? 1 : 0;
+        if(j.autoWave != null) o.autoWave = j.autoWave ? 1 : 0;
         if([0.9,1,1.1,1.25].indexOf(j.uiScale) >= 0) o.uiScale = j.uiScale;
         if(j.keys && typeof j.keys === 'object'){
           for(var k in DEF_KEYS){
@@ -7986,14 +8157,25 @@ function runSelfTest(){
       }catch(e){ ok('combat ' + mode, false, e.message); }
     }
 
-    // 2) 无尽推进
+    // 2) 无尽推进：推平一波默认停下等确认，确认后才进下一波
     try{
       const cfg = baseCfg();
       Object.assign(cfg, {mode:'endless', enemyTier:8, baseHp:1000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'t'});
+      const keepHold = window.onWaveHold;
+      window.onWaveHold = null;
       const b = new Battle(cfg);
       b.hp.right = 0; b.update(1/60);
-      ok('endless wave up', b.wave === 2 && b.hp.right > 0, 'wave=' + b.wave);
-    }catch(e){ ok('endless wave up', false, e.message); }
+      const held = !!b.waveHold && b.paused === true && b.wave === 1;
+      b.resumeWave();
+      const up = b.wave === 2 && b.hp.right > 0 && !b.waveHold && !b.paused;
+      ok('endless wave hold', held && up, 'held=' + held + ' wave=' + b.wave);
+      const old = OPTS.autoWave; OPTS.autoWave = 1;
+      const b2 = new Battle(cfg);
+      b2.hp.right = 0; b2.update(1/60);
+      OPTS.autoWave = old;
+      ok('endless auto wave', b2.wave === 2 && !b2.waveHold, 'wave=' + b2.wave);
+      window.onWaveHold = keepHold;
+    }catch(e){ ok('endless wave hold', false, e.message); }
 
     // 3) 首领空投
     try{
@@ -8118,6 +8300,17 @@ function runSelfTest(){
       const leftAct = ba.units.some(function(u){ return u.act; });
       ok('act plays', seenAct, 'seen=' + seenAct + ' busy=' + leftAct);
     }catch(e){ ok('act layer', false, e.message); }
+
+    // 5d) v1.15 公网中继
+    try{
+      const a = parseRelayAddr('47.95.150.236:41337');
+      const bad = parseRelayAddr('47.95.150.236');
+      const def = relayDefaults();
+      ok('relay addr parse', !!a && a.host === '47.95.150.236' && a.port === 41337 && !bad, 'def=' + def);
+      ok('relay ui', typeof netRelayHostStart === 'function' && typeof netRelayJoinStart === 'function' && typeof onlineLobby === 'function');
+      const api = !!(window.duel && window.duel.lanRelayHost && window.duel.lanRelayJoin && window.duel.lanCode);
+      ok('relay api', api, api ? 'ok' : 'missing (web mode)');
+    }catch(e){ ok('relay batch', false, e.message); }
 
     // 6) 内容与配置完整性
     ok('paths 22', PATHS.length === 22, 'n=' + PATHS.length);
