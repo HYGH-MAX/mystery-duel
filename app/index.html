@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.32.0</title>
+<title>诡秘对抗赛 v1.33.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1557,6 +1557,24 @@ mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),
   box-shadow:0 0 20px -6px rgba(240,215,154,.5)!important;
 }
 
+
+/* ===== v1.33 鎏金收边：HUD 中置楣饰 + 卡栏双角，向概念稿的"金框面板"靠 ===== */
+.hud{position:relative}
+.hud::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+ background:linear-gradient(90deg,rgba(201,168,106,0) 0%,rgba(201,168,106,.50) 16%,rgba(236,218,176,.88) 50%,rgba(201,168,106,.50) 84%,rgba(201,168,106,0) 100%)}
+.center-hud{position:relative;padding:4px 26px 5px!important;
+ background:linear-gradient(180deg,rgba(30,25,46,.95),rgba(11,9,18,.97));
+ border:1px solid rgba(201,168,106,.32);
+ clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);
+ box-shadow:inset 0 1px 0 rgba(255,238,204,.14),0 0 22px rgba(0,0,0,.55)}
+.center-hud::before{content:'';position:absolute;inset:3px;pointer-events:none;
+ border:1px solid rgba(201,168,106,.15);
+ clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}
+.dock{position:relative}
+.dock::before,.dock::after{content:'';position:absolute;top:0;width:16px;height:16px;pointer-events:none;
+ border-top:2px solid rgba(214,182,122,.72)}
+.dock::before{left:0;border-left:2px solid rgba(214,182,122,.72)}
+.dock::after{right:0;border-right:2px solid rgba(214,182,122,.72)}
 </style>
 </head>
 <body>
@@ -2443,7 +2461,7 @@ function drawSeqFxOver(ctx, u, s, t){
 }
 
 function drawUnitNew(ctx, u, t){
-  const s = u.st.size * 2.00 * (u.sizeMul || 1) * seqScale(u.seq);
+  const s = u.st.size * 2.18 * (u.sizeMul || 1) * seqScale(u.seq);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -2550,6 +2568,17 @@ function drawUnitNew(ctx, u, t){
     const iw = sc.width, ih = sc.height;
     const bx0 = -iw*0.5, by0 = baseY - ih + s*0.10;
     const stTier = seqFx(u.seq);
+    /* 湿地面倒影（v1.33）：立绘按地面镜像压扁一层、虚化、压暗。
+       这一层是"绘制级"和"贴纸感"的分水岭 —— 没有地面反光，人物永远是浮在图上。 */
+    if(!OPTS.lite && !u.noRing){
+      ctx.save();
+      ctx.globalAlpha = u.stealth ? 0.04 : 0.13;
+      ctx.translate(0, baseY + 2);
+      ctx.scale(1, -0.46);
+      ctx.translate(0, -baseY);
+      ctx.drawImage(sc, bx0, by0);
+      ctx.restore();
+    }
     if(u.stealth) ctx.globalAlpha = 0.45;
     /* 序列越高越亮：只给序列 3 以上提亮（数量少，省滤色开销），低序列靠尺寸与光环自然弱化 */
     let filt = '';
@@ -5248,6 +5277,7 @@ class Battle {
     scnWeather(ctx, this.t, this.scene);
     scnAmbience(ctx, this.t, this.scene);
 
+    scnBaseSpill(ctx, this, this.t);
     this.drawBase(ctx, 'left');
     this.drawBase(ctx, 'right');
 
@@ -5275,6 +5305,11 @@ class Battle {
     scnForeground(ctx, this.t, this.scene, this);
 
     ctx.restore();
+
+    // 摄影框（v1.33）：屏幕空间收边，把画面装裱成一幅画
+    scnFrame(ctx, this, cw, ch, dpr);
+    // 前景剪影框（v1.33）：新底图自带前景废墟，默认关闭，留开关给无前景的底图
+    if(window.__FG_FRAME_ON) scnFrameArt(ctx, this, cw, ch, dpr);
 
     // 色彩分层（v1.26.1）：暗部压冷、亮部推暖，把灰暗的雨夜拉出电影感
     ctx.save();
@@ -7083,6 +7118,8 @@ window.__MENU_BG = (function(){
 window.__STONE = (function(){ var im = new Image(); im.src = 'assets/bg/stone_wall.webp'; return im; })();
 window.__BASE_G = (function(){ var im = new Image(); im.src = 'assets/bg/base_gold.webp'; return im; })();
 window.__BASE_R = (function(){ var im = new Image(); im.src = 'assets/bg/base_red.webp'; return im; })();
+window.__FG_FRAME_ON = false;
+window.__FGFRAME = (function(){ var im = new Image(); im.src = 'assets/bg/frame_fg.webp'; return im; })();
 window.__GRD = (function(){
   var im = new Image();
   im.onload = function(){
@@ -7618,6 +7655,147 @@ function scnFloor(x, sc){
 }
 
 /* ---------- 整张地图 ---------- */
+
+/* 摄影框（v1.33）：屏幕空间收边。四边压暗 + 底部近景石台投影 + 一圈内金线，
+   让 canvas 看起来是"一幅被装裱过的画"，而不是一块贴了图的窗口。 */
+function scnFrame(ctx, b, cw, ch, dpr){
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 左右暗边
+  let g = ctx.createLinearGradient(0, 0, cw * 0.085, 0);
+  g.addColorStop(0, 'rgba(3,3,8,.62)');
+  g.addColorStop(.45, 'rgba(3,3,8,.20)');
+  g.addColorStop(1, 'rgba(3,3,8,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cw * 0.085, ch);
+  g = ctx.createLinearGradient(cw, 0, cw * 0.915, 0);
+  g.addColorStop(0, 'rgba(3,3,8,.62)');
+  g.addColorStop(.45, 'rgba(3,3,8,.20)');
+  g.addColorStop(1, 'rgba(3,3,8,0)');
+  ctx.fillStyle = g; ctx.fillRect(cw * 0.915, 0, cw * 0.085, ch);
+  // 上下暗边：上重下轻，HUD 那侧留呼吸
+  g = ctx.createLinearGradient(0, 0, 0, ch * 0.26);
+  g.addColorStop(0, 'rgba(3,3,8,.46)');
+  g.addColorStop(1, 'rgba(3,3,8,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch * 0.30);
+  g = ctx.createLinearGradient(0, ch, 0, ch * 0.86);
+  g.addColorStop(0, 'rgba(2,2,5,.58)');
+  g.addColorStop(1, 'rgba(2,2,5,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, ch * 0.86, cw, ch * 0.14);
+  // 四角加强
+  [[0, 0, 1, 1], [cw, 0, -1, 1], [0, ch, 1, -1], [cw, ch, -1, -1]].forEach(function(p){
+    const R = Math.max(cw, ch) * 0.52;
+    const cg = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], R);
+    cg.addColorStop(0, 'rgba(2,2,6,.40)');
+    cg.addColorStop(.55, 'rgba(2,2,6,.14)');
+    cg.addColorStop(1, 'rgba(2,2,6,0)');
+    ctx.fillStyle = cg; ctx.fillRect(0, 0, cw, ch);
+  });
+  // 内框细金线：给画面一个"装裱边"，和 HUD 的金线呼应
+  ctx.strokeStyle = 'rgba(206,172,108,.20)'; ctx.lineWidth = 1;
+  ctx.strokeRect(6.5, 6.5, cw - 13, ch - 13);
+  ctx.strokeStyle = 'rgba(0,0,0,.34)'; ctx.lineWidth = 1;
+  ctx.strokeRect(8.5, 8.5, cw - 17, ch - 17);
+  ctx.restore();
+}
+
+/* 基地光溢（v1.33）：两侧基地的塔光洒在湿石地面上，给画面一左金一右红的光源关系，
+   没有它，战场只有环境光，主体和地面是"两张皮"。 */
+function scnBaseSpill(ctx, b, t){
+  const puls = 0.86 + 0.14 * Math.sin(t * 1.7);
+  [['left', LEFT_BASE, 'rgba(255,208,132,', 1.0],
+   ['right', RIGHT_BASE, 'rgba(240,96,84,', 1.0]].forEach(function(sd){
+    const side = sd[0], bx = sd[1], col = sd[2], k = sd[3];
+    const R = 520;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(bx, GROUND + 4, 6, bx, GROUND + 4, R);
+    g.addColorStop(0, col + (0.30 * k * puls).toFixed(3) + ')');
+    g.addColorStop(.24, col + (0.115 * k * puls).toFixed(3) + ')');
+    g.addColorStop(.58, col + (0.030 * k * puls).toFixed(3) + ')');
+    g.addColorStop(1, col + '0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(bx, GROUND + 4, R, R * 0.52, 0, 0, 6.29); ctx.fill();
+    // 地面拉长倒影：垂直方向压扁的一条亮带
+    const g2 = ctx.createLinearGradient(bx - 70, 0, bx + 70, 0);
+    g2.addColorStop(0, col + '0)');
+    g2.addColorStop(.5, col + (0.055 * k * puls).toFixed(3) + ')');
+    g2.addColorStop(1, col + '0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(bx - 70, GROUND - 6, 140, 96);
+    ctx.restore();
+  });
+}
+
+
+/* 前景剪影框（v1.33）：左右废墟拱柱 + 底部碎石栏，画在世界之上、屏幕空间，
+   只带几个像素的视差。这一层给了画面"镜头在废墟里"的纵深，是贴纸感与绘制感的分界。 */
+function scnFrameArt(ctx, b, cw, ch, dpr){
+  const im = window.__FGFRAME;
+  if(!im || !im.complete || !im.naturalWidth) return;
+  const dw = cw * 1.06;
+  const dh = dw * im.naturalHeight / im.naturalWidth * 0.90;
+  const camX = b ? (b.camX || 0) : 0;
+  const par = -((camX / W) - 0.5) * cw * 0.026;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 0.97;
+  ctx.drawImage(im, -dw * 0.03 + par, ch - dh, dw, dh);
+  ctx.restore();
+}
+
+
+/* 战道火盆（v1.33）：沿台面摆一排铜火盆，是画面里唯一稳定的暖光点。
+   概念稿里战场不是纯冷色 —— 那些一簇一簇的橙色火光是"有人在这里守着"的证据。 */
+function scnBraziers(ctx, t, sc, b){
+  const warm = (sc && sc.lamp) || 'rgba(255,196,120,.55)';
+  const n = 7;
+  for(let i = 0; i < n; i++){
+    const px = 240 + i * (W - 480) / (n - 1);
+    // 避开两侧基地
+    if(Math.abs(px - LEFT_BASE) < 150 || Math.abs(px - RIGHT_BASE) < 150) continue;
+    const py = GROUND - 26;
+    const fl = 0.72 + 0.28 * Math.sin(t * 7.3 + i * 2.1) * Math.sin(t * 3.1 + i);
+    const fl2 = 0.62 + 0.38 * Math.sin(t * 11.7 + i * 1.3);
+    ctx.save();
+    // 地面光池
+    ctx.globalCompositeOperation = 'lighter';
+    const pool = ctx.createRadialGradient(px, py + 10, 2, px, py + 10, 96);
+    pool.addColorStop(0, 'rgba(255,178,96,' + (0.155 * fl).toFixed(3) + ')');
+    pool.addColorStop(.42, 'rgba(255,158,80,' + (0.052 * fl).toFixed(3) + ')');
+    pool.addColorStop(1, 'rgba(255,150,70,0)');
+    ctx.fillStyle = pool;
+    ctx.beginPath(); ctx.ellipse(px, py + 10, 96, 30, 0, 0, 6.29); ctx.fill();
+    // 灯柱
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = 'rgba(24,20,26,.95)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(px, py + 12); ctx.lineTo(px, py - 30); ctx.stroke();
+    ctx.strokeStyle = 'rgba(198,160,110,.30)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px - 1, py + 10); ctx.lineTo(px - 1, py - 28); ctx.stroke();
+    // 盆
+    ctx.fillStyle = 'rgba(20,16,24,.98)';
+    ctx.beginPath();
+    ctx.moveTo(px - 11, py - 30); ctx.lineTo(px + 11, py - 30);
+    ctx.lineTo(px + 7, py - 20); ctx.lineTo(px - 7, py - 20);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(214,172,110,.42)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px - 11, py - 30); ctx.lineTo(px + 11, py - 30); ctx.stroke();
+    // 火焰
+    ctx.globalCompositeOperation = 'lighter';
+    for(let k = 0; k < 3; k++){
+      const rr = (7 - k * 2) * (0.9 + 0.2 * fl2);
+      const yy = py - 34 - k * 5 - fl * 3;
+      const a = (0.52 - k * 0.13) * fl;
+      const fg = ctx.createRadialGradient(px, yy, 1, px, yy, rr * 1.9);
+      fg.addColorStop(0, 'rgba(255,238,196,' + (a * 1.5).toFixed(3) + ')');
+      fg.addColorStop(.45, 'rgba(255,176,86,' + a.toFixed(3) + ')');
+      fg.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.ellipse(px, yy, rr, rr * 1.5, 0, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 function SCN_BUILD(sc){
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -7633,7 +7811,7 @@ function SCN_BUILD(sc){
   if(stageImg && stageImg.complete && stageImg.naturalWidth > 0){
     const sw = stageImg.naturalWidth, sh = stageImg.naturalHeight;
     x.save();
-    x.filter = 'brightness(' + ((stageImg.__b || 1) * 0.80).toFixed(3) + ') saturate(0.94) contrast(1.16)';
+    x.filter = 'brightness(' + ((stageImg.__b || 1) * 0.82).toFixed(3) + ') saturate(1.06) contrast(1.30)';
     x.drawImage(stageImg, 0, 0, sw, sh, -6, -3, W + 12, (W + 12) * sh / sw);
     x.filter = 'none';
     // 顶部压深（天光收敛）+ 冷暖分层：远处偏冷、近处偏暖
@@ -7647,37 +7825,125 @@ function SCN_BUILD(sc){
     warm2.addColorStop(1, 'rgba(96,64,28,.16)');
     x.fillStyle = warm2; x.fillRect(0, 300, W, H - 300);
 
-    // 十字雾：把底图中段压一点，前景更实
-    const mf = x.createLinearGradient(0, DECK - 40, 0, DECK + 150);
-    mf.addColorStop(0, 'rgba(6,8,16,0)');
-    mf.addColorStop(.45, 'rgba(6,8,16,.16)');
-    mf.addColorStop(1, 'rgba(6,8,16,0)');
-    x.fillStyle = mf; x.fillRect(0, DECK - 40, W, 190);
+    /* 湿石反光（v1.33）：沿地面铺一层不均匀的高光条，做出水膜与湿滑感 */
+    {
+      const y1 = GROUND - 158, y2 = H;
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      const wg = x.createLinearGradient(0, y1, 0, y2);
+      wg.addColorStop(0, 'rgba(178,198,252,0)');
+      wg.addColorStop(.42, 'rgba(184,202,252,.026)');
+      wg.addColorStop(.70, 'rgba(184,202,252,.010)');
+      wg.addColorStop(1, 'rgba(184,202,252,0)');
+      x.fillStyle = wg; x.fillRect(0, y1, W, y2 - y1);
+      for(let i = 0; i < 76; i++){
+        const px = scnHash(i * 5 + 11) * W;
+        const py = GROUND - 138 + scnHash(i * 9 + 3) * 196;
+        const pw = 26 + scnHash(i * 13 + 7) * 130;
+        const pa = 0.020 + scnHash(i * 17 + 5) * 0.062;
+        const pg = x.createLinearGradient(px, 0, px + pw, 0);
+        pg.addColorStop(0, 'rgba(208,222,255,0)');
+        pg.addColorStop(.5, 'rgba(208,222,255,' + pa.toFixed(3) + ')');
+        pg.addColorStop(1, 'rgba(208,222,255,0)');
+        x.fillStyle = pg;
+        x.fillRect(px, py, pw, 2 + scnHash(i * 19 + 2) * 5);
+      }
+      x.restore();
+    }
+
+    /* v1.33：底图自带纵深雾，这里不再压中段暗带（会留下硬边台阶） */
 
     // 战道锚点：底图有台阶，但兵种要"站得住"，补一层极淡的光带与前缘
     const LY2 = [368, 412, 456, 500, 544], BH2 = 44;
     LY2.forEach(function(ly, i){
       const dark = i % 2 === 0;
       const g2 = x.createLinearGradient(0, ly - BH2 / 2, 0, ly + BH2 / 2);
-      g2.addColorStop(0, dark ? 'rgba(4,5,12,.16)' : 'rgba(255,246,226,.022)');
-      g2.addColorStop(.62, dark ? 'rgba(4,5,12,.05)' : 'rgba(255,246,226,.006)');
-      g2.addColorStop(1, dark ? 'rgba(4,5,12,.13)' : 'rgba(255,246,226,.014)');
+      g2.addColorStop(0, dark ? 'rgba(4,5,12,.065)' : 'rgba(255,246,226,.010)');
+      g2.addColorStop(.62, dark ? 'rgba(4,5,12,.018)' : 'rgba(255,246,226,.003)');
+      g2.addColorStop(1, dark ? 'rgba(4,5,12,.050)' : 'rgba(255,246,226,.006)');
       x.fillStyle = g2; x.fillRect(0, ly - BH2 / 2, W, BH2);
-      x.strokeStyle = 'rgba(255,240,214,.10)'; x.lineWidth = 1;
+      x.strokeStyle = 'rgba(255,240,214,.045)'; x.lineWidth = 1;
       x.beginPath(); x.moveTo(0, ly + BH2 / 2 - 1.5); x.lineTo(W, ly + BH2 / 2 - 1.5); x.stroke();
-      x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 1;
-      x.beginPath(); x.moveTo(0, ly - BH2 / 2); x.lineTo(W, ly - BH2 / 2); x.stroke();
     });
 
-    // 底部近景压暗 + 暗角
+    // 底部近景压暗
     const nf = x.createLinearGradient(0, H - 150, 0, H + 4);
     nf.addColorStop(0, 'rgba(3,4,9,0)');
-    nf.addColorStop(1, 'rgba(3,4,9,.42)');
+    nf.addColorStop(1, 'rgba(3,4,9,.50)');
     x.fillStyle = nf; x.fillRect(0, H - 150, W, 154);
 
-    const vg2 = x.createRadialGradient(W / 2, H * 0.48, H * 0.44, W / 2, H * 0.48, H * 1.10);
+    /* 前景石台（v1.33）：画面最下缘压一道近景挡墙，让镜头像"躲在台后"看战场，
+       这是概念稿纵深感的来源，纯渐变压暗做不出来。 */
+    {
+      const ly0 = GROUND + 46;
+      const lg = x.createLinearGradient(0, ly0 - 4, 0, H + 10);
+      lg.addColorStop(0, 'rgba(4,5,9,0)');
+      lg.addColorStop(.26, 'rgba(4,5,9,.62)');
+      lg.addColorStop(.58, 'rgba(3,4,7,.90)');
+      lg.addColorStop(1, 'rgba(1,1,3,.99)');
+      x.fillStyle = lg; x.fillRect(0, ly0 - 4, W, H - ly0 + 14);
+      // 台沿一线冷白高光（只 2px，撑住"这是一堵真实的墙"）
+      const lt = x.createLinearGradient(0, ly0 - 5, 0, ly0 + 4);
+      lt.addColorStop(0, 'rgba(228,232,246,0)');
+      lt.addColorStop(.5, 'rgba(228,232,246,.16)');
+      lt.addColorStop(1, 'rgba(228,232,246,0)');
+      x.fillStyle = lt; x.fillRect(0, ly0 - 5, W, 9);
+      // 挡墙受光面：只在顶端留 6px 的极弱反光，其余保持剪影
+      const lw = x.createLinearGradient(0, ly0 + 1, 0, ly0 + 7);
+      lw.addColorStop(0, 'rgba(96,92,120,.16)');
+      lw.addColorStop(1, 'rgba(30,28,42,0)');
+      x.fillStyle = lw; x.fillRect(0, ly0 + 1, W, 6);
+    }
+
+    /* 前景碎石（v1.33）：底部两角的近景剪影，给画面"废墟里打"的叙事与收边 */
+    {
+      x.save();
+      [[0, 1], [W, -1]].forEach(function(sd, idx){
+        const ox = sd[0], dir = sd[1];
+        x.fillStyle = 'rgba(5,5,10,.97)';
+        x.beginPath();
+        x.moveTo(ox, H + 8);
+        x.lineTo(ox, H - 20 - (idx ? 12 : 2));
+        x.lineTo(ox + dir * 42, H - 44 - (idx ? 16 : 0));
+        x.lineTo(ox + dir * 88, H - 26);
+        x.lineTo(ox + dir * 124, H - 56);
+        x.lineTo(ox + dir * 182, H - 30);
+        x.lineTo(ox + dir * 212, H + 8);
+        x.closePath(); x.fill();
+        // 碎石边缘受光
+        x.strokeStyle = 'rgba(150,160,190,.10)'; x.lineWidth = 1.2;
+        x.beginPath();
+        x.moveTo(ox + dir * 42, H - 44 - (idx ? 16 : 0));
+        x.lineTo(ox + dir * 88, H - 26);
+        x.lineTo(ox + dir * 124, H - 56);
+        x.stroke();
+      });
+      x.restore();
+    }
+
+    /* 紫调统一（v1.33）：底图偏蓝灰，压一层紫让画面回到"诡秘"的夜色调性 */
+    {
+      x.save();
+      x.globalCompositeOperation = 'soft-light';
+      const pg2 = x.createLinearGradient(0, 0, 0, H);
+      pg2.addColorStop(0, 'rgba(96,62,150,.46)');
+      pg2.addColorStop(.55, 'rgba(74,48,120,.30)');
+      pg2.addColorStop(1, 'rgba(46,32,74,.40)');
+      x.fillStyle = pg2; x.fillRect(0, 0, W, H);
+      // 月侧留一点暖金，避免整张发闷
+      x.globalCompositeOperation = 'lighter';
+      const moonWarm = x.createRadialGradient(W * 0.42, 30, 20, W * 0.42, 30, H * 0.9);
+      moonWarm.addColorStop(0, 'rgba(255,214,152,.075)');
+      moonWarm.addColorStop(.45, 'rgba(255,196,132,.025)');
+      moonWarm.addColorStop(1, 'rgba(255,196,132,0)');
+      x.fillStyle = moonWarm; x.fillRect(0, 0, W, H);
+      x.restore();
+    }
+
+    const vg2 = x.createRadialGradient(W / 2, H * 0.46, H * 0.38, W / 2, H * 0.46, H * 1.05);
     vg2.addColorStop(0, 'rgba(0,0,0,0)');
-    vg2.addColorStop(1, 'rgba(0,0,0,.36)');
+    vg2.addColorStop(.62, 'rgba(0,0,0,.12)');
+    vg2.addColorStop(1, 'rgba(0,0,0,.46)');
     x.fillStyle = vg2; x.fillRect(0, 0, W, H);
     x.restore();
     return c;
@@ -10293,7 +10559,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.32.0';
+const APP_VER = '1.33.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
