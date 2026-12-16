@@ -121,6 +121,7 @@ async function runShots(dirName) {
   await sleep(700);
   await snap('03-saves');
 
+
   await click('.slot[data-act="openSlot"]');
   await sleep(800);
   await snap('04-modes');
@@ -168,7 +169,7 @@ async function runShots(dirName) {
       });
       b.update(1/60);
       return arr.length;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT action units=' + r));
   await sleep(260);
   await snap('09-action');
@@ -199,7 +200,7 @@ async function runShots(dirName) {
       }
       b.update(1/60);
       return b.units.length;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT swing poses=' + r));
   await sleep(320);
   await snap('09d-swing');
@@ -210,6 +211,7 @@ async function runShots(dirName) {
       var cv = document.createElement('canvas');
       cv.width = 1440; cv.height = 700;
       cv.style.cssText = 'position:fixed;left:0;top:0;width:1440px;height:700px;z-index:99999;background:#0c0b14';
+      cv.id = 'shotOverlay';
       document.body.appendChild(cv);
       var c = cv.getContext('2d');
       c.fillStyle = '#0c0b14'; c.fillRect(0,0,1440,700);
@@ -235,10 +237,11 @@ async function runShots(dirName) {
         });
       });
       return 'ok';
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT act proof=' + r));
   await sleep(300);
   await snap('09e-act-proof');
+  await ev(`(function(){ var cv = document.getElementById('shotOverlay'); if (cv) cv.remove(); return 'cleaned'; })()`);
 
   // 曲线差异对照：8 条不同途径的同一序列，全部停在各自曲线的同一个进度 p=0.50
   await ev(`(function(){
@@ -246,6 +249,7 @@ async function runShots(dirName) {
       var cv = document.createElement('canvas');
       cv.width = 1440; cv.height = 560;
       cv.style.cssText = 'position:fixed;left:0;top:0;width:1440px;height:560px;z-index:99999;background:#0c0b14';
+      cv.id = 'shotOverlay';
       document.body.appendChild(cv);
       var c = cv.getContext('2d');
       c.fillStyle = '#0c0b14'; c.fillRect(0,0,1440,560);
@@ -267,10 +271,73 @@ async function runShots(dirName) {
         c.fillText(u.act ? u.act.prof.n : '-', 68 + i*165, 526);
       });
       return paths.length;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT act curves=' + r));
   await sleep(300);
   await snap('09f-act-curves');
+  await ev(`(function(){ var cv = document.getElementById('shotOverlay'); if (cv) cv.remove(); return 'cleaned'; })()`);
+
+  // 二十二途径核心图鉴：两排 11 个，检查形状差异
+  await ev(`(function(){
+    try{
+      if (!window.__corePreview) return 'no api';
+      var cv = document.createElement('canvas');
+      cv.width = 1440; cv.height = 900;
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:1440px;height:900px;z-index:99999;background:#0c0b14';
+      cv.id = 'shotOverlay';
+      document.body.appendChild(cv);
+      var c = cv.getContext('2d');
+      c.fillStyle = '#0c0b14'; c.fillRect(0, 0, 1440, 900);
+      c.font = '15px sans-serif'; c.fillStyle = '#cfc6ae';
+      c.fillText('二十二条途径 · 各一座核心（塔 / 拱门 / 尖锥 / 方碑 · 骨架与徽记各不相同）', 22, 30);
+      var list = window.__coreLook();
+      list.forEach(function(it, i){
+        var dn = Math.floor(i / 11), row = i % 11;
+        var x = 76 + row * 128, y = 350 + dn * 400;
+        window.__corePreview(c, it.id, x, y, 0.78, 1.4);
+        c.textAlign = 'center';
+        c.fillStyle = 'rgba(232,224,204,.90)'; c.font = '12px sans-serif';
+        c.fillText(it.n, x, y + 22);
+        c.fillStyle = 'rgba(207,198,174,.34)'; c.font = '9px sans-serif';
+        c.fillText(it.a + ' / ' + it.s, x, y + 36);
+        c.textAlign = 'left';
+      });
+      return list.length;
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
+  })()`).then((r) => writeLog('SHOT cores=' + r));
+  await sleep(320);
+  await snap('15-cores');
+  await ev(`(function(){ var cv = document.getElementById('shotOverlay'); if (cv) cv.remove(); return 'cleaned'; })()`);
+
+  // 双方核心并排：我方占卜家（塔/星盘）对敌方战士（尖锥/巨剑），敌方多一圈碎环
+  await ev(`(function(){
+    try{
+      if (!window.__corePreview) return 'no api';
+      var cv = document.createElement('canvas');
+      cv.width = 1440; cv.height = 900;
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:1440px;height:900px;z-index:99999;background:#0c0b14';
+      cv.id = 'shotOverlay';
+      document.body.appendChild(cv);
+      var c = cv.getContext('2d');
+      c.fillStyle = '#0c0b14'; c.fillRect(0, 0, 1440, 900);
+      c.font = '15px sans-serif'; c.fillStyle = '#cfc6ae';
+      c.fillText('同一张地图上的两座核心：左侧我方（金）· 右侧敌方（红，多一圈碎环）', 22, 34);
+      window.__corePreview(c, 'diviner', 470, 740, 1.75, 1.4, false, 'gold');
+      window.__corePreview(c, 'warrior', 990, 740, 1.75, 1.4, true, 'red');
+      c.textAlign = 'center';
+      c.fillStyle = 'rgba(232,224,204,.90)'; c.font = '14px sans-serif';
+      c.fillText('占卜家 · 塔 / 星盘', 470, 792);
+      c.fillStyle = 'rgba(220,168,160,.90)';
+      c.fillText('战士 · 尖锥 / 巨剑', 990, 792);
+      c.textAlign = 'left';
+      c.fillStyle = 'rgba(207,198,174,.40)'; c.font = '11px sans-serif';
+      c.fillText('镜像对局双方同途径时，敌方核心会左右镜像并多一圈碎环，仍能一眼分开', 22, 866);
+      return 'ok';
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
+  })()`).then((r) => writeLog('SHOT cores battle=' + r));
+  await sleep(320);
+  await snap('15b-cores-battle');
+  await ev(`(function(){ var cv = document.getElementById('shotOverlay'); if (cv) cv.remove(); return 'cleaned'; })()`);
 
   // 序列特效阶梯：9/7/5/3/1 各一个并排，检查视觉层级是否拉得开
   await ev(`(function(){
@@ -287,7 +354,7 @@ async function runShots(dirName) {
       for(var k=0;k<36;k++) b.update(1/60);
       b.zoom = 1; b.camX = 0; b.camY = 0;
       return 'n=' + b.units.length;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT fx ' + r));
   await sleep(420);
   await snap('09b-fx-ladder');
@@ -307,7 +374,7 @@ async function runShots(dirName) {
       b.zoom = 0.92; b.camX = 0; b.camY = 0;
       var near = b.units.filter(function(u){ return !u.dead && u.side==='left' && u.x < LEFT_BASE+150; }).length;
       return 'near=' + near + ' total=' + b.units.length;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT spawn-jam ' + r));
   await sleep(380);
   await snap('09c-spawn-jam');
@@ -346,6 +413,8 @@ async function runShots(dirName) {
     try{
       var cfg = baseCfg();
       Object.assign(cfg, {mode:'endless', enemyTier:8, enemyIncome:10, baseHp:5000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'无尽试炼'});
+      if(!state.save){ state.save = newSave(cfg.pathId); }
+      state.save.known[cfg.pathId] = [0,1,2,3,4,5,6,7,8,9];
       startBattle(cfg);
       var b = state.battle;
       b.gold.left = 9999;
@@ -353,7 +422,7 @@ async function runShots(dirName) {
       for(var k=0;k<60*5;k++) b.update(1/60);
       b.hp.right = 0; b.update(1/60);
       return 'hold=' + b.waveHold + ' wave=' + b.wave;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT wave ' + r));
   await sleep(700);
   await snap('10-wave');
@@ -365,7 +434,7 @@ async function runShots(dirName) {
       if(state.battle){ state.battle.waveHold = false; state.battle.paused = false; state.battle.over = true; }
       openVolPanel();
       return 'ok';
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT vol ' + r));
   await sleep(700);
   await snap('11-volume');
@@ -377,26 +446,28 @@ async function runShots(dirName) {
       var cfg = baseCfg();
       Object.assign(cfg, {mode:'endless', enemyTier:8, enemyIncome:10, baseHp:5000, aiPace:1.1, aiSmart:.5, aiStyle:'swarm', title:'无尽试炼'});
       cfg.isUnlocked = function(p, seq){ return seq === 9; };
+      if(!state.save){ state.save = newSave(cfg.pathId); }
+      state.save.known[cfg.pathId] = [0,1,2,3,4,5,6,7,8,9];
       startBattle(cfg);
       var b = state.battle;
       b.gold.left = 9999;
       for(var k=0;k<30;k++) b.update(1/60);
       return 'cards=' + (b.cardEls||[]).length;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT edock ' + r));
   await sleep(800);
   await snap('12-endless-dock');
 
   // 无尽中途退出：按波次结算
   await ev(`(function(){
-    try{ openQuitConfirm(); return 'ok'; }catch(e){ return 'ERR ' + e.message; }
+    try{ openQuitConfirm(); return 'ok'; }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('SHOT quit ' + r));
   await sleep(600);
   await snap('13-quit');
 
   // 背景音乐：确认真的在排音与发声（峰值 > 0 说明合成链路通）
   await ev(`(function(){
-    try{ closeModal(); BGM.setVol(0.8); BGM.kick(); return 'started=' + BGM.isStarted() + ' track=' + BGM.name(); }catch(e){ return 'ERR ' + e.message; }
+    try{ closeModal(); BGM.setVol(0.8); BGM.kick(); return 'started=' + BGM.isStarted() + ' track=' + BGM.name(); }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('AUDIO kick ' + r));
   await sleep(1400);
   await ev(`(function(){ try{ return 'warm=' + BGM.peak().toFixed(4); }catch(e){ return 'ERR'; } })()`)
@@ -410,7 +481,7 @@ async function runShots(dirName) {
       var i = ids.indexOf('clash');
       BGM.setTrack(i);
       return 'battle=' + BGM.name() + ' idx=' + i;
-    }catch(e){ return 'ERR ' + e.message; }
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('AUDIO switch ' + r));
   await sleep(2800);
   await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4) + ' name=' + BGM.name(); }catch(e){ return 'ERR'; } })()`)
@@ -420,18 +491,27 @@ async function runShots(dirName) {
   await ev(`(function(){ try{ BGM.setTrack(0); return 'own=' + BGM.name(); }catch(e){ return 'ERR'; } })()`)
     .then((r) => writeLog('AUDIO own ' + r));
   await sleep(2600);
-  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4) + ' t=' + BGM.ownTime().toFixed(2) + ' paused=' + BGM.ownPaused(); }catch(e){ return 'ERR ' + e.message; } })()`)
+  await ev(`(function(){ try{ return 'peak=' + BGM.peak().toFixed(4) + ' t=' + BGM.ownTime().toFixed(2) + ' paused=' + BGM.ownPaused(); }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); } })()`)
     .then((r) => writeLog('AUDIO t3 ' + r));
 
   // 设置页：曲目下拉与本地音乐入口
-  await ev(`(function(){ try{ openSettings(); return 'ok'; }catch(e){ return 'ERR ' + e.message; } })()`)
+  await ev(`(function(){ try{ openSettings(); return 'ok'; }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); } })()`)
     .then((r) => writeLog('SHOT settings ' + r));
   await sleep(600);
   await snap('14-bgm-settings');
 
+  // 选途径界面：22 张卡各带一枚圣徽（放在最后，避免清空存档影响前面的战斗截图）
+  await ev(`(function(){ try{ closeModal(); return 'ok'; }catch(e){ return 'ERR ' + e.message; } })()`);
+  await sleep(700);
+  await click('[data-act="toSaves"]');
+  await sleep(800);
+  await click('[data-act="newSlot"]');
+  await sleep(1000);
+  await snap('03b-pathway-sigils');
+
   // 还原测试改动的音乐设置，别污染用户自己的配置
   await ev(`(function(){
-    try{ closeModal(); BGM.setTrack(0); BGM.setManual(false); BGM.setVol(0.42); return 'reset ' + BGM.name(); }catch(e){ return 'ERR ' + e.message; }
+    try{ closeModal(); BGM.setTrack(0); BGM.setManual(false); BGM.setVol(0.42); return 'reset ' + BGM.name(); }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
   })()`).then((r) => writeLog('AUDIO restore ' + r));
 
   win.hide();
