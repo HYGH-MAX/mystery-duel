@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.26.1</title>
+<title>诡秘对抗赛 v1.27.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1137,6 +1137,19 @@ html::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;o
 .lad{border-left:2px solid rgba(201,168,106,.14)}
 .lad:hover{border-left-color:rgba(201,168,106,.6)}
 
+/* v1.27 大厅背景：圣徽巨印 + 暖光斑，让大片空紫黑有内容 */
+.hub-screen{position:relative;overflow:hidden}
+.hub-mark{position:absolute;right:-110px;top:40px;width:700px;height:700px;
+  background-size:contain;background-repeat:no-repeat;background-position:center;
+  opacity:.085;filter:grayscale(1) brightness(1.7);pointer-events:none;z-index:0}
+.hub-glow{position:absolute;left:-160px;top:-120px;width:720px;height:720px;pointer-events:none;z-index:0;
+  background:radial-gradient(circle at 40% 40%,rgba(201,168,106,.10),rgba(120,90,200,.05) 45%,rgba(0,0,0,0) 70%)}
+.hub-screen .head,.hub-screen .hub,.hub-screen .ladder{position:relative;z-index:1}
+.mcard{box-shadow:inset 0 1px 0 rgba(255,255,255,.055),inset 0 -20px 34px -24px rgba(0,0,0,.75),
+  0 14px 30px -20px rgba(0,0,0,.95)}
+.panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -26px 40px -30px rgba(0,0,0,.8),
+  0 18px 36px -24px rgba(0,0,0,.95)}
+
 </style>
 </head>
 <body>
@@ -1914,7 +1927,7 @@ function drawSeqFxOver(ctx, u, s, t){
 }
 
 function drawUnitNew(ctx, u, t){
-  const s = u.st.size * 1.36 * (u.sizeMul || 1) * seqScale(u.seq);
+  const s = u.st.size * 1.58 * (u.sizeMul || 1) * seqScale(u.seq);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -4707,8 +4720,8 @@ class Battle {
 
     // 主光（v1.26.1）：整屏统一光源 —— 以前只有烘焙好的背景，缺一层"打光"，画面发平
     const ml = ctx.createRadialGradient(W*.36, -200, 60, W*.36, -200, W*.95);
-    ml.addColorStop(0, 'rgba(255,244,214,.14)');
-    ml.addColorStop(.40, 'rgba(206,216,255,.055)');
+    ml.addColorStop(0, 'rgba(255,244,214,.19)');
+    ml.addColorStop(.40, 'rgba(206,216,255,.075)');
     ml.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = ml; ctx.fillRect(0, 0, W, H);
 
@@ -4738,6 +4751,9 @@ class Battle {
     // 接触点热度（v1.26）
     scnCombatGlow(ctx, this);
 
+    // 光柱（v1.27）：从画面上方斜切下来的几束柔光，给战场一层"空气厚度"
+    scnGodRays(ctx, this.t, this.scene, this);
+
     // 前景层（v1.26）：底部暗雾 + 顶空薄纱 + 两端色温
     scnForeground(ctx, this.t, this.scene, this);
 
@@ -4748,11 +4764,56 @@ class Battle {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'overlay';
     const tint = ctx.createLinearGradient(0, 0, 0, ch);
-    tint.addColorStop(0, 'rgba(58,86,138,.16)');
-    tint.addColorStop(.52, 'rgba(40,30,72,.10)');
-    tint.addColorStop(1, 'rgba(168,104,58,.18)');
+    const gd = (this.scene && this.scene.grade) ||
+      ['rgba(58,86,138,.16)', 'rgba(40,30,72,.10)', 'rgba(168,104,58,.18)'];
+    tint.addColorStop(0, gd[0]);
+    tint.addColorStop(.52, gd[1]);
+    tint.addColorStop(1, gd[2]);
     ctx.fillStyle = tint;
     ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+
+    // 泛光（v1.27）：把塔光、法术、亮部扩散成光晕，画面才有"发光"的质感
+    if(!(OPTS && OPTS.lite)){
+      const bw = Math.max(64, Math.round(cw / 4)), bh = Math.max(64, Math.round(ch / 4));
+      if(!this._bl || this._bl.width !== bw || this._bl.height !== bh){
+        this._bl = document.createElement('canvas');
+        this._bl.width = bw; this._bl.height = bh;
+        this._blx = this._bl.getContext('2d');
+      }
+      // 泛光层隔帧重算（柔光本来就慢），把每帧的滤波成本砍一半
+      this._blTick = ((this._blTick || 0) + 1) % 2;
+      if(!this._blFilled || this._blTick === 1){
+        const bx = this._blx;
+        bx.setTransform(1, 0, 0, 1, 0, 0);
+        bx.globalCompositeOperation = 'source-over';
+        bx.clearRect(0, 0, bw, bh);
+        bx.drawImage(ctx.canvas, 0, 0, cw, ch, 0, 0, bw, bh);
+        bx.globalCompositeOperation = 'multiply';
+        bx.fillStyle = 'rgba(120,120,120,1)';
+        bx.fillRect(0, 0, bw, bh);
+        bx.globalCompositeOperation = 'source-over';
+        this._blFilled = true;
+      }
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.48;
+      ctx.filter = 'blur(10px)';
+      ctx.drawImage(this._bl, 0, 0, cw, ch);
+      ctx.filter = 'none';
+      ctx.restore();
+    }
+
+    // 中间调提亮（v1.27）：整屏一层极淡的冷光，把画面从"死黑"拉回中间调
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    const liftG = ctx.createRadialGradient(cw*0.5, ch*0.20, 40, cw*0.5, ch*0.58, Math.max(cw,ch)*0.9);
+    liftG.addColorStop(0, 'rgba(126,146,196,.060)');
+    liftG.addColorStop(.55, 'rgba(72,82,124,.032)');
+    liftG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = liftG; ctx.fillRect(0, 0, cw, ch);
     ctx.restore();
 
     // 低血警示（屏幕空间）
@@ -5439,6 +5500,8 @@ function hubHtml(){
     </div>`;
   }
   return `<section class="screen on hub-screen" style="justify-content:center;padding-top:16px">
+    <div class="hub-mark" style="background-image:url('${SIGIL_IMG[s.pathId] || ''}')"></div>
+    <div class="hub-glow"></div>
     <div class="head">
       <div style="display:flex;align-items:center;gap:14px">
         <img class="hub-crest" src="${SIGIL_IMG[s.pathId] || ''}" alt="${p.name}">
@@ -6479,6 +6542,7 @@ window.__SCNREADY = Promise.all(Object.keys(SCN_SKY).map(function(k){
 
 const SCN_LIST = [
   { k:'tingen',
+    grade:['rgba(40,74,132,.18)','rgba(28,22,52,.10)','rgba(196,124,60,.20)'],
     name:'廷根 · 雨夜',
     sky:['#0a1220','#111c2c','#050810'], glow:'rgba(120,162,214,.17)',
     orb:{x:.50,y:158,r:186,c:'rgba(228,238,248,.14)',rings:1},
@@ -6487,6 +6551,7 @@ const SCN_LIST = [
     floor:'stone', weather:'rain', fog:.55, lamp:'rgba(255,206,130,.50)' },
 
   { k:'fog',
+    grade:['rgba(120,96,64,.16)','rgba(60,48,36,.10)','rgba(210,150,70,.18)'],
     name:'贝克兰德 · 大雾霾',
     sky:['#171518','#221d1c','#0a0908'], glow:'rgba(226,196,140,.14)',
     orb:{x:.42,y:176,r:206,c:'rgba(240,222,180,.12)',rings:0},
@@ -6495,6 +6560,7 @@ const SCN_LIST = [
     floor:'stone', weather:'fog', fog:1.15, lamp:'rgba(255,196,110,.42)' },
 
   { k:'port',
+    grade:['rgba(30,70,120,.20)','rgba(16,28,50,.12)','rgba(120,180,220,.12)'],
     name:'班西港 · 风暴',
     sky:['#0a1524','#122638','#04070c'], glow:'rgba(110,170,220,.20)',
     orb:{x:.62,y:138,r:172,c:'rgba(200,226,250,.12)',rings:0},
@@ -6503,6 +6569,7 @@ const SCN_LIST = [
     floor:'water', weather:'storm', fog:.75, lamp:'rgba(140,200,240,.45)' },
 
   { k:'dunes',
+    grade:['rgba(120,60,110,.16)','rgba(90,50,30,.10)','rgba(230,140,60,.22)'],
     name:'南大陆 · 黄沙陵寝',
     sky:['#241a16','#3a2a1e','#120c09'], glow:'rgba(240,180,110,.18)',
     orb:{x:.34,y:150,r:196,c:'rgba(255,214,150,.20)',rings:0},
@@ -6511,6 +6578,7 @@ const SCN_LIST = [
     floor:'sand', weather:'sand', fog:.35, lamp:'rgba(255,190,110,.42)' },
 
   { k:'raid',
+    grade:['rgba(140,40,40,.18)','rgba(80,26,24,.12)','rgba(240,120,50,.22)'],
     name:'贝克兰德 · 空袭',
     sky:['#1b1016','#2c1620','#0a0509'], glow:'rgba(240,120,90,.18)',
     orb:{x:.66,y:144,r:180,c:'rgba(255,150,110,.16)',rings:0},
@@ -6519,6 +6587,7 @@ const SCN_LIST = [
     floor:'stone', weather:'ember', fog:.6, lamp:'rgba(255,150,100,.5)' },
 
   { k:'waste',
+    grade:['rgba(70,50,130,.18)','rgba(40,30,70,.12)','rgba(150,120,210,.14)'],
     name:'神弃之地 · 荒原',
     sky:['#0b0a16','#16122a','#05040a'], glow:'rgba(150,120,220,.16)',
     orb:{x:.5,y:168,r:210,c:'rgba(180,160,240,.10)',rings:1},
@@ -6527,6 +6596,7 @@ const SCN_LIST = [
     floor:'ash', weather:'ash', fog:.7, lamp:'rgba(180,150,230,.4)' },
 
   { k:'giant',
+    grade:['rgba(60,80,140,.16)','rgba(60,60,80,.10)','rgba(250,190,110,.18)'],
     name:'巨人王庭 · 黎明',
     sky:['#1a1b2c','#3a3140','#0b0a12'], glow:'rgba(255,214,150,.20)',
     orb:{x:.5,y:168,r:230,c:'rgba(255,232,190,.18)',rings:1},
@@ -6535,6 +6605,7 @@ const SCN_LIST = [
     floor:'snow', weather:'snow', fog:.5, lamp:'rgba(255,220,160,.55)' },
 
   { k:'utopia',
+    grade:['rgba(150,90,140,.16)','rgba(80,60,90,.10)','rgba(240,170,200,.16)'],
     name:'乌托邦 · 秘偶城镇',
     sky:['#1a1420','#2a1f30','#0a070d'], glow:'rgba(226,150,200,.16)',
     orb:{x:.5,y:164,r:196,c:'rgba(255,214,236,.14)',rings:1},
@@ -6543,6 +6614,7 @@ const SCN_LIST = [
     floor:'brick', weather:'petal', fog:.55, lamp:'rgba(255,190,220,.5)' },
 
   { k:'war',
+    grade:['rgba(90,50,140,.18)','rgba(60,30,60,.12)','rgba(250,180,90,.20)'],
     name:'诸神混战 · 神国',
     sky:['#141026','#2a1a34','#080510'], glow:'rgba(230,170,120,.20)',
     orb:{x:.5,y:150,r:210,c:'rgba(255,220,170,.16)',rings:1},
@@ -6551,6 +6623,7 @@ const SCN_LIST = [
     floor:'stone', weather:'bolt', fog:.6, lamp:'rgba(255,200,140,.5)' },
 
   { k:'god',
+    grade:['rgba(70,60,160,.20)','rgba(40,30,90,.12)','rgba(170,150,255,.16)'],
     name:'源堡 · 愚者登神',
     sky:['#0a0818','#1a1030','#04020a'], glow:'rgba(180,150,255,.20)',
     orb:{x:.5,y:164,r:236,c:'rgba(240,230,255,.20)',rings:1},
@@ -6760,15 +6833,33 @@ function scnLanes(x, sc){
   x.save();
   x.beginPath(); x.rect(0, DECK, W, H-DECK); x.clip();
 
-  // 地面横纹（近疏远密的反向：越近越大）
-  let yy = DECK + 7, step = 8, k2 = 0;
-  while(yy < H + 40){
-    x.strokeStyle = 'rgba(255,255,255,' + Math.max(0.012, 0.052 - k2*0.004).toFixed(3) + ')';
-    x.lineWidth = 1;
-    x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke();
-    x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 1.6;
-    x.beginPath(); x.moveTo(0, yy+1.6); x.lineTo(W, yy+1.6); x.stroke();
-    yy += step; step *= 1.22; k2++;
+  // 梯形石板（v1.27）：砖缝向消失点收敛，近处砖大、远处砖小，地面才有真透视
+  if(sc.floor === 'stone' || sc.floor === 'brick'){
+    const VP = W * 0.5, NC = 26;
+    let rowY = DECK + 0.5, rowH = 4.6, row = 0;
+    while(rowY < H + 18 && row < 22){
+      const yb = rowY + rowH;
+      const z0 = Math.max(0, (rowY - DECK) / (H - DECK));
+      const z1 = Math.min(1.5, (yb - DECK) / (H - DECK));
+      const k0 = 0.26 + 0.92 * z0 * z0;
+      const k1 = 0.26 + 0.92 * z1 * z1;
+      for(let c = 0; c < NC; c++){
+        const a0 = (c / NC - 0.5) * 1.72, b0 = ((c + 1) / NC - 0.5) * 1.72;
+        const v = scnHash(row * 313 + c * 17 + 5);
+        x.beginPath();
+        x.moveTo(VP + a0 * W * k0, rowY);
+        x.lineTo(VP + b0 * W * k0, rowY);
+        x.lineTo(VP + b0 * W * k1, yb);
+        x.lineTo(VP + a0 * W * k1, yb);
+        x.closePath();
+        x.fillStyle = 'rgba(255,255,255,' + (0.006 + v * 0.026).toFixed(3) + ')';
+        x.fill();
+        x.strokeStyle = 'rgba(0,0,0,' + (0.26 - row * 0.007).toFixed(3) + ')';
+        x.lineWidth = 1;
+        x.stroke();
+      }
+      rowY = yb; rowH *= 1.17; row++;
+    }
   }
   // 竖向透视缝
   for(let xx=-260; xx<=W+260; xx+=72){
@@ -6804,6 +6895,20 @@ function scnLanes(x, sc){
     }
   }
 
+  // 地面光照分层（v1.27）：地平线受天光偏亮、中段有主光、近处衰减，平面才有纵深
+  const gls = x.createLinearGradient(0, DECK, 0, H);
+  gls.addColorStop(0, 'rgba(255,248,232,.090)');
+  gls.addColorStop(.10, 'rgba(255,248,232,.040)');
+  gls.addColorStop(.30, 'rgba(255,242,224,.012)');
+  gls.addColorStop(.62, 'rgba(0,0,0,.09)');
+  gls.addColorStop(1, 'rgba(0,0,0,.30)');
+  x.fillStyle = gls; x.fillRect(0, DECK, W, H-DECK);
+
+  const keyG = x.createRadialGradient(W*.40, DECK+96, 20, W*.40, DECK+96, 520);
+  keyG.addColorStop(0, 'rgba(255,240,210,.075)');
+  keyG.addColorStop(1, 'rgba(255,240,210,0)');
+  x.fillStyle = keyG; x.fillRect(0, DECK, W, H-DECK);
+
   // 5 条战道：交替明暗 + 台阶前缘（暗影+高光）
   LY.forEach((ly, i) => {
     const dark = i % 2 === 0;
@@ -6829,7 +6934,7 @@ function scnLanes(x, sc){
   // 近处压暗
   const front = x.createLinearGradient(0, 512, 0, H);
   front.addColorStop(0,'rgba(2,3,8,0)');
-  front.addColorStop(1,'rgba(2,3,8,.55)');
+  front.addColorStop(1,'rgba(2,3,8,.34)');
   x.fillStyle = front; x.fillRect(0, 512, W, H-512);
 }
 
@@ -7069,7 +7174,7 @@ function SCN_BUILD(sc){
   // 暗角
   const vg = x.createRadialGradient(W/2, H*0.50, H*0.48, W/2, H*0.50, H*1.12);
   vg.addColorStop(0,'rgba(0,0,0,0)');
-  vg.addColorStop(1,'rgba(0,0,0,.48)');
+  vg.addColorStop(1,'rgba(0,0,0,.32)');
   x.fillStyle = vg; x.fillRect(0,0,W,H);
 
   return c;
@@ -7308,6 +7413,33 @@ function scnForeground(ctx, t, sc, b){
   g2.addColorStop(1, 'rgba(4,4,10,0)');
   ctx.fillStyle = g2; ctx.fillRect(0, 0, W, 160);
 
+  // 近景剪影（v1.27）：脚下一道起伏的积石与断柱，移动比地面更快，把画面压出景深
+  {
+    const cam = (b && b.camX) || 0;
+    const par = cam * 1.18;
+    const baseY = 604;
+    const off = -(par % 560) - 620;
+    ctx.beginPath();
+    ctx.moveTo(off, H + 60);
+    let cx2 = off, i2 = 0;
+    while(cx2 < W + 140){
+      const w2 = 60 + scnHash(i2 * 7 + 11) * 92;
+      const h2 = 10 + scnHash(i2 * 13 + 3) * 40;
+      ctx.lineTo(cx2 + w2 * 0.16, baseY - h2 * 0.66);
+      ctx.lineTo(cx2 + w2 * 0.44, baseY - h2);
+      ctx.lineTo(cx2 + w2 * 0.70, baseY - h2 * 0.58);
+      ctx.lineTo(cx2 + w2 * 0.92, baseY - h2 * 0.24);
+      cx2 += w2; i2++;
+    }
+    ctx.lineTo(cx2 + 120, H + 60);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(2,2,6,.95)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,228,186,.075)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
   // 两端色温：左金右血，强化"两个阵营"
   const pulse = 0.86 + 0.14 * Math.sin(t * 1.6);
   const l = ctx.createLinearGradient(0, 0, 240, 0);
@@ -7318,6 +7450,32 @@ function scnForeground(ctx, t, sc, b){
   r.addColorStop(0, 'rgba(192,80,77,' + (0.16 * pulse).toFixed(3) + ')');
   r.addColorStop(1, 'rgba(192,80,77,0)');
   ctx.fillStyle = r; ctx.fillRect(W - 240, 0, 240, H);
+}
+
+/* 光柱（v1.27）：斜向柔光帘，让空气有厚度，不是干画一张背景 */
+function scnGodRays(ctx, t, sc, b){
+  if(!sc || !b) return;
+  const warm = (sc.k==='dunes' || sc.k==='giant' || sc.k==='war' || sc.k==='god' || sc.k==='raid');
+  const col = warm ? '255,228,176' : '196,216,250';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let i = 0; i < 3; i++){
+    const base = W * (0.10 + i * 0.33) + Math.sin(t * 0.09 + i * 1.7) * 54;
+    const wTop = 48 + i * 12, wBot = 150 + i * 30;
+    const g = ctx.createLinearGradient(base, 0, base + wBot * 0.55, GROUND);
+    g.addColorStop(0, 'rgba(' + col + ',' + (0.058 - i * 0.013).toFixed(3) + ')');
+    g.addColorStop(.72, 'rgba(' + col + ',' + (0.022 - i * 0.005).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + col + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(base, -60);
+    ctx.lineTo(base + wTop, -60);
+    ctx.lineTo(base + wTop + wBot, GROUND);
+    ctx.lineTo(base + wBot, GROUND);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* 接触点热度（v1.26）：两军前沿交汇处的地面灼光与火星，让"正在打"看得出来 */
@@ -8288,6 +8446,14 @@ function scnDrawBase(ctx, b, side){
   const foe = side === 'right';
 
   ctx.save();
+
+  // 大范围环境光（v1.27）：基地是战场唯一的光源，周围地面要跟着亮起来
+  const amb = ctx.createRadialGradient(x, GROUND - 10, 20, x, GROUND - 10, 440);
+  amb.addColorStop(0, glow + (0.115 * pulse).toFixed(3) + ')');
+  amb.addColorStop(.45, glow + (0.042 * pulse).toFixed(3) + ')');
+  amb.addColorStop(1, glow + '0)');
+  ctx.fillStyle = amb;
+  ctx.fillRect(x - 450, GROUND - 320, 900, 400);
 
   // 地面光池
   const pool = ctx.createRadialGradient(x, GROUND + 4, 4, x, GROUND + 4, 96);
@@ -9266,7 +9432,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.26.1';
+const APP_VER = '1.27.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
