@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.28.0</title>
+<title>诡秘对抗赛 v1.29.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -808,7 +808,7 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 /* 战场：暗角收边 + 画布提亮 */
 .arena:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
   box-shadow:inset 0 0 100px rgba(0,0,0,.72),inset 0 18px 40px rgba(0,0,0,.35)}
-#cv{filter:brightness(1.07) contrast(1.03) saturate(1.04)}
+#cv{filter:brightness(1.03) contrast(1.16) saturate(1.18)}
 
 /* 悬浮介绍：提高可读性 */
 #utip{padding:12px 14px!important;font-size:11.5px!important;line-height:1.7!important}
@@ -1922,6 +1922,23 @@ function drawSeqFxUnder(ctx, u, s, t){
   const baseY = s*0.32;
   ctx.save();
   ctx.translate(0, baseY);
+  /* v1.29 接地投影：原来只有发光法阵，没有暗影，单位看着像浮在地面上。
+     先压一层扁椭圆黑影（越靠脚越实），再加一道接触暗线，人才真正"站"在地上。 */
+  {
+    const sw = s*0.86, sh = s*0.30;
+    const sg2 = ctx.createRadialGradient(0, 0, 0, 0, 0, sw);
+    sg2.addColorStop(0, 'rgba(0,0,0,.62)');
+    sg2.addColorStop(.55, 'rgba(0,0,0,.30)');
+    sg2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.scale(1, sh/sw);
+    ctx.fillStyle = sg2;
+    ctx.beginPath(); ctx.arc(0, 0, sw, 0, 6.29); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,.42)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, s*0.40, s*0.13, 0, 0, 6.29); ctx.stroke();
+  }
   // 地面法阵：层数随序列增加
   const rings = Math.min(tier, 4);
   for(let k=0;k<=rings;k++){
@@ -2019,7 +2036,7 @@ function drawSeqFxOver(ctx, u, s, t){
 }
 
 function drawUnitNew(ctx, u, t){
-  const s = u.st.size * 1.58 * (u.sizeMul || 1) * seqScale(u.seq);
+  const s = u.st.size * 1.86 * (u.sizeMul || 1) * seqScale(u.seq);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -3698,7 +3715,7 @@ class Battle {
     this.hitStop = 0;
     this.camX = 0;
     this.camY = 0;
-    this.zoom = 1.14;     // 摄像机缩放（v1.26.1 默认略拉近：单位更打眼，又留得住天空）1 ~ 2.2
+    this.zoom = 1.42;     // 摄像机缩放（v1.29 再拉近：单位立起来，画面才有近景；玩家可用滚轮自调）1 ~ 2.2
     this.freeCam = false; // 手动操控后暂停自动跟随
     this.tickAcc = 0;
     this.scene = SCN_OF(cfg);
@@ -4761,7 +4778,7 @@ class Battle {
     this.camClamp();
   }
   resetCam(){
-    this.zoom = 1.14; this.camY = 0; this.freeCam = false; this.camClamp();
+    this.zoom = 1.42; this.camY = 0; this.freeCam = false; this.camClamp();
   }
 
   /* ---------- 渲染 ---------- */
@@ -9525,7 +9542,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.28.0';
+const APP_VER = '1.29.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
