@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.20.0</title>
+<title>诡秘对抗赛 v1.21.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3268,6 +3268,7 @@ class Battle {
     this.availPath = {left: cfg.playerPaths, right: [cfg.enemyPath]};
     this.rankTier = cfg.enemyTier;
     this.camShake = 0;
+    this.hitStop = 0;
     this.camX = 0;
     this.camY = 0;
     this.zoom = 1;        // 摄像机缩放 1 ~ 2.2
@@ -3538,8 +3539,7 @@ class Battle {
   baseOf(side){ return side==='left' ? {x:LEFT_BASE, side:'left'} : {x:RIGHT_BASE, side:'right'}; }
 
   /* ---------- 伤害 ---------- */
-  damage(src, tgt, amount, opt){
-    opt = opt || {};
+  damage(src, tgt, amount, opt){    opt = opt || {};
     if(tgt.dead) return 0;
     let raw = amount;
     if(tgt.markT>0) raw *= (1+tgt.markV);
@@ -3556,6 +3556,7 @@ class Battle {
     if(dmg<=0) return 0;
     tgt.hp -= dmg;
     if(!opt.dot) tgt.hitT = .18;
+    if(!opt.dot) this.hitStopFor(src, dmg, tgt, opt);
     this.dealt[src.side] += dmg;
     // 吸血
     if(src.ls && !opt.noLifesteal){
@@ -3573,6 +3574,24 @@ class Battle {
     }
     if(tgt.hp<=0) this.kill(tgt, src.side, src);
     return dmg;
+  }
+
+  /* 顿帧时长：序列越高、伤害越重、出暴击，冻结越久；封顶 100 毫秒，避免拖慢节奏
+     关键是真实时间冷却：混战时每帧都有人命中，若不限频，冻结会被不断刷新，对局等于卡住 */
+  hitStopFor(src, dmg, tgt, opt){
+    if(!src || !src.seq) return;              // 爆炸伪源没有序列，不顿帧
+    if(this.over || this.replayMode || this.paused) return;
+    if(this.netRole === 'client') return;     // 客机不本地推进模拟
+    try{ if(OPTS && (OPTS.lite || OPTS.hs === 0)) return; }catch(e){}
+    if(seqFx(src.seq) < 3) return;            // 先只给序列 3 以上
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now()/1000 : Date.now()/1000;
+    if(now - (this.hsLast || 0) < 0.30) return;  // 0.3 秒真实时间最多顿一次，最多拖慢约 20%
+    this.hsLast = now;
+    let ms = 0.026 + (10 - src.seq) * 0.0042; // 序列 3 ≈ 55ms，序列 1 ≈ 64ms
+    if(tgt && dmg > tgt.maxHp * 0.40) ms += 0.022;
+    if(opt && opt.crit) ms += 0.018;
+    ms = Math.min(0.10, ms);
+    this.hitStop = Math.max(this.hitStop || 0, ms);
   }
 
   kill(u, killerSide, killer){
@@ -3786,6 +3805,17 @@ class Battle {
   update(dt){
     if(this.replayMode){ this.replayTick(dt); return; }
     if(this.over || this.paused) return;
+    /* 打击顿帧：命中瞬间把战场冻结几十毫秒。时间不走、单位不动、金币不进，
+       只有特效与受击闪光继续推进，重击才有重量。 */
+    if(this.hitStop > 0){
+      this.hitStop = Math.max(0, this.hitStop - dt);
+      this.camShake *= 0.90;
+      for(const f of this.fx){ f.life -= dt; if(f.vy!==undefined) f.y += f.vy*dt; if(f.vx!==undefined){ f.x+=f.vx*dt; f.vy+=260*dt; } }
+      this.fx = this.fx.filter(f=>f.life>0);
+      if(this.fx.length>220) this.fx.splice(0, this.fx.length-220);
+      this.updateCam(dt * 0.18);
+      return;
+    }
     this.t += dt;
     if(this.netRole === 'client'){
       this.updateCam(dt);
@@ -7409,7 +7439,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.20.0';
+const APP_VER = '1.21.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7542,7 +7572,7 @@ function openVolPanel(){
     </div>
     <div class="set-row">
       <label>背景音乐</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 9 首曲目，含原创录音，可随时切换</span></div>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
@@ -7580,7 +7610,7 @@ function openSettings(){
     </div>
     <div class="set-row">
       <label>背景音乐</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 9 首曲目，含原创录音，可随时切换</span></div>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
@@ -7638,6 +7668,11 @@ function openSettings(){
       <label>操作按键</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">暂停、镜头复位、缩放与左右平移都可自定义</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiKeymap">改 键</button>
+    </div>
+    <div class="set-row">
+      <label>打击顿帧</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">高序列命中瞬间冻结几十毫秒，重击更有重量</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiHsSet" id="setHs">${OPTS.hs?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>战斗特效</label>
@@ -7846,6 +7881,13 @@ document.addEventListener('click', ev=>{
     const d3 = $('#setDmg'); if(d3) d3.textContent = OPTS.dmg?'开 启':'关 闭';
     if(state.battle){ state.battle.camShake = 0; }
     toast(OPTS.lite ? '低配模式已开启：震动与伤害数字关闭' : '低配模式已关闭');
+  }
+  else if(act==='uiHsSet'){
+    SFX.click();
+    OPTS.hs = OPTS.hs ? 0 : 1;
+    saveOpts();
+    const h1 = $('#setHs'); if(h1) h1.textContent = OPTS.hs?'开 启':'关 闭';
+    toast(OPTS.hs ? '打击顿帧已开启' : '打击顿帧已关闭');
   }
   else if(act==='uiFxSet'){
     SFX.click();
@@ -8111,7 +8153,7 @@ function keyLabel(code){
   return code.replace(/^(Arrow|Numpad)/,'');
 }
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 0, uiScale: 1, fx: 2, keys: Object.assign({}, DEF_KEYS) };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 0, uiScale: 1, fx: 2, hs: 1, keys: Object.assign({}, DEF_KEYS) };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -8127,6 +8169,7 @@ const OPTS = (function(){
         if(j.autoWave != null) o.autoWave = j.autoWave ? 1 : 0;
         if([0.9,1,1.1,1.25].indexOf(j.uiScale) >= 0) o.uiScale = j.uiScale;
         if(j.fx === 0 || j.fx === 1 || j.fx === 2 || j.fx === 3) o.fx = j.fx;
+        if(j.hs != null) o.hs = j.hs ? 1 : 0;
         if(j.keys && typeof j.keys === 'object'){
           for(var k in DEF_KEYS){
             if(typeof j.keys[k] === 'string' && /^[A-Za-z0-9]+$/.test(j.keys[k])) o.keys[k] = j.keys[k];
@@ -9268,6 +9311,31 @@ function runSelfTest(){
       const trailInit = Array.isArray(u1.trail) && u1.spawnT > 0;
       ok('seq fx tier', mono && n1 > n8 && n1 >= 10 && trailInit, 'tiers=' + tiers.join('') + ' fx9=' + n8 + ' fx1=' + n1);
     }catch(e){ ok('seq fx tier', false, e.message); }
+
+    // 6c) 打击顿帧：序列 3 以上命中触发，序列 9 不触发，冻结期间时间不推进
+    try{
+      const b3 = new Battle(Object.assign(baseCfg(), {mode:'train', title:'hs', isUnlocked:function(){ return true; }}));
+      b3.computeAuras();
+      const atk3 = b3.spawn('left', b3.cfg.pathId, 3);
+      const atk9 = b3.spawn('left', b3.cfg.pathId, 9);
+      const tar = b3.spawn('right', b3.cfg.enemyPath, 9);
+      b3.hitStop = 0; b3.damage(atk9, tar, 10); const hs9 = b3.hitStop;
+      b3.hitStop = 0; b3.damage(atk3, tar, 10); const hs3 = b3.hitStop;
+      b3.damage(atk3, tar, 10); const hs3b = b3.hitStop;   // 0.3 秒内第二次应被冷却挡下，值不变
+      const t0 = b3.t; b3.update(1/60); const frozen = Math.abs(b3.t - t0) < 1e-9;
+      // 压力：满场高序列互殴，时间不能被冻死
+      const b4 = new Battle(Object.assign(baseCfg(), {mode:'train', title:'hs2', isUnlocked:function(){ return true; }}));
+      for(let i=0;i<6;i++){
+        const a = b4.spawn('left', b4.cfg.pathId, 1+(i%3));
+        const c = b4.spawn('right', b4.cfg.enemyPath, 1+(i%3));
+        a.x = 700 + (i-2)*22; c.x = 704 + (i-2)*22;
+      }
+      const tp0 = b4.t;
+      for(let i=0;i<600;i++) b4.update(1/60);
+      const adv = b4.t - tp0;
+      ok('hitstop', hs9 === 0 && hs3 > 0.02 && hs3 <= 0.1 && hs3b === hs3 && frozen && adv > 6,
+        'hs9=' + hs9.toFixed(3) + ' hs3=' + hs3.toFixed(3) + ' again=' + hs3b.toFixed(3) + ' frozen=' + frozen + ' adv=' + adv.toFixed(2));
+    }catch(e){ ok('hitstop', false, e.message); }
 
     // 7) 成就触发不炸
     try{

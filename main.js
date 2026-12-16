@@ -100,6 +100,20 @@ async function runShots(dirName) {
   await click('[data-act="uiSettings"]');
   await sleep(700);
   await snap('02-settings');
+  // 设置页底部：战斗特效 / 打击顿帧 / 低配这几行在这里
+  await ev(`(function(){
+    try{
+      var els = document.querySelectorAll('div');
+      var n = 0;
+      for(var i=0;i<els.length;i++){
+        var e = els[i];
+        if(e.scrollHeight > e.clientHeight + 40 && e.clientHeight > 220){ e.scrollTop = e.scrollHeight; n++; }
+      }
+      return 'scrolled=' + n;
+    }catch(err){ return 'ERR ' + err.message; }
+  })()`).then((r) => writeLog('SHOT settings-bottom ' + r));
+  await sleep(500);
+  await snap('02b-settings-bottom');
   await click('[data-act="uiClose"]');
   await sleep(500);
 
