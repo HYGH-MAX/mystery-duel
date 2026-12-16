@@ -191,6 +191,26 @@ async function runShots(dirName) {
   await sleep(420);
   await snap('09b-fx-ladder');
 
+  // 出生点堵塞复查：基地门口连造 12 个，跑 1.2 秒看看是否还会堆成一坨
+  await ev(`(function(){
+    try{
+      var cfg = baseCfg();
+      Object.assign(cfg, {mode:'rank', enemyTier:6, enemyIncome:0, baseHp:99999, aiPace:999, aiSmart:0, aiStyle:'steady', title:'出生点复查'});
+      startBattle(cfg);
+      var b = state.battle;
+      b.units.length = 0;
+      for(var i=0;i<12;i++) b.spawn('left', cfg.pathId, 1+(i%4));
+      var foe = b.spawn('right', cfg.enemyPath, 3);
+      foe.x = 1200; foe.spd = 0; foe.range = 900;
+      for(var k=0;k<72;k++) b.update(1/60);
+      b.zoom = 0.92; b.camX = 0; b.camY = 0;
+      var near = b.units.filter(function(u){ return !u.dead && u.side==='left' && u.x < LEFT_BASE+150; }).length;
+      return 'near=' + near + ' total=' + b.units.length;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT spawn-jam ' + r));
+  await sleep(380);
+  await snap('09c-spawn-jam');
+
   // 无尽波次面板：推平一波后应停下等玩家选择
   await ev(`(function(){
     try{

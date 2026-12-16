@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.21.0</title>
+<title>诡秘对抗赛 v1.21.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3370,7 +3370,8 @@ class Battle {
       name: st.name, color: st.color, arch: st.arch,
       hp: st.hp, maxHp: st.hp, atk: st.atk, spd: st.spd,
       range: st.range, interval: st.interval,
-      x: side==='left' ? LEFT_BASE+34 : RIGHT_BASE-34,
+      // 出生点带一点前后/上下抖动，避免同一波几个兵落在同一个像素点上互相堵死
+      x: (side==='left' ? LEFT_BASE+34 : RIGHT_BASE-34) + (side==='left' ? 1 : -1) * rand(0,24),
       y: (() => {
         const LANES = [324, 368, 412, 456, 500];
         let best = LANES[0], bc = 1e9;
@@ -3379,7 +3380,7 @@ class Battle {
           for(const o of this.units) if(!o.dead && o.side===side && Math.abs(o.y-ly) < 30) c++;
           if(c < bc){ bc = c; best = ly; }
         }
-        return best + rand(-6,6);
+        return best + rand(-13,13);
       })(),
       dir: side==='left' ? 1 : -1,
       atkTimer: rand(0,0.3), hits: 0, dead: false,
@@ -3936,18 +3937,39 @@ class Battle {
           u.atkTimer -= dt;
           if(u.atkTimer<=0){ u.atkTimer = u.interval; this.attack(u, tgt); }
         } else if(inRange){
-          // 已在射程内但高度差过大：回到自己的道，不越过敌人
-          u.y += Math.sign(u.laneY-u.y) * Math.min(spd*1.1, 66) * dt;
-          if(dy > 170) u.x += dir*spd*0.30*dt;
+          /* 射程内但打不着，原来只会"回到自己的道"然后站着干等：
+             - 目标已经被自己越过（dx<-10），会永远停在原地不推线
+             - dy 在 132~170 之间，既够不着又不前进
+             现在改成朝目标高度靠过去，越过了就继续推线。 */
+          const ty = Math.abs(tgt.y - u.y) > 8 ? tgt.y : u.laneY;
+          u.y += Math.sign(ty-u.y) * Math.min(spd*1.15, 70) * dt;
+          if(dx < -10) u.x += dir*spd*0.8*dt;
+          else if(dy > 145) u.x += dir*spd*0.32*dt;
         } else {
-          let jam = false;
+          /* 前排让路：原来被挡住只以 14% 速度往前蹭，同一道上排三四个人就会挤成死堆，
+             看上去像卡在出生点。改成沿空的一侧错车、同时保留 42% 前进，队列会自己散开。 */
+          let jamY = 0;
           for(const o of this.units){
             if(o===u || o.dead || o.side!==u.side) continue;
             const gx = (o.x-u.x)*dir;
-            if(gx>0 && gx<40 && Math.abs(o.y-u.y)<24){ jam = true; break; }
+            if(gx>0 && gx<42 && Math.abs(o.y-u.y)<26){
+              // y 相同时按 id 分上下，避免整队朝同一边漂
+              jamY = (u.y > o.y+2) ? 1 : (u.y < o.y-2 ? -1 : (u.id % 2 ? 1 : -1));
+              break;
+            }
           }
-          u.x += dir*spd*(jam?0.14:1)*dt;
-          if(Math.abs(u.laneY-u.y) > 4) u.y += Math.sign(u.laneY-u.y) * Math.min(spd*0.7, 44) * dt;
+          if(jamY){
+            let ny = u.y + jamY * Math.min(spd*0.95, 60) * dt;
+            if(ny <= 268 || ny >= 552){        // 到边就反弹，不把整队挤出战场
+              jamY = -jamY;
+              ny = u.y + jamY * Math.min(spd*0.95, 60) * dt;
+            }
+            u.y = ny; u.laneY = ny;
+            u.x += dir*spd*0.42*dt;
+          } else {
+            u.x += dir*spd*dt;
+            if(Math.abs(u.laneY-u.y) > 4) u.y += Math.sign(u.laneY-u.y) * Math.min(spd*0.7, 44) * dt;
+          }
         }
         if(u.fearT>0) u.x -= dir*spd*1.2*dt;
       } else {
@@ -7439,7 +7461,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.21.0';
+const APP_VER = '1.21.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -9336,6 +9358,25 @@ function runSelfTest(){
       ok('hitstop', hs9 === 0 && hs3 > 0.02 && hs3 <= 0.1 && hs3b === hs3 && frozen && adv > 6,
         'hs9=' + hs9.toFixed(3) + ' hs3=' + hs3.toFixed(3) + ' again=' + hs3b.toFixed(3) + ' frozen=' + frozen + ' adv=' + adv.toFixed(2));
     }catch(e){ ok('hitstop', false, e.message); }
+
+    // 6d) 出生点不堵：同一波连造 10 个不该全叠在同一个像素；被前排挡住时要错车，不能原地蹭
+    try{
+      const b5 = new Battle(Object.assign(baseCfg(), {mode:'train', title:'jam', isUnlocked:function(){ return true; }}));
+      b5.computeAuras();
+      for(let i=0;i<10;i++) b5.spawn('left', b5.cfg.pathId, 1+(i%4));
+      const spread = new Set(b5.units.map(function(u){ return Math.round(u.y); })).size;
+      b5.units.length = 0; b5.fx.length = 0;
+      const lead = b5.spawn('left', b5.cfg.pathId, 3);
+      const back = b5.spawn('left', b5.cfg.pathId, 3);
+      lead.x = 260; back.x = 240;
+      lead.y = back.y = 400; lead.laneY = back.laneY = 400;
+      const foe = b5.spawn('right', b5.cfg.enemyPath, 3); foe.x = 1400;
+      const x0 = back.x, y0 = back.y;
+      for(let i=0;i<60;i++) b5.update(1/60);
+      const dx = back.x - x0, dy = Math.abs(back.y - y0);
+      ok('spawn no jam', spread >= 6 && dx > 18 && dy > 3,
+        'spread=' + spread + ' dx=' + dx.toFixed(1) + ' dy=' + dy.toFixed(1));
+    }catch(e){ ok('spawn no jam', false, e.message); }
 
     // 7) 成就触发不炸
     try{
