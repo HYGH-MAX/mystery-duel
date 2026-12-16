@@ -43,7 +43,7 @@ function loadState() {
 }
 
 function restoreState() {
-  const def = { width: 1440, height: 900, x: undefined, y: undefined, maximized: false };
+  const def = { width: 1920, height: 1080, x: undefined, y: undefined, maximized: false };
   const s = loadState();
   if (!s) return def;
   const state = { ...def, ...s };
@@ -93,7 +93,7 @@ async function runShots(dirName) {
   win.setBounds({ x: -4000, y: 40, width: 1000, height: 600 });
   await sleep(1600);
   await snap('00-hub-small');
-  win.setBounds({ x: -4000, y: 40, width: 1440, height: 900 });
+  win.setBounds({ x: -4000, y: 40, width: 1920, height: 1080 });
   await sleep(1600);
   await snap('01-hub');
 
@@ -154,7 +154,7 @@ async function runShots(dirName) {
   await snap('08-small-battle');
 
   // 动作演示：直接开一局带兵的对局，快进到接战并强制若干单位出招，抓动作中段
-  win.setBounds({ x: -4000, y: 40, width: 1440, height: 900 });
+  win.setBounds({ x: -4000, y: 40, width: 1920, height: 1080 });
   await sleep(600);
   await ev(`(function(){
     try{

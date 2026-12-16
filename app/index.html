@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.29.0</title>
+<title>诡秘对抗赛 v1.30.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1150,6 +1150,54 @@ html::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;o
 .panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -26px 40px -30px rgba(0,0,0,.8),
   0 18px 36px -24px rgba(0,0,0,.95)}
 
+/* ================= v1.30 版面基准 1920x1080 ================= */
+/* 内容容器：1180 -> 1660，1920 宽下左右各留 130，比例贴近概念稿 */
+.head,.wrap,.slots,.grid,.hub,.levels,.ladder,.codex,.ach-wrap,.help-wrap{width:min(1660px,94vw)}
+.hub{grid-template-columns:404px 1fr;gap:24px}
+.panel{padding:24px 26px}
+.panel h3{font-size:15px;letter-spacing:.26em;margin-bottom:16px}
+.kv{font-size:13.5px;padding:6.5px 0}
+.gold-big{font-size:34px}
+.mcard{padding:14px 22px 14px 24px}
+.mcard .mt{font-size:24px;letter-spacing:.15em}
+.mcard .ms{font-size:13.5px;line-height:1.74;max-width:88%}
+.mcard .mi{width:52px;height:52px;font-size:25px;right:18px;top:16px}
+.lad-row{gap:10px}
+.lad{height:142px}
+.lad .ln,.lad .ls{font-size:12px}
+.dock .ucard{flex:1 0 116px;min-width:116px;padding:9px 6px 10px}
+.dock .ucard .un{font-size:12.5px}
+.hud{font-size:13.5px}
+/* 战场：比例固定 1200/622，1920 窗口必然左右留边，把边做成舞台暗场而不是死黑 */
+.arena{background:radial-gradient(120% 128% at 50% 42%,#161226 0%,#0c0a16 46%,#06050c 78%,#040309 100%)}
+.arena:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+background:
+ radial-gradient(46% 80% at 0% 50%,rgba(122,96,190,.16),transparent 72%),
+ radial-gradient(46% 80% at 100% 50%,rgba(122,96,190,.16),transparent 72%),
+ repeating-linear-gradient(90deg,rgba(201,168,106,.05) 0 1px,transparent 1px 132px)}
+.mcard .ms{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ladder{margin-top:14px}
+.lad-h{margin-bottom:8px}
+.hub-screen .panel .btn.small{min-height:34px;padding:5px 10px}
+.hub-screen .head{margin-bottom:12px}
+
+/* v1.30 主菜单按钮列加宽（1920 下不再单薄） */
+.menu{width:min(468px,86vw)!important;gap:12px!important;margin-top:28px!important}
+.menu .btn{font-size:15px}
+/* v1.30 战场：画布左右边缘渐隐，消除硬边 */
+#cv{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);
+mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
+/* v1.30 低高度（含任务栏后的 1040 左右）兜底压缩，保证大厅一屏 */
+@media(max-height:1060px){
+  .lad{height:124px}
+  .mcard{padding:11px 20px 11px 22px}
+  .mcard .mt{font-size:22px}
+  .kv{font-size:12.5px;padding:5px 0}
+  .hub-screen .panel .btn.small{min-height:30px}
+}
+
+/* v1.30 主菜单整体下移，重心居中 */
+.menu-screen{padding-top:56px!important}
 </style>
 </head>
 <body>
@@ -3715,7 +3763,7 @@ class Battle {
     this.hitStop = 0;
     this.camX = 0;
     this.camY = 0;
-    this.zoom = 1.42;     // 摄像机缩放（v1.29 再拉近：单位立起来，画面才有近景；玩家可用滚轮自调）1 ~ 2.2
+    this.zoom = 1.58;     // 摄像机缩放（v1.30 按 1920 版面再拉近；玩家可用滚轮自调 1 ~ 2.2）
     this.freeCam = false; // 手动操控后暂停自动跟随
     this.tickAcc = 0;
     this.scene = SCN_OF(cfg);
@@ -4778,7 +4826,7 @@ class Battle {
     this.camClamp();
   }
   resetCam(){
-    this.zoom = 1.42; this.camY = 0; this.freeCam = false; this.camClamp();
+    this.zoom = 1.58; this.camY = 0; this.freeCam = false; this.camClamp();
   }
 
   /* ---------- 渲染 ---------- */
@@ -5609,7 +5657,7 @@ function hubHtml(){
       ${un?'':'<span class="lock">未解锁</span>'}
     </div>`;
   }
-  return `<section class="screen on hub-screen" style="justify-content:center;padding-top:16px">
+  return `<section class="screen on hub-screen" style="justify-content:flex-start;padding-top:10px">
     <div class="hub-mark" style="background-image:url('${SIGIL_IMG[s.pathId] || ''}')"></div>
     <div class="hub-glow"></div>
     <div class="head">
@@ -5626,7 +5674,7 @@ function hubHtml(){
       <div class="panel">
         <h3>状 态</h3>
         <div class="gold-big">${fmt(s.gold)}<small>金币</small></div>
-        <div style="height:12px"></div>
+        <div style="height:7px"></div>
         <div class="kv"><span>主途径</span><span style="color:${p.color}">${p.name}</span></div>
         <div class="kv"><span>已解锁兵种</span><span>${total} / ${knownN*10}</span></div>
         <div class="kv"><span>故事进度</span><span>${s.story} / 10</span></div>
@@ -5635,7 +5683,7 @@ function hubHtml(){
         <div class="kv"><span>最长连胜</span><span>${s.best||0} 场</span></div>
         <div class="kv"><span>非凡等级</span><span>Lv.${metaOf(s).lv}${metaOf(s).pts ? ' · 待加点 ' + metaOf(s).pts : ''}</span></div>
         <div class="kv" style="border:0"><span>故事星数</span><span class="stars">${totalStars(s)} / 30</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px">
           <button class="btn small" style="white-space:nowrap" data-act="toTroops">兵 种</button>
           <button class="btn small" style="white-space:nowrap" data-act="transfer">转 跳</button>
           <button class="btn small" style="white-space:nowrap" data-act="toAch">成 就</button>
@@ -9542,7 +9590,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.29.0';
+const APP_VER = '1.30.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
