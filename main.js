@@ -609,6 +609,14 @@ function createWindow() {
           growth: "go('growth'); return 'growth';",
           battle: "startTrain(); var b = state.battle; if(!b) return 'noB'; var p = (curSave()||{}).pathId || 'diviner'; for(var i=0;i<6;i++){ b.spawn('left',p,9-i); b.spawn('right',p,9-i); } for(var k=0;k<110;k++){ try{ b.update(1/60); }catch(e){} } return 'n=' + b.units.length + ' t=' + Math.round(b.t*10)/10;"
         };
+        // --scene=N：把战斗切换到第 N 套战场（0..9），用于逐张验收场景底图
+        const sceneArg = (process.argv.find((a) => a.startsWith('--scene=')) || '').split('=')[1];
+        if (sceneArg != null && sceneArg !== '') {
+          map.battle = "startTrain(); state.battle.scene = SCN_OF({mode:'story', stage:" + (parseInt(sceneArg, 10) || 0)
+            + "}); state.battle.bg = state.battle.makeBg(); " + map.battle.replace(/^startTrain\(\); /, '');
+        }
+        // 场景底图是异步解码的，等它就绪再进战斗，否则截到的是程序化天空
+        await win.webContents.executeJavaScript("(window.__SCNREADY || Promise.resolve()).then(function(){ return 1; })");
         const st = map[QUICK] || map.menu;
         const src = "(function(){ try{"
           + " if(!state.slots || !state.slots.length){ state.slots=[newSave('diviner')]; state.slotIdx=0; saveAll(state.slots); }"
@@ -622,7 +630,7 @@ function createWindow() {
         writeLog('QUICK ' + QUICK + ' -> ' + r + ' | ' + diag);
         await new Promise((r2) => setTimeout(r2, QUICK === 'battle' ? 2800 : 1500));
         const img = await win.webContents.capturePage();
-        const out = path.join(ROOT, 'shots', 'quick-' + QUICK + '.png');
+        const out = path.join(ROOT, 'shots', 'quick-' + QUICK + (sceneArg ? '-s' + sceneArg : '') + '.png');
         fs.mkdirSync(path.dirname(out), { recursive: true });
         fs.writeFileSync(out, img.toPNG());
         writeLog('QUICK saved ' + QUICK);
