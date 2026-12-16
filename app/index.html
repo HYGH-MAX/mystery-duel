@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.27.0</title>
+<title>诡秘对抗赛 v1.28.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1820,6 +1820,98 @@ function actPoseOf(u){
   return v;
 }
 
+/* v1.28 出招光刃：立绘是位图，做不出骨骼；硬贴一把实体武器会像"插在人身上"。
+   所以改成只在出招瞬间出现的能量兵刃——挂在手上、随整套动作旋转、收势即散，
+   与已有的实时刃光叠在一起，看到的才是"一柄刃从上往下劈过去"。 */
+function drawWeapon(ctx, u, s){
+  if(!u.act || !u.act.d) return;
+  const p0 = Math.max(0, Math.min(1, u.act.t / u.act.d));
+  if(p0 >= 0.97) return;
+  const w = (u.act.wind != null ? u.act.wind : 0.30);
+  const st = (u.act.strike != null ? u.act.strike : 0.58);
+  let ang = -0.62, glow = 0.20;
+  if(p0 < w){ const k = p0 / Math.max(.001, w); ang = -0.62 - 1.55*k*k; glow = .20 + .50*k; }
+  else if(p0 < st){ const k = (p0-w)/Math.max(.001, st-w); const e = k*k*(3-2*k); ang = -2.17 + 2.95*e; glow = .70 + .30*e; }
+  else { const k = (p0-st)/Math.max(.001, 1-st); ang = 0.78 - 1.20*k; glow = 1 - k; }
+  let fade = 1;
+  if(p0 < 0.06) fade = p0 / 0.06;
+  else if(p0 > 0.62) fade = Math.max(0, (0.97 - p0) / 0.35);
+  if(fade <= 0.02) return;
+  const arch = u.arch || 'melee';
+  const C = u.color || '#a9b8d8';
+  const isStaff = (arch === 'mage' || arch === 'support');
+  const isBow   = (arch === 'ranged');
+  const isAxe   = (arch === 'tank');
+  const isDag   = (arch === 'assassin');
+  const L = s * (isAxe ? .66 : isDag ? .44 : isStaff ? .84 : isBow ? .50 : .62);
+  const W2 = isAxe ? s*.155 : isDag ? s*.105 : s*.130;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.80 * fade;
+  ctx.translate(s*0.20, -s*0.54);
+  ctx.rotate(ang);
+  if(isBow){
+    ctx.strokeStyle = hexA(C, Math.min(1, .85*glow));
+    ctx.lineWidth = Math.max(1.2, s*.055);
+    ctx.beginPath(); ctx.moveTo(0, -s*.52); ctx.quadraticCurveTo(s*.40, 0, 0, s*.52); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,' + (.80*glow).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1, s*.030);
+    ctx.beginPath(); ctx.moveTo(0, -s*.52); ctx.lineTo(-s*.06, 0); ctx.lineTo(0, s*.52); ctx.stroke();
+  } else if(isStaff){
+    const cg = ctx.createLinearGradient(0, 0, L, 0);
+    cg.addColorStop(0, hexA(C, .10));
+    cg.addColorStop(.55, hexA(C, .80*glow));
+    cg.addColorStop(1, 'rgba(255,255,255,' + (.92*glow).toFixed(2) + ')');
+    ctx.strokeStyle = cg;
+    ctx.lineWidth = Math.max(1.8, s*.072);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L*.94, 0); ctx.stroke();
+    const og = ctx.createRadialGradient(L*.94, 0, 0, L*.94, 0, s*.22);
+    og.addColorStop(0, 'rgba(255,255,255,' + (.90*glow).toFixed(2) + ')');
+    og.addColorStop(.40, hexA(C, .70*glow));
+    og.addColorStop(1, hexA(C, 0));
+    ctx.fillStyle = og;
+    ctx.beginPath(); ctx.arc(L*.94, 0, s*.22, 0, 6.29); ctx.fill();
+  } else {
+    const cg = ctx.createLinearGradient(0, 0, L, 0);
+    cg.addColorStop(0, hexA(C, .55));
+    cg.addColorStop(.42, 'rgba(232,240,255,' + (.78 + .22*glow).toFixed(2) + ')');
+    cg.addColorStop(.86, 'rgba(255,255,255,' + (.88 + .12*glow).toFixed(2) + ')');
+    cg.addColorStop(1, 'rgba(255,255,255,' + (.72 + .28*glow).toFixed(2) + ')');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    if(isAxe){
+      ctx.moveTo(L*.42, -W2*.30); ctx.lineTo(L*.90, -W2*1.00); ctx.lineTo(L, 0);
+      ctx.lineTo(L*.90, W2*1.00); ctx.lineTo(L*.42, W2*.30);
+    } else {
+      /* 刃背近直、刃口外凸、尖端收窄——这样才是"刀"，不是橄榄 */
+      ctx.moveTo(L*.02, -W2*.46);
+      ctx.quadraticCurveTo(L*.55, -W2*.62, L*.99, -W2*.02);
+      ctx.quadraticCurveTo(L*.50, W2*.98, L*.02, W2*.40);
+    }
+    ctx.closePath();
+    // 沿刃形描一圈同色光，光晕跟着轮廓走，才不会把刀糊成一根光棒
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, 0.30 + 0.55*glow) * fade;
+    ctx.strokeStyle = hexA(C, .95);
+    ctx.lineWidth = Math.max(2.2, s*.105);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fill();
+    if(!isAxe){
+      ctx.strokeStyle = 'rgba(255,255,255,' + (.85*glow*fade).toFixed(2) + ')';
+      ctx.lineWidth = Math.max(1, s*.022);
+      ctx.beginPath();
+      ctx.moveTo(L*.99, -W2*.04);
+      ctx.quadraticCurveTo(L*.52, W2*1.00, L*.04, W2*.42);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,' + (.90*glow*fade).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1, s*.026);
+    ctx.beginPath(); ctx.moveTo(L*.12, 0); ctx.lineTo(L*.97, 0); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /* 单位底层特效：地面法阵 / 外辉 /  summons 光柱，全部画在立绘之下 */
 function drawSeqFxUnder(ctx, u, s, t){
   if(!fxLvl() || u.noRing) return;
@@ -2140,6 +2232,7 @@ function drawUnitNew(ctx, u, t){
         ctx.restore();
       }
     }
+    if(!u.noWeapon) drawWeapon(ctx, u, s);
   } else {
     drawSigLayer(ctx, s, L, A, C, t, true);
     drawBody(ctx, s, L, C, A, rim, dk1, dk2, u);
@@ -9432,7 +9525,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.27.0';
+const APP_VER = '1.28.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{

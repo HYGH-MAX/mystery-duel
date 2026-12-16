@@ -628,12 +628,39 @@ function createWindow() {
           "(function(){ const a=document.getElementById('app'); return 'view=' + state.view + ' len=' + (a?a.innerHTML.length:0) + ' cls=' + (a?a.firstElementChild?('' + a.firstElementChild.className):'-':'-'); })()"
         );
         writeLog('QUICK ' + QUICK + ' -> ' + r + ' | ' + diag);
-        await new Promise((r2) => setTimeout(r2, QUICK === 'battle' ? 2800 : 1500));
-        const img = await win.webContents.capturePage();
-        const out = path.join(ROOT, 'shots', 'quick-' + QUICK + (sceneArg ? '-s' + sceneArg : '') + '.png');
-        fs.mkdirSync(path.dirname(out), { recursive: true });
-        fs.writeFileSync(out, img.toPNG());
-        writeLog('QUICK saved ' + QUICK);
+        const FILM = parseInt((process.argv.find((a) => a.startsWith('--film=')) || '').split('=')[1], 10) || 0;
+        const WARM = parseInt((process.argv.find((a) => a.startsWith('--warm=')) || '').split('=')[1], 10) || (QUICK === 'battle' ? 2800 : 1500);
+        await new Promise((r2) => setTimeout(r2, WARM));
+        const base = path.join(ROOT, 'shots', 'quick-' + QUICK + (sceneArg ? '-s' + sceneArg : ''));
+        fs.mkdirSync(path.dirname(base), { recursive: true });
+        if (FILM > 0) {
+          if (process.argv.indexOf('--probe=1') >= 0) {
+            const du = await win.webContents.executeJavaScript("(function(){ try{\n  var c = document.createElement('canvas'); c.width = 900; c.height = 320;\n  var x = c.getContext('2d');\n  x.fillStyle = '#12161d'; x.fillRect(0, 0, 900, 320);\n  var archs = ['melee','tank','ranged','mage','support','assassin'];\n  for(var i = 0; i < archs.length; i++){\n    x.save();\n    x.translate(80 + i * 145, 250);\n    x.scale(1.5, 1.5);\n    drawWeapon(x, { arch: archs[i], color: '#a06fe0',\n      act: { t: 0.13, d: 0.36, wind: 0.30, strike: 0.58 } }, 52);\n    x.restore();\n    x.fillStyle = '#cfc6b4'; x.font = '13px sans-serif';\n    x.fillText(archs[i], 46 + i * 145, 300);\n  }\n  return c.toDataURL('image/png');\n}catch(e){ return 'E ' + e.message; } })()");
+            if (typeof du === 'string' && du.indexOf('data:image') === 0) {
+              fs.writeFileSync(path.join(ROOT, 'shots', 'probe-weapon.png'),
+                Buffer.from(du.split(',')[1], 'base64'));
+              writeLog('PROBE weapon ok');
+            } else {
+              writeLog('PROBE ' + du);
+            }
+          }
+          if (process.argv.indexOf('--pose=1') >= 0) {
+            const pr = await win.webContents.executeJavaScript("(function(){ try{\n  var b = state.battle; if(!b) return 'nob';\n  b.paused = true;\n  var us = b.units.filter(function(u){ return !u.dead && u.side === 'left'; }).slice(0, 5);\n  var ph = [0.16, 0.30, 0.42, 0.55, 0.70];\n  us.forEach(function(u, i){\n    u.x = 360 + i * 132; u.y = 420 + (i % 2) * 46; u.laneY = u.y;\n    try { b.performAct(u, 'atk'); } catch(e) {}\n    if(u.act) u.act.t = u.act.d * ph[i];\n    u.hp = u.maxHp * 0.74;\n  });\n  b.freeCam = true; b.zoom = 2.25;\n  b.camX = 360 - (VW / b.zoom) * 0.02; b.camY = Math.max(0, 430 - (622 / b.zoom) * 0.52);\n  if(state.ctx) b.render(state.ctx, state.cw, state.ch, state.dpr);\n  updateHud(b);\n  return 'pose n=' + us.length;\n}catch(e){ return 'E ' + e.message; } })()");
+            writeLog('POSE ' + pr);
+            await new Promise((r4) => setTimeout(r4, 260));
+          }
+          for (let i = 0; i < FILM; i++) {
+            await win.webContents.executeJavaScript("(function(){ try{ var b=state.battle; if(!b) return 0; for(var k=0;k<4;k++) b.update(1/60); if(state.ctx) b.render(state.ctx, state.cw, state.ch, state.dpr); updateHud(b); return 1; }catch(e){ return 'E '+e.message; } })()");
+            const im2 = await win.webContents.capturePage();
+            fs.writeFileSync(base + '-film' + i + '.png', im2.toPNG());
+            await new Promise((r3) => setTimeout(r3, 60));
+          }
+          writeLog('QUICK film ' + FILM + ' saved');
+        } else {
+          const img = await win.webContents.capturePage();
+          fs.writeFileSync(base + '.png', img.toPNG());
+          writeLog('QUICK saved ' + QUICK);
+        }
       } catch (e) {
         writeLog('QUICK ERR ' + e.message);
       }
