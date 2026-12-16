@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.21.2</title>
+<title>诡秘对抗赛 v1.22.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1457,49 +1457,146 @@ function preloadSprites(list){
    位图立绘不能做骨骼，所以动作用「编排过的变换 + 轨迹 + 命中特效」讲：
    每个兵种绑一个攻击原语与一个秘技原语，22 途径 × 10 序列全部单独指定。
    ======================================================================= */
+/* v1.22 动作曲线改成三段：蓄力(wind) → 挥出(strike) → 收势(hold)。
+   以前是一条正弦，前摇和出击分不开，看上去只是整张纸片抖了一下。
+   现在 a 从 -windAmt（后撤蓄力）冲到 1（完全挥出）再回 0，幅度差出一倍多。
+
+   v1.22.1 每个兵种一条自己的曲线：220 个兵种不是共用同一条正弦，而是各自从 10 种
+   动作原型里分到一个，再叠自己的微调。原型之间差在「蓄力多久 / 挥出多快 / 过冲多大 /
+   回位多急 / 整体前压多少 / 髋线在哪」，所以同样是"横斩"，刺客是抽刀即收，
+   重装是长蓄力慢起爆，法系是绵长漂移。 */
+function actClamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+// 对称缓动：ep=1 线性，ep>1 前段慢后段爆，ep<1 前段快后段拖
+function actEase(u, ep){
+  u = actClamp(u, 0, 1);
+  if(Math.abs(ep - 1) < 0.02) return u;
+  const a = Math.pow(u, ep), b = Math.pow(1 - u, ep);
+  return a + b === 0 ? u : a / (a + b);
+}
+const ACT_PROFILES = [
+  // n 名字 / ws·ss 蓄力与挥出时长系数 / wa 蓄力反向幅度 / ep 挥出缓动指数 /
+  // ov 收势过冲 / st 回位硬度 / tl 整体前压系数 / ax 髋线位置 / sp 动作时长系数
+  { n:'steady', ws:1.00, ss:1.00, wa:.34, ep:1.6, ov:.10, st:2.0, tl:.30, ax:.60, sp:1.00 },
+  { n:'snap',   ws:0.60, ss:0.55, wa:.26, ep:2.4, ov:.06, st:3.2, tl:.44, ax:.60, sp:0.84 },
+  { n:'heavy',  ws:1.55, ss:1.25, wa:.48, ep:2.0, ov:.20, st:1.3, tl:.22, ax:.64, sp:1.22 },
+  { n:'flick',  ws:0.45, ss:0.42, wa:.14, ep:1.2, ov:.04, st:3.6, tl:.52, ax:.56, sp:0.76 },
+  { n:'drawl',  ws:1.70, ss:1.55, wa:.20, ep:0.85, ov:.08, st:1.1, tl:.14, ax:.58, sp:1.30 },
+  { n:'surge',  ws:0.85, ss:0.70, wa:.40, ep:3.2, ov:.16, st:1.8, tl:.38, ax:.62, sp:0.94 },
+  { n:'twitch', ws:0.50, ss:0.48, wa:.30, ep:2.8, ov:.24, st:2.8, tl:.50, ax:.54, sp:0.80 },
+  { n:'drift',  ws:0.70, ss:1.85, wa:.10, ep:0.75, ov:.02, st:0.9, tl:.10, ax:.58, sp:1.26 },
+  { n:'stomp',  ws:1.30, ss:0.90, wa:.56, ep:1.9, ov:.14, st:1.5, tl:.26, ax:.66, sp:1.12 },
+  { n:'stab',   ws:0.75, ss:0.50, wa:.18, ep:1.4, ov:.05, st:3.4, tl:.56, ax:.60, sp:0.88 }
+];
+const DEF_PROF = ACT_PROFILES[0];
+function profHash(s){
+  let h = 2166136261;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  return h >>> 0;
+}
+const PROF_CACHE = {};
+/* 同途径的 10 个序列必须拿到不同原型：步长 3 与 10 互质，正好铺满一圈，
+   所以每条途径内部 10 个兵种的动作原型两两不同；不同途径的起点由途径名决定。 */
+function profOf(pathId, seq){
+  const k = pathId + '/' + seq;
+  if(PROF_CACHE[k]) return PROF_CACHE[k];
+  const h = profHash(pathId), h2 = profHash(pathId + '#' + seq);
+  const alt = ACT_PROFILES[((h % 10) + seq * 3) % 10];
+  const jit = 0.90 + (h2 % 17) / 100;                 // 0.90 ~ 1.06 的个体微调
+  const pr = {
+    n: alt.n,
+    ws: actClamp(alt.ws * jit, .35, 2.0),
+    ss: actClamp(alt.ss * (0.95 + ((h2 >> 2) % 11) / 100), .30, 2.0),
+    wa: actClamp(alt.wa * (0.92 + ((h2 >> 4) % 13) / 100), .05, .62),
+    ep: actClamp(alt.ep * (0.94 + ((h2 >> 8) % 12) / 100), .6, 3.4),
+    ov: alt.ov, st: alt.st,
+    tl: actClamp(alt.tl * jit, .08, .58),
+    ax: actClamp(alt.ax + (((h2 >> 12) % 9) - 4) / 100, .50, .70),
+    sp: alt.sp * (0.95 + ((h2 >> 16) % 11) / 100)
+  };
+  pr.sig = pr.n + '|' + pr.ws.toFixed(2) + '|' + pr.ss.toFixed(2) + '|' +
+           pr.wa.toFixed(2) + '|' + pr.ep.toFixed(2) + '|' + pr.ax.toFixed(2) + '|' + pr.tl.toFixed(2);
+  PROF_CACHE[k] = pr;
+  return pr;
+}
 function mkAct(d, o){
   o = o || {};
+  const B_WIND = o.wind !== undefined ? o.wind : .26;
+  const B_STRIKE = o.strike !== undefined ? o.strike : .26;
+  const DX = o.dx||0, DY = o.dy||0, ROT = o.rot||0, SX = o.sx||0, SY = o.sy||0;
+  const phase = function(pr){
+    pr = pr || DEF_PROF;
+    return {
+      wind: actClamp(pr.ws * B_WIND, .05, .58),
+      strike: actClamp(pr.ss * B_STRIKE, .05, .58)
+    };
+  };
   return {
     d: d, fx: o.fx || 'arc', trail: o.trail || 0,
-    pose: function(p){
-      const w = Math.sin(Math.PI * Math.pow(p, 0.72));
-      const k = Math.sin(Math.PI * p);
+    wind: B_WIND, strike: B_STRIKE,
+    phase: phase,
+    pose: function(p, pr){
+      pr = pr || DEF_PROF;
+      p = actClamp(p, 0, 1);
+      const ph = phase(pr);
+      const wind = ph.wind, strike = ph.strike;
+      const hold = Math.max(.06, 1 - wind - strike);
+      const wAmt = pr.wa;
+      let a, lift = 0;
+      if(p < wind){
+        const u = p / wind;
+        a = -wAmt * Math.sin(u * 1.5708);                 // 蓄力：反向拉到 -wAmt
+        lift = Math.sin(u * 1.5708) * .35;                // 同时略微下沉蓄势
+      } else if(p < wind + strike){
+        const u = (p - wind) / strike;
+        const e = actEase(u, pr.ep);                      // 挥出节奏由这个兵种自己的曲线决定
+        a = -wAmt + (1 + wAmt) * e;
+        lift = .35 * (1 - e);
+      } else {
+        const u = (p - wind - strike) / hold;
+        a = 1 - (1 - Math.pow(1 - u, pr.st));             // 回位硬度
+        if(u < .30) a = 1 + pr.ov * Math.sin(u / .30 * Math.PI);   // 收势过冲
+      }
+      const fwd = Math.max(0, a), back = Math.max(0, -a);
       return {
-        dx: (o.dx||0) * w, dy: (o.dy||0) * w,
-        sx: 1 + (o.sx||0) * k, sy: 1 + (o.sy||0) * k,
-        rot: (o.rot||0) * Math.sin(p * Math.PI * 2) * (1 - p * 0.25)
+        dx: DX * fwd - DX * wAmt * back,
+        dy: DY * fwd + lift * 6,
+        rot: ROT * a,
+        sx: 1 + SX * fwd,
+        sy: 1 + SY * fwd,
+        amp: a, wind: back,
+        tilt: pr.tl, axis: pr.ax
       };
     }
   };
 }
 const ACT_PRIM = {
-  thrust:  mkAct(.30, {dx:16, sx:.08, sy:-.04, trail:1, fx:'pierce'}),
-  cleave:  mkAct(.38, {rot:.26, dx:7, sy:-.05, trail:2, fx:'arc'}),
-  chop:    mkAct(.40, {rot:.20, dy:-7, sx:.06, trail:2, fx:'arc'}),
-  leap:    mkAct(.46, {dx:20, dy:-16, sx:.10, sy:.10, trail:2, fx:'arc'}),
-  slam:    mkAct(.44, {dy:8, sy:-.10, sx:.12, trail:1, fx:'stomp'}),
-  whirl:   mkAct(.42, {rot:.5, dx:6, trail:2, fx:'arc'}),
-  flurry:  mkAct(.34, {dx:12, sx:.06, trail:2, fx:'pierce'}),
-  bash:    mkAct(.32, {dx:14, sx:.10, sy:-.05, trail:1, fx:'punch'}),
-  whip:    mkAct(.36, {dx:10, rot:.18, trail:2, fx:'lash'}),
-  grab:    mkAct(.34, {dx:9, sx:.06, trail:0, fx:'punch'}),
-  lunge:   mkAct(.38, {dx:22, dy:-6, sx:.10, trail:1, fx:'punch'}),
-  stomp:   mkAct(.42, {dy:9, sy:-.12, sx:.10, trail:0, fx:'stomp'}),
-  dual:    mkAct(.34, {rot:-.22, dx:10, trail:2, fx:'arc'}),
-  backstab:mkAct(.28, {dx:24, sx:.08, trail:2, fx:'pierce'}),
-  draw:    mkAct(.42, {dx:-6, rot:-.10, sy:.05, trail:0, fx:'shot'}),
-  shoot:   mkAct(.26, {dx:-4, trail:0, fx:'shot'}),
-  tap:     mkAct(.24, {dx:3, trail:0, fx:'spark'}),
-  hurl:    mkAct(.40, {rot:-.18, dy:-8, sx:.06, trail:0, fx:'throw'}),
-  beam:    mkAct(.50, {dx:-3, sx:.04, trail:0, fx:'beam'}),
-  point:   mkAct(.30, {dx:4, trail:0, fx:'spark'}),
-  chant:   mkAct(.62, {dy:-4, sy:.05, trail:0, fx:'rune'}),
-  rune:    mkAct(.55, {dy:-3, trail:0, fx:'rune'}),
-  circle:  mkAct(.68, {dy:-2, trail:0, fx:'circle'}),
-  burst:   mkAct(.52, {sx:.12, sy:.12, dy:-6, trail:0, fx:'burst'}),
-  summon:  mkAct(.70, {dy:-5, sx:.05, sy:.05, trail:0, fx:'summon'}),
-  blink:   mkAct(.30, {dx:18, sx:.06, trail:0, fx:'blink'}),
-  roll:    mkAct(.36, {dx:14, rot:.4, dy:4, trail:1, fx:'dust'})
+  thrust:  mkAct(.42, {dx:38, sx:.09, sy:-.05, trail:2, fx:'pierce', wind:.22, strike:.20}),
+  cleave:  mkAct(.52, {rot:.95, dx:28, sy:-.07, trail:3, fx:'arc', wind:.28, strike:.24}),
+  chop:    mkAct(.54, {rot:.86, dy:-14, dx:20, sx:.07, trail:3, fx:'arc', wind:.30, strike:.22}),
+  leap:    mkAct(.58, {dx:34, dy:-28, sx:.11, sy:.10, trail:3, fx:'arc', wind:.24, strike:.26, rot:.5}),
+  slam:    mkAct(.56, {dy:14, sy:-.12, sx:.14, rot:.22, trail:2, fx:'stomp', wind:.32, strike:.20}),
+  whirl:   mkAct(.54, {rot:1.5, dx:24, trail:3, fx:'arc', wind:.24, strike:.28}),
+  flurry:  mkAct(.46, {dx:30, rot:.24, trail:3, fx:'pierce', wind:.18, strike:.26}),
+  bash:    mkAct(.42, {dx:34, sx:.12, sy:-.06, trail:2, fx:'punch', wind:.26, strike:.18}),
+  whip:    mkAct(.48, {dx:26, rot:.55, trail:3, fx:'lash', wind:.30, strike:.22}),
+  grab:    mkAct(.44, {dx:30, sx:.07, rot:.28, trail:1, fx:'punch', wind:.24, strike:.20}),
+  lunge:   mkAct(.48, {dx:40, dy:-12, sx:.12, rot:.36, trail:2, fx:'punch', wind:.22, strike:.24}),
+  stomp:   mkAct(.54, {dy:13, sy:-.14, sx:.11, rot:.26, trail:1, fx:'stomp', wind:.34, strike:.18}),
+  dual:    mkAct(.46, {rot:-.92, dx:32, sx:.05, trail:3, fx:'arc', wind:.26, strike:.24}),
+  backstab:mkAct(.38, {dx:40, rot:.55, sx:.08, trail:3, fx:'pierce', wind:.16, strike:.22}),
+  draw:    mkAct(.52, {dx:-16, rot:-.62, sy:.05, trail:0, fx:'shot', wind:.36, strike:.20}),
+  shoot:   mkAct(.32, {dx:-10, rot:-.30, trail:0, fx:'shot', wind:.18, strike:.16}),
+  tap:     mkAct(.30, {dx:10, rot:.26, sx:.03, trail:0, fx:'spark', wind:.20, strike:.18}),
+  hurl:    mkAct(.48, {rot:-.66, dy:-16, dx:-8, sx:.06, trail:0, fx:'throw', wind:.30, strike:.20}),
+  beam:    mkAct(.56, {dx:-8, sx:.05, rot:-.32, trail:0, fx:'beam', wind:.32, strike:.22}),
+  point:   mkAct(.36, {dx:8, rot:.34, trail:0, fx:'spark', wind:.24, strike:.18}),
+  chant:   mkAct(.66, {dy:-6, sy:.05, rot:.22, trail:0, fx:'rune', wind:.34, strike:.26}),
+  rune:    mkAct(.60, {dy:-5, rot:.26, trail:0, fx:'rune', wind:.32, strike:.24}),
+  circle:  mkAct(.72, {dy:-4, rot:.18, trail:0, fx:'circle', wind:.36, strike:.26}),
+  burst:   mkAct(.56, {sx:.14, sy:.14, dy:-8, rot:.20, trail:0, fx:'burst', wind:.30, strike:.22}),
+  summon:  mkAct(.74, {dy:-8, sx:.05, sy:.05, rot:.22, trail:0, fx:'summon', wind:.36, strike:.26}),
+  blink:   mkAct(.34, {dx:36, sx:.06, rot:.2, trail:0, fx:'blink', wind:.14, strike:.22}),
+  roll:    mkAct(.42, {dx:32, rot:.82, dy:7, trail:2, fx:'dust', wind:.18, strike:.26})
 };
 const ACT_CN = {
   thrust:'突刺', cleave:'横斩', chop:'下劈', leap:'跃击', slam:'重砸', whirl:'回旋斩',
@@ -1592,7 +1689,7 @@ function actPoseOf(u){
   const P = ACT_PRIM[u.act.key];
   if(!P) return null;
   const p = Math.max(0, Math.min(1, u.act.t / u.act.d));
-  const v = P.pose(p);
+  const v = P.pose(p, u.act.prof || DEF_PROF);   // 每个兵种按自己的曲线演
   // 收势淡出，避免动作结束后立绘突然回弹
   const fade = p > .82 ? (1 - p) / .18 : 1;
   v.dx *= fade; v.dy *= fade; v.rot *= fade;
@@ -1714,7 +1811,14 @@ function drawUnitNew(ctx, u, t){
   const rim = u.side==='left' ? 'rgba(240,215,154,.52)' : 'rgba(216,95,88,.46)';
   const dk1 = u.side==='left' ? 'rgba(46,38,68,.97)' : 'rgba(72,30,38,.97)';
   const dk2 = u.side==='left' ? 'rgba(12,9,22,.99)' : 'rgba(20,8,12,.99)';
-  const bob = Math.sin(t*3 + u.bob)*0.9;
+  const bob0 = Math.sin(t*3 + u.bob)*0.9;
+  /* 行军踏步（v1.22）：以前只有 0.9px 的呼吸，整队推线像贴着地面滑。
+     现在按速度给一个上下弹跳 + 左右轻摇，走过去才有"在走"的感觉。 */
+  const mvv = u.mv || 0;
+  const walkPh = t*(5.2 + Math.min(3.4, (u.spd||40)/55)) + u.bob*2.4;
+  const hop = mvv > 0.02 ? Math.abs(Math.sin(walkPh)) * s*0.075 * mvv : 0;
+  const sway = mvv > 0.02 ? Math.sin(walkPh) * 0.055 * mvv : 0;
+  const bob = bob0 + hop;
   const baseY = s*0.32;
   const isL = u.side === 'left';
 
@@ -1760,18 +1864,18 @@ function drawUnitNew(ctx, u, t){
   // —— 身体 ——
   ctx.save();
   ctx.translate(0, bob);
-  // 动作表演：位移 / 蓄力 / 收势，全部作用在立绘上，不影响判定
-  const PV = actPoseOf(u);
-  if(PV){
-    const sgn = isL ? 1 : -1;
-    ctx.translate(PV.dx * sgn, PV.dy);
-    if(PV.rot) ctx.rotate(PV.rot * sgn);
-    if(PV.sx !== 1 || PV.sy !== 1) ctx.scale(PV.sx, PV.sy);
-  } else if(u.hitT > 0){
-    ctx.translate((u.side==='left' ? -1 : 1) * Math.min(3, u.hitT * 18), 0);
-  }
+  /* 动作表演（v1.22）：整体推进 + 上身回转两层。
+     立绘是一张位图，做不出骨骼，所以把它在髋线处切开：下身几乎不动，上身以髋为轴真的转出去，
+     再叠一个整体前冲，看起来就是"冲上去挥了一刀"，而不是整张纸片左右抖。 */
   if(L.k==='giant') ctx.scale(1.12, 1.12);
   if(u.side==='right') ctx.scale(-1, 1);
+  const PV = actPoseOf(u);
+  const advX = PV ? PV.dx : 0;
+  const advY = PV ? PV.dy : 0;
+  const torsoRot = PV ? PV.rot : 0;
+  const sxk = PV ? PV.sx : 1, syk = PV ? PV.sy : 1;
+  const hitBack = (!PV && u.hitT > 0) ? -Math.min(11, u.hitT * 55) : 0;
+  const hitLean = (!PV && u.hitT > 0) ? -Math.min(.34, u.hitT * 1.9) : 0;
 
   if(u.stealth) ctx.globalAlpha = 0.32;
   if(u.auraA||u.auraS||u.auraD){
@@ -1799,16 +1903,106 @@ function drawUnitNew(ctx, u, t){
     if(!OPTS.lite && fxLvl() >= 1 && stTier >= 3){
       filt = 'brightness(' + (1.10 + (stTier-3)*0.09).toFixed(2) + ') saturate(1.12)';
     }
-    if(filt) ctx.filter = filt;
-    ctx.drawImage(sc, bx0, by0);
-    if(filt) ctx.filter = 'none';
-    if(!u.stealth && !OPTS.lite){
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.10 + stTier*0.045;
+    const glowA = (!u.stealth && !OPTS.lite) ? (0.10 + stTier*0.045) : 0;
+    const paint = function(){
+      if(filt) ctx.filter = filt;
       ctx.drawImage(sc, bx0, by0);
+      if(filt) ctx.filter = 'none';
+      if(glowA > 0){
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = glowA;
+        ctx.drawImage(sc, bx0, by0); ctx.restore();
+      }
+    };
+    const hipY = by0 + ih*(PV ? (PV.axis || 0.60) : 0.60);   // 髋线：每个兵种自己的位置
+    /* 只在真的在出招时才切分件（低配模式不切，改为整体摆动，省两次裁剪绘制）。
+       上身扭转封顶 0.5rad，再多就会把上下半身撕开；剩下的幅度交给整体前压 bodyTilt，
+       这样是"整个人压上去、上身再拧一把"，而不是"上半身被人拽走了"。 */
+    const trRaw = torsoRot + hitLean;
+    const split = !OPTS.lite && Math.abs(trRaw) > 0.015;
+    const tr = Math.max(-0.5, Math.min(0.5, trRaw)) + sway;
+    const bodyTilt = trRaw * (PV ? (PV.tilt || 0.30) : 0.30);
+    if(!split){
+      ctx.save();
+      ctx.translate(advX + hitBack, advY);
+      if(sway) ctx.rotate(sway);
+      paint();
       ctx.restore();
-    } else { ctx.globalAlpha = 0.32; }
+    } else {
+      // —— 下身：站桩，跟着整体前压与大部分位移，避免"人飞出去腿没动"——
+      ctx.save();
+      ctx.beginPath(); ctx.rect(bx0-90, hipY-1.5, iw+180, ih-(hipY-by0)+140); ctx.clip();
+      ctx.translate(advX*0.88 + hitBack*0.55, 0);
+      ctx.rotate(bodyTilt*0.35);
+      paint();
+      ctx.restore();
+      // —— 上身：以髋为轴回转，附带冲刺位移与挤压 ——
+      ctx.save();
+      ctx.beginPath(); ctx.rect(bx0-240, by0-220, iw+480, (hipY-by0)+220+3); ctx.clip();
+      ctx.translate(advX + hitBack, advY);
+      ctx.translate(0, hipY); ctx.rotate(tr); ctx.scale(sxk, syk); ctx.translate(0, -hipY);
+      paint();
+      ctx.restore();
+      // —— 腰线：一道随发力亮起的光带，既遮住上下半身的切口，也给动作加劲 ——
+      if(fxLvl() >= 1 && !OPTS.lite){
+        const ga = Math.min(.70, Math.abs(tr)*1.45);
+        if(ga > 0.03){
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const gL = ctx.createLinearGradient(0, hipY-9, 0, hipY+9);
+          gL.addColorStop(0, hexA(C, 0)); gL.addColorStop(.46, hexA(C, ga)); gL.addColorStop(1, hexA(C, 0));
+          ctx.fillStyle = gL;
+          ctx.fillRect(bx0 + iw*0.02, hipY-9, iw*0.96, 18);
+          // 腰环：一条极扁的亮环，把上下半身的切线缝起来
+          ctx.strokeStyle = hexA(C, Math.min(.85, ga*1.25));
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(0, hipY, iw*0.46, 3.2, 0, 0, 6.29); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      // —— 实时刃光：跟着动作进度扫出来的一道刀光，比一次性 fx 更贴手 ——
+      if(PV && u.act && !OPTS.lite && fxLvl() >= 1 && PV.amp > 0.12){
+        const AP = ACT_PRIM[u.act.key];
+        if(AP && AP.trail >= 1){
+          const pp = Math.max(0, Math.min(1, u.act.t / u.act.d));
+          const w0 = (u.act.wind !== undefined ? u.act.wind : AP.wind);
+          const s0 = (u.act.strike !== undefined ? u.act.strike : AP.strike);
+          if(pp > w0 - 0.03 && pp < w0 + s0 + 0.20){
+            const k2 = Math.max(0, Math.min(1, (pp - w0) / (s0 + 0.16)));
+            const ax2 = 0, ay2 = -s*0.72, rr2 = s*1.20;
+            const a0 = -1.55, a1 = Math.max(0.15, Math.min(1.25, trRaw*0.75 + 0.55));
+            const ae = a0 + (a1 - a0) * k2;
+            const fade = k2 > 0.80 ? (1 - k2)/0.20 : 1;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.78 * fade;
+            ctx.strokeStyle = 'rgba(255,252,240,.95)';
+            ctx.lineWidth = Math.max(1.5, s*0.07);
+            ctx.beginPath(); ctx.arc(ax2, ay2, rr2, a0, ae); ctx.stroke();
+            ctx.globalAlpha = 0.30 * fade;
+            ctx.strokeStyle = hexA(C, .95);
+            ctx.lineWidth = Math.max(3.2, s*0.19);
+            ctx.beginPath(); ctx.arc(ax2, ay2, rr2*0.96, a0 + (ae-a0)*0.28, ae); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+      // —— 冲刺速度线：挥出最猛的那几帧，身后留两道 ——
+      if(fxLvl() >= 1 && !OPTS.lite && advX > 16){
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(.34, advX/170);
+        ctx.strokeStyle = hexA(C, .55);
+        ctx.lineWidth = 1.4;
+        for(let i=0;i<2;i++){
+          const oy = by0 + ih*(0.28 + i*0.34);
+          ctx.beginPath();
+          ctx.moveTo(bx0 - 6 - i*4, oy);
+          ctx.lineTo(bx0 - 6 - i*4 - Math.min(30, advX*0.55), oy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
   } else {
     drawSigLayer(ctx, s, L, A, C, t, true);
     drawBody(ctx, s, L, C, A, rim, dk1, dk2, u);
@@ -3557,6 +3751,22 @@ class Battle {
     if(dmg<=0) return 0;
     tgt.hp -= dmg;
     if(!opt.dot) tgt.hitT = .18;
+    /* 命中反馈（v1.22）：把"打到身上"这件事画在受击方身上，而不是只让攻击者那儿亮一下。
+       受击点一记爆闪 + 朝后的碎屑，暴击再放大一号。 */
+    if(!opt.dot && this.fx.length < 380){
+      const hs2 = tgt.st.size;
+      const hd = (tgt.x >= src.x) ? 1 : -1;
+      const hx = tgt.x - hd*hs2*0.10, hy = tgt.y - hs2*0.86;
+      this.fx.push({t:'hit', x:hx, y:hy, r:hs2*0.58, a:hd>0?0:Math.PI, life:.20, max:.20,
+                    color: opt.crit ? '#ffe0a0' : tgt.color, big: opt.crit?1:0});
+      if(fxLvl() >= 1 && !OPTS.lite){
+        const bn = opt.crit ? 6 : 3;
+        for(let i=0;i<bn;i++){
+          this.fx.push({t:'bit', x:hx, y:hy, vx:-hd*rand(45,165), vy:rand(-125,25),
+                        life:.34, max:.34, color:tgt.color, r:rand(1.2,2.4)});
+        }
+      }
+    }
     if(!opt.dot) this.hitStopFor(src, dmg, tgt, opt);
     this.dealt[src.side] += dmg;
     // 吸血
@@ -3646,14 +3856,25 @@ class Battle {
     const a = unitActOf(u.pathId, u.seq);
     const key = kind === 'skill' ? a.sk : a.atk;
     const P = ACT_PRIM[key] || ACT_PRIM.thrust;
-    u.act = { key:key, t:0, d:P.d * (kind === 'skill' ? 1.15 : 1), trail:P.trail };
+    // 这个兵种自己的动作曲线：原型决定节奏，sp 决定整套动作长短
+    const pr = profOf(u.pathId, u.seq);
+    const ph = P.phase(pr);
+    u.act = {
+      key: key, t: 0,
+      d: P.d * (kind === 'skill' ? 1.15 : 1) * pr.sp,
+      trail: P.trail, prof: pr,
+      wind: ph.wind, strike: ph.strike
+    };
     const dir = u.dir, s = (u.st && u.st.size) || 20;
     const fy = u.y - s * 0.72, px = u.x + dir * 9;
     const col = u.color;
     const push = (o)=>{ if(this.fx.length < 420) this.fx.push(o); };
+    // 连击左右交替：每一下从不同角度劈进去，不会一整套打下来像复读
+    const alt = (u.hits || 0) % 2;
+    const hi = dir > 0 ? -0.72 + alt*0.95 : Math.PI + 0.72 - alt*0.95;
     switch(P.fx){
-      case 'arc':    push({t:'arc', x:px, y:fy, a:dir>0 ? -.55 : Math.PI+.55, len:24+s*.4, life:.22, max:.22, color:col, w:2.6}); break;
-      case 'pierce': push({t:'pierce', x:px, y:fy, a:dir>0 ? 0 : Math.PI, len:20+s*.5, life:.18, max:.18, color:col}); break;
+      case 'arc':    push({t:'arc', x:px, y:fy, a:hi, len:38+s*.62, life:.30, max:.30, color:col, w:3.2, swing:1, spread:.30}); break;
+      case 'pierce': push({t:'pierce', x:px, y:fy, a:dir>0 ? 0 : Math.PI, len:30+s*.75, life:.22, max:.22, color:col}); break;
       case 'punch':  push({t:'punch', x:px+dir*10, y:fy, r:14+s*.2, life:.24, max:.24, color:col}); break;
       case 'stomp':  push({t:'stomp', x:u.x+dir*6, y:u.y+6, r:18+s*.35, life:.34, max:.34, color:col}); break;
       case 'lash':   push({t:'lash', x:u.x, y:fy, x2:u.x+dir*(46+s*.6), y2:fy-6, life:.22, max:.22, color:col}); break;
@@ -3876,6 +4097,7 @@ class Battle {
     for(const u of this.units){
       if(u.dead) continue;
       u.life += dt;
+      u._px0 = u.x; u._py0 = u.y;     // 本帧起始位置，末尾用来判断"在走没在走"
       if(u.act){ u.act.t += (u.stunT>0 ? dt*0.25 : dt); if(u.act.t >= u.act.d) u.act = null; }
       if(u.hitT > 0) u.hitT = Math.max(0, u.hitT - dt);
       if(u.spawnT > 0) u.spawnT = Math.max(0, u.spawnT - dt);
@@ -4000,6 +4222,9 @@ class Battle {
       // 边界
       u.x = Math.max(LEFT_BASE+18, Math.min(RIGHT_BASE-18, u.x));
       u.y = Math.max(252, Math.min(GROUND-8, u.y));
+      // 行军状态（v1.22）：给绘制层做踏步起伏用，没有位移就是站着
+      const mvD = Math.abs(u.x - u._px0) + Math.abs(u.y - u._py0);
+      u.mv = mvD > dt * 14 ? Math.min(1, (u.mv || 0) + dt*6) : Math.max(0, (u.mv || 0) - dt*5);
     }
 
     // 队列分离：同阵营单位错开站位，避免叠成一团
@@ -4506,11 +4731,28 @@ class Battle {
       ctx.fillStyle = f.color;
       ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,6.29); ctx.fill();
     } else if(f.t==='arc'){
+      const sp = 1.05 + (f.spread || 0);
+      // 挥击扇面：从里到外渐隐的一条彗尾，让人看清刀是从哪儿扫到哪儿的
+      if(f.swing && fxLvl() >= 1){
+        const gA = ctx.createRadialGradient(f.x, f.y, f.len*0.35, f.x, f.y, f.len*1.06);
+        gA.addColorStop(0, 'rgba(0,0,0,0)');
+        gA.addColorStop(.72, f.color);
+        gA.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = k*k*0.20;
+        ctx.fillStyle = gA;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.len*1.06, f.a - sp, f.a + sp);
+        ctx.closePath(); ctx.fill();
+      }
       ctx.globalAlpha = k*0.95;
       ctx.strokeStyle = f.color; ctx.lineWidth = f.w || 2.4;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-1.0, f.a+1.0); ctx.stroke();
-      ctx.globalAlpha = k*0.35; ctx.lineWidth = (f.w||2.4)*2.2;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-0.8, f.a+0.8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-sp, f.a+sp); ctx.stroke();
+      ctx.globalAlpha = k*0.38; ctx.lineWidth = (f.w||2.4)*2.6;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-sp*0.82, f.a+sp*0.82); ctx.stroke();
+      // 刀锋白芯
+      ctx.globalAlpha = k*0.85; ctx.strokeStyle = 'rgba(255,252,240,.92)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.len, f.a-sp*0.48, f.a+sp*0.48); ctx.stroke();
     } else if(f.t==='pierce'){
       const L = f.len * (0.6 + (1-k)*0.5);
       const ca = Math.cos(f.a), sa = Math.sin(f.a);
@@ -4530,6 +4772,31 @@ class Battle {
       ctx.beginPath(); ctx.arc(f.x,f.y,r,0,6.29); ctx.fill();
       ctx.strokeStyle = f.color; ctx.lineWidth = 1.4; ctx.globalAlpha = k*0.7;
       ctx.beginPath(); ctx.arc(f.x,f.y,r*1.25,0,6.29); ctx.stroke();
+    } else if(f.t==='hit'){
+      // 受击点的金属感爆闪：白芯 + 星芒 + 一圈冲击环
+      const rr2 = f.r * (0.55 + (1-k)*1.18);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gH = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr2*0.92);
+      gH.addColorStop(0, 'rgba(255,255,255,'+(k*0.95)+')');
+      gH.addColorStop(.40, hexA(f.color, k*0.52));
+      gH.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gH;
+      ctx.beginPath(); ctx.arc(f.x, f.y, rr2*0.92, 0, 6.29); ctx.fill();
+      const n2 = f.big ? 8 : 6;
+      ctx.strokeStyle = 'rgba(255,252,242,'+(k*0.92)+')';
+      ctx.lineWidth = 1.7 + k*1.8;
+      ctx.beginPath();
+      for(let i=0;i<n2;i++){
+        const ang = (f.a||0) + i*6.283/n2;
+        const r1 = rr2*0.26, r2 = rr2*(1.02 + (i%2)*0.34);
+        ctx.moveTo(f.x + Math.cos(ang)*r1, f.y + Math.sin(ang)*r1);
+        ctx.lineTo(f.x + Math.cos(ang)*r2, f.y + Math.sin(ang)*r2);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = k*0.55; ctx.strokeStyle = f.color; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(f.x, f.y, rr2*1.24, 0, 6.29); ctx.stroke();
+      ctx.restore();
     } else if(f.t==='stomp'){
       const rx = f.r * (0.5 + (1-k)*1.5);
       ctx.globalAlpha = k*0.75;
@@ -7461,7 +7728,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.21.2';
+const APP_VER = '1.22.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -9461,6 +9728,71 @@ function runSelfTest(){
       const trailInit = Array.isArray(u1.trail) && u1.spawnT > 0;
       ok('seq fx tier', mono && n1 > n8 && n1 >= 10 && trailInit, 'tiers=' + tiers.join('') + ' fx9=' + n8 + ' fx1=' + n1);
     }catch(e){ ok('seq fx tier', false, e.message); }
+
+    // 6b2) 动作三段曲线：每个原语在默认曲线下都要「先反向蓄力、中段挥满、末段回位」
+    try{
+      const bad = [];
+      let rotMax = 0, rotName = '';
+      for(const k in ACT_PRIM){
+        const P = ACT_PRIM[k];
+        const ph = P.phase(DEF_PROF);
+        const p1 = P.pose(Math.max(0.01, ph.wind*0.55), DEF_PROF).amp;
+        const p2 = P.pose(Math.min(0.97, ph.wind + ph.strike*0.90), DEF_PROF).amp;
+        const p3 = P.pose(0.995, DEF_PROF).amp;
+        if(!(p1 < -0.04 && p2 > 0.85 && Math.abs(p3) < 0.15)) bad.push(k + ':' + p1.toFixed(2) + '/' + p2.toFixed(2) + '/' + p3.toFixed(2));
+        const rv = Math.abs(P.pose(Math.min(0.97, ph.wind + ph.strike*0.90), DEF_PROF).rot);
+        if(rv > rotMax){ rotMax = rv; rotName = k; }
+      }
+      ok('act three phase', bad.length === 0, 'bad=' + bad.join(' ') + ' maxRot=' + rotName + ':' + rotMax.toFixed(2));
+    }catch(e){ ok('act three phase', false, e.message); }
+
+    // 6b2b) 每个兵种一条自己的曲线：220 个兵种的动作原型与节奏参数要彼此不同
+    try{
+      const ids = Object.keys(ACT_TABLE);
+      const sigs = {}, noDup = [], badPath = [];
+      for(const pid of ids){
+        const set = {};
+        for(let sq=0; sq<10; sq++){
+          const pr = profOf(pid, sq);
+          sigs[pr.sig] = 1;
+          set[pr.n] = 1;
+        }
+        const n = Object.keys(set).length;
+        if(n !== 10) badPath.push(pid + ':' + n);
+      }
+      // 抽样看同一招式在不同兵种身上到底差多少：固定进度 p=0.5 时的幅度极差
+      const PC = ACT_PRIM.cleave;
+      let loW = 9, hiW = -9, loA = 9, hiA = -9;
+      for(const pid of ids){
+        for(let sq=0; sq<10; sq++){
+          const pr = profOf(pid, sq);
+          const ph = PC.phase(pr);
+          loW = Math.min(loW, ph.wind); hiW = Math.max(hiW, ph.wind);
+          const a = PC.pose(0.5, pr).amp;
+          loA = Math.min(loA, a); hiA = Math.max(hiA, a);
+        }
+      }
+      const nSig = Object.keys(sigs).length;
+      ok('act per-unit curve', badPath.length === 0 && nSig >= 200 && (hiW-loW) > 0.10 && (hiA-loA) > 0.35,
+        'sigs=' + nSig + ' badPath=' + badPath.slice(0,3).join(',') +
+        ' wind=' + loW.toFixed(2) + '~' + hiW.toFixed(2) + ' amp@.5=' + loA.toFixed(2) + '~' + hiA.toFixed(2));
+    }catch(e){ ok('act per-unit curve', false, e.message); }
+
+    // 6b3) 上身分件：挥出中段上身要真的转出去，且离屏绘制不报错
+    try{
+      const b3 = new Battle(Object.assign(baseCfg(), {mode:'train', title:'act', isUnlocked:function(){ return true; }}));
+      b3.units.length = 0;
+      const ua = b3.spawn('left','monster',7);
+      b3.performAct(ua, 'atk');
+      // 停在这个兵种自己曲线的挥出末端，而不是写死 0.55（每个兵种的节奏不一样）
+      ua.act.d = 1; ua.act.t = Math.min(0.95, ua.act.wind + ua.act.strike*0.9);
+      const pv = actPoseOf(ua);
+      const cv = document.createElement('canvas'); cv.width = 220; cv.height = 240;
+      const c2 = cv.getContext('2d');
+      c2.translate(110, 190);
+      drawUnitNew(c2, ua, 0.4);
+      ok('act torso split', !!pv && Math.abs(pv.rot) > 0.30, 'rot=' + (pv ? pv.rot.toFixed(2) : 'null') + ' key=' + (ua.act && ua.act.key));
+    }catch(e){ ok('act torso split', false, e.message); }
 
     // 6c) 打击顿帧：序列 3 以上命中触发，序列 9 不触发，冻结期间时间不推进
     try{

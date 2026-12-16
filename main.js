@@ -152,6 +152,8 @@ async function runShots(dirName) {
   await sleep(600);
   await ev(`(function(){
     try{
+      markTut();
+      var tb = document.getElementById('tutBox'); if(tb) tb.remove();
       var cfg = baseCfg();
       Object.assign(cfg, {mode:'rank', enemyTier:6, enemyIncome:12, baseHp:99999, aiPace:0.6, aiSmart:.5, aiStyle:'swarm', title:'动作演示'});
       startBattle(cfg);
@@ -162,7 +164,7 @@ async function runShots(dirName) {
       var arr = b.units.filter(function(u){ return !u.dead; });
       arr.slice(0, 10).forEach(function(u, i){
         b.performAct(u, i % 2 ? 'skill' : 'atk');
-        if(u.act) u.act.t = u.act.d * 0.42;
+        if(u.act){ u.act.d = 2.4; u.act.t = 1.35; }   // 把动作拉长并停在挥出中段，便于截到分件姿态
       });
       b.update(1/60);
       return arr.length;
@@ -170,6 +172,105 @@ async function runShots(dirName) {
   })()`).then((r) => writeLog('SHOT action units=' + r));
   await sleep(260);
   await snap('09-action');
+
+  // 动作三段对比：同一批单位分别停在「蓄力 / 挥出 / 收势」，检查上身分件与弧光
+  await ev(`(function(){
+    try{
+      markTut();
+      var tb = document.getElementById('tutBox'); if(tb) tb.remove();
+      var cfg = baseCfg();
+      Object.assign(cfg, {mode:'train', enemyTier:8, enemyIncome:0, baseHp:99999, aiPace:999, aiSmart:0, aiStyle:'steady', title:'动作三段'});
+      startBattle(cfg);
+      var b = state.battle;
+      b.units.length = 0;
+      // 三列：蓄力 / 挥出 / 收势；三行：高、中、低序列，全部用近战途径，动作幅度最能看出来
+      var stops = [0.12, 0.52, 0.86];
+      var seqs = [9, 6, 3];
+      for(var i=0;i<9;i++){
+        var sq = seqs[i % 3];
+        var u = b.spawn('left', 'monster', sq);
+        u.x = 300 + i*130; u.y = 320 + (i%3)*95;
+        u.atkTimer = 999; u.spd = 0;
+        b.performAct(u, i % 2 ? 'skill' : 'atk');
+        if(u.act){
+          var p = stops[Math.floor(i/3) % 3];
+          u.act.d = 4.0; u.act.t = u.act.d * p;
+        }
+      }
+      b.update(1/60);
+      return b.units.length;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT swing poses=' + r));
+  await sleep(320);
+  await snap('09d-swing');
+
+  // 动作姿态对照表：同一兵种在 7 个时间点的姿态并排放大，用于核对"蓄力—挥出—收势"是不是真的拉得开
+  await ev(`(function(){
+    try{
+      var cv = document.createElement('canvas');
+      cv.width = 1440; cv.height = 700;
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:1440px;height:700px;z-index:99999;background:#0c0b14';
+      document.body.appendChild(cv);
+      var c = cv.getContext('2d');
+      c.fillStyle = '#0c0b14'; c.fillRect(0,0,1440,700);
+      c.font = '13px sans-serif'; c.fillStyle = '#cfc6ae';
+      var b = new Battle(Object.assign(baseCfg(), {mode:'train', title:'proof', isUnlocked:function(){ return true; }}));
+      b.units.length = 0;
+      var stops = [0.0, 0.12, 0.30, 0.44, 0.58, 0.78, 0.95];
+      var rows = [['diviner', 9, '占卜家 序列9 · 点射'], ['monster', 9, '异形 序列9 · 扑击']];
+      rows.forEach(function(r, ri){
+        c.fillStyle = '#cfc6ae';
+        c.fillText(r[2], 18, 24 + ri*350);
+        stops.forEach(function(p, i){
+          var u = b.spawn('left', r[0], r[1]);
+          u.x = 110 + i*196; u.y = 250 + ri*350;
+          u.sizeMul = 1.7; u.atkTimer = 999; u.spd = 0; u.noBadge = true; u.noRing = false;
+          b.performAct(u, 'atk');
+          if(u.act){ u.act.d = 1.0; u.act.t = p; }
+          c.save();
+          drawUnitNew(c, u, 0.5);
+          c.restore();
+          c.fillStyle = 'rgba(207,198,174,.55)'; c.font = '11px sans-serif';
+          c.fillText('p=' + p.toFixed(2), 74 + i*196, 300 + ri*350);
+        });
+      });
+      return 'ok';
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT act proof=' + r));
+  await sleep(300);
+  await snap('09e-act-proof');
+
+  // 曲线差异对照：8 条不同途径的同一序列，全部停在各自曲线的同一个进度 p=0.50
+  await ev(`(function(){
+    try{
+      var cv = document.createElement('canvas');
+      cv.width = 1440; cv.height = 560;
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:1440px;height:560px;z-index:99999;background:#0c0b14';
+      document.body.appendChild(cv);
+      var c = cv.getContext('2d');
+      c.fillStyle = '#0c0b14'; c.fillRect(0,0,1440,560);
+      c.font = '13px sans-serif'; c.fillStyle = '#cfc6ae';
+      c.fillText('八条途径 · 同为序列 5 · 全部停在各自曲线的 p=0.50', 18, 24);
+      var b = new Battle(Object.assign(baseCfg(), {mode:'train', title:'curve', isUnlocked:function(){ return true; }}));
+      b.units.length = 0;
+      var paths = Object.keys(ACT_TABLE).slice(0, 8);
+      paths.forEach(function(pid, i){
+        var u = b.spawn('left', pid, 5);
+        u.x = 95 + i*165; u.y = 470; u.sizeMul = 1.7;
+        u.atkTimer = 999; u.spd = 0; u.noBadge = true;
+        b.performAct(u, 'atk');
+        if(u.act){ u.act.d = 1.0; u.act.t = 0.5; }
+        drawUnitNew(c, u, 0.5);
+        c.fillStyle = 'rgba(207,198,174,.62)'; c.font = '10px sans-serif';
+        c.fillText(pid, 68 + i*165, 512);
+        c.fillStyle = 'rgba(207,198,174,.40)';
+        c.fillText(u.act ? u.act.prof.n : '-', 68 + i*165, 526);
+      });
+      return paths.length;
+    }catch(e){ return 'ERR ' + e.message; }
+  })()`).then((r) => writeLog('SHOT act curves=' + r));
+  await sleep(300);
+  await snap('09f-act-curves');
 
   // 序列特效阶梯：9/7/5/3/1 各一个并排，检查视觉层级是否拉得开
   await ev(`(function(){
