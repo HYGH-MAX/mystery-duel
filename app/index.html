@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.21.1</title>
+<title>诡秘对抗赛 v1.21.2</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -7461,7 +7461,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.21.1';
+const APP_VER = '1.21.2';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -7575,6 +7575,7 @@ function openVolPanel(){
   if(b && !b.over && !b.paused){ b.paused = true; state.volResume = b; }
   const vol = Math.round(loadVol()*100), on = SFX.isOn();
   const bgmVol = Math.round(BGM.getVol()*100), bgmOn = BGM.isOn();
+  const btlVol = Math.round(BGM.getBtlVol()*100), btlOn = BGM.isBtlOn();
   openModal(`<h2 style="font-size:21px">音 量</h2>
     <div class="sub">AUDIO</div>
     <div class="set-row">
@@ -7583,9 +7584,14 @@ function openVolPanel(){
       <span class="val" id="volVal">${vol}%</span>
     </div>
     <div class="set-row">
-      <label>音乐音量</label>
+      <label>背景音量</label>
       <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
       <span class="val" id="bgmVal">${bgmVol}%</span>
+    </div>
+    <div class="set-row">
+      <label>战斗音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${btlVol}" data-set="btl"></div>
+      <span class="val" id="btlVal">${btlVol}%</span>
     </div>
     <div class="set-row">
       <label>音效开关</label>
@@ -7596,6 +7602,11 @@ function openVolPanel(){
       <label>背景音乐</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>战斗音</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">战斗时叠一层低音与鼓组，背景曲同时降到 72% 继续放</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBtlSet" id="setBtl">${btlOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>背景曲目</label>
@@ -7618,6 +7629,7 @@ function openSettings(){
   const vol = Math.round(loadVol()*100);
   const on = SFX.isOn();
   const bgmVol = Math.round(BGM.getVol()*100), bgmOn = BGM.isOn();
+  const btlVol = Math.round(BGM.getBtlVol()*100), btlOn = BGM.isBtlOn();
   openModal(`<h2 style="font-size:22px">设 置</h2>
     <div class="sub">SETTINGS</div>
     <div class="set-row">
@@ -7626,14 +7638,24 @@ function openSettings(){
       <span class="val" id="volVal">${vol}%</span>
     </div>
     <div class="set-row">
-      <label>音乐音量</label>
+      <label>背景音量</label>
       <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
       <span class="val" id="bgmVal">${bgmVol}%</span>
+    </div>
+    <div class="set-row">
+      <label>战斗音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${btlVol}" data-set="btl"></div>
+      <span class="val" id="btlVal">${btlVol}%</span>
     </div>
     <div class="set-row">
       <label>背景音乐</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
+    </div>
+    <div class="set-row">
+      <label>战斗音</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">战斗时叠一层低音与鼓组，背景曲同时降到 72% 继续放</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBtlSet" id="setBtl">${btlOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>背景曲目</label>
@@ -7867,6 +7889,11 @@ document.addEventListener('click', ev=>{
     if(bon){ BGM.kick(); if(LMUSIC.isPlaying()) LMUSIC.play(0); }
     else { try{ LMUSIC.syncVol(); }catch(e){} }
   }
+  else if(act==='uiBtlSet'){
+    const bon = BGM.toggleBtl();
+    const bel = $('#setBtl'); if(bel) bel.textContent = bon?'开 启':'关 闭';
+    if(bon){ BGM.kick(); SFX.click(); }
+  }
   else if(act==='uiBgmNext' || act==='uiBgmPrev'){
     try{ LMUSIC.stop(); }catch(e){}
     const nm = (act==='uiBgmNext') ? BGM.next() : BGM.prev();
@@ -8029,6 +8056,9 @@ document.addEventListener('input', ev=>{
   } else if(t.dataset.set==='bgm'){
     try{ BGM.setVol(v); BGM.kick(); LMUSIC.syncVol(); }catch(e){}
     const lab = $('#bgmVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
+  } else if(t.dataset.set==='btl'){
+    try{ BGM.setBtlVol(v); BGM.kick(); }catch(e){}
+    const lab = $('#btlVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
   }
 });
 
@@ -8446,6 +8476,14 @@ const BGM_KEY = 'mystery_duel_bgm_v1';
 const BGM = (function(){
   var c = null, master = null, limit = null, on = true, vol = 0.42, mood = 'menu', timer = null, started = false;
   var nextBeat = 0, beatCount = 0, trackIdx = 0, manual = false, an = null;
+  /* 双层混音：bgBus 常驻背景曲（玩家选的那首），btlBus 只在战斗时淡入（低音线 + 鼓组）。
+     两条轨各自有增益，互不顶替，战斗中背景曲降到 bgDuck 而不是被切掉。 */
+  var bgBus = null, btlBus = null, curBus = null;
+  var btlIdx = -1, btlVol = 0.38, btlOn = true, bgDuck = 0.72;
+  /* 鼓组与低音的均方根能量远高于 pad 铺底，同样增益下会压住背景曲。
+     这里留一道固定衰减，让滑杆 58% 对应的实际响度约为背景的两倍。 */
+  var BTL_TRIM = 0.25;
+  var btlNextBeat = 0, btlBeat = 0;
   var ownEl = null, ownReady = false;
   /* 全部为程序化原创片段，不引用任何外部音频 */
   var SCALES = {
@@ -8491,12 +8529,14 @@ const BGM = (function(){
           for(var ti = 0; ti < TRACKS.length; ti++){ if(TRACKS[ti].id === j.t){ trackIdx = ti; break; } }
         }
         if(j.m) manual = true;
+        if(typeof j.bv === 'number') btlVol = Math.max(0, Math.min(1, j.bv));
+        if(j.bo != null) btlOn = !!j.bo;
       }
     }
   }catch(e){}
 
   function save(){
-    try{ localStorage.setItem(BGM_KEY, JSON.stringify({ v: vol, on: on, t: (TRACKS[trackIdx]||{}).id, m: manual })); }catch(e){}
+    try{ localStorage.setItem(BGM_KEY, JSON.stringify({ v: vol, on: on, t: (TRACKS[trackIdx]||{}).id, m: manual, bv: btlVol, bo: btlOn })); }catch(e){}
   }
   function ctx(){
     if(!c){
@@ -8518,19 +8558,36 @@ const BGM = (function(){
           limit = null;
           master.connect(c.destination);
         }
+        bgBus = c.createGain(); bgBus.gain.value = 1; bgBus.connect(master);
+        btlBus = c.createGain(); btlBus.gain.value = 0; btlBus.connect(master);
       }catch(e){ c = null; }
     }
     return c;
   }
-  function applyGain(to){
+  function applyGain(){
     if(!c || !master) return;
+    var t = c.currentTime;
     var tr = TRACKS[trackIdx] || TRACKS[0];
-    var base = tr.gain || 0.55;
-    var g = on ? vol * base : 0;
+    /* 总音量只做开关与总衰减，分层增益放在两条 bus 上 */
+    var g = on ? vol : 0;
     try{
-      master.gain.cancelScheduledValues(c.currentTime);
-      master.gain.setTargetAtTime(g, c.currentTime, 0.5);
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(g, t, 0.4);
     }catch(e){ master.gain.value = g; }
+    /* 背景层：战斗时压到 bgDuck，而不是停掉 */
+    var duck = (mood === 'battle' && btlOn && btlIdx >= 0) ? bgDuck : 1;
+    var bg = (tr.gain || 0.55) * duck;
+    if(bgBus){
+      try{ bgBus.gain.cancelScheduledValues(t); bgBus.gain.setTargetAtTime(bg, t, 0.5); }
+      catch(e){ bgBus.gain.value = bg; }
+    }
+    /* 战斗层：只在战斗中有声 */
+    if(btlBus){
+      var bt = (btlIdx >= 0) ? TRACKS[btlIdx] : null;
+      var bv = (on && btlOn && mood === 'battle' && bt) ? btlVol * (bt.gain || 0.7) * BTL_TRIM : 0;
+      try{ btlBus.gain.cancelScheduledValues(t); btlBus.gain.setTargetAtTime(bv, t, 0.55); }
+      catch(e){ btlBus.gain.value = bv; }
+    }
   }
   /* 原创曲：<audio> 播放内嵌音频，接到 master 上，音量与开关照旧受控 */
   function ownAudio(){
@@ -8544,7 +8601,7 @@ const BGM = (function(){
       ownEl.loop = true;
       ownEl.src = src;
       var ms = c.createMediaElementSource(ownEl);
-      ms.connect(master);
+      ms.connect(bgBus || master);
       ownReady = true;
     }catch(e){ ownEl = null; }
     return ownEl;
@@ -8568,7 +8625,7 @@ const BGM = (function(){
       var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.7;
       o.connect(f); node = f;
     }
-    node.connect(g); g.connect(master);
+    node.connect(g); g.connect(curBus || bgBus || master);
     o.start(t0); o.stop(t0 + dur + 0.1);
     return { o: o, g: g };
   }
@@ -8621,7 +8678,7 @@ const BGM = (function(){
     var g = c.createGain();
     var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; lp.Q.value = 0.9;
     var ws = shaper();
-    lp.connect(ws); ws.connect(g); g.connect(master);
+    lp.connect(ws); ws.connect(g); g.connect(curBus || bgBus || master);
     var pk = loud || 0.072;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(pk, t0 + 0.03);
@@ -8641,7 +8698,7 @@ const BGM = (function(){
     var o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq / 2;
     var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 1.2;
     var g = c.createGain();
-    o.connect(lp); lp.connect(g); g.connect(master);
+    o.connect(lp); lp.connect(g); g.connect(curBus || bgBus || master);
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(0.09, t0 + 0.018);
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
@@ -8654,7 +8711,7 @@ const BGM = (function(){
     var src = c.createBufferSource(); src.buffer = buf;
     var f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
     var g = c.createGain(); g.gain.value = loud;
-    src.connect(f); f.connect(g); g.connect(master);
+    src.connect(f); f.connect(g); g.connect(curBus || bgBus || master);
     src.start(t0);
   }
   function snare(t0, acc){ noiseHit(t0, 0.16, 1400, acc ? 0.05 : 0.03); }
@@ -8668,7 +8725,7 @@ const BGM = (function(){
     o.frequency.exponentialRampToValueAtTime(26, t0 + 0.55);
     g.gain.setValueAtTime(0.24, t0);
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.62);
-    o.connect(g); g.connect(master);
+    o.connect(g); g.connect(curBus || bgBus || master);
     o.start(t0); o.stop(t0 + 0.66);
     noiseHit(t0 + 0.01, 0.12, 900, 0.045);
   }
@@ -8684,7 +8741,7 @@ const BGM = (function(){
       g.gain.linearRampToValueAtTime(kind === 'organ' ? 0.05 : 0.072, t0 + (kind === 'organ' ? 0.7 : 2.0));
     }
     g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-    lp.connect(g); g.connect(master);
+    lp.connect(g); g.connect(curBus || bgBus || master);
     for(var i = 0; i < freqs.length; i++){
       var o = c.createOscillator();
       o.type = (kind === 'organ' || kind === 'string') ? 'sawtooth' : ((i % 2) ? 'triangle' : 'sine');
@@ -8703,7 +8760,7 @@ const BGM = (function(){
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(acc ? 0.07 : 0.038, t0 + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0002, t0 + 0.3);
-    o.connect(g); g.connect(master);
+    o.connect(g); g.connect(curBus || bgBus || master);
     o.start(t0); o.stop(t0 + 0.34);
   }
   function freqOf(tr, deg){
@@ -8718,20 +8775,23 @@ const BGM = (function(){
     else if(tr.lead === 'brass') brass(freq, t0, dur, dur < 0.3 ? 0.055 : 0.072);
     else pluck(freq, t0, dur);
   }
-  function schedule(t0, beat, tr){
+  function schedule(t0, beat, tr, rhythmOnly){
     var bar = Math.floor(beat / 4);
     var ch = tr.chords[bar % tr.chords.length] || [0, 3, 7];
     var beatLen = 60 / tr.bpm;
     if(beat % 8 === 0){
-      var freqs = [];
-      for(var i = 0; i < ch.length; i++) freqs.push(freqOf(tr, ch[i]));
-      padChord(freqs, t0, beatLen * 8.2, tr.pad);
+      if(!rhythmOnly){
+        var freqs = [];
+        for(var i = 0; i < ch.length; i++) freqs.push(freqOf(tr, ch[i]));
+        padChord(freqs, t0, beatLen * 8.2, tr.pad);
+      }
+      /* 战斗层只留低音与鼓组，不叠旋律，避免和背景曲的旋律打架 */
       if(tr.sub) bassline(freqOf(tr, ch[0]), t0, beatLen * 7.6);
     }
     var d = tr.pat[beat % tr.pat.length];
     /* 每 8 小节留一拍空门，下一拍重音砸下来，节奏才有呼吸 */
     var gap = tr.dense && (beat % 32 === 31);
-    if(d != null && !gap){
+    if(d != null && !gap && !rhythmOnly){
       leadNote(tr, freqOf(tr, d), t0, beatLen * 0.92);
       if(beat % 4 === 2 && Math.random() < (tr.dense ? 0.28 : 0.45)) leadNote(tr, freqOf(tr, d + 5), t0 + beatLen * 0.5, beatLen * 0.4);
     }
@@ -8750,40 +8810,56 @@ const BGM = (function(){
   }
   function tick(){
     if(!c || !started || !on) return;
-    var tr = TRACKS[trackIdx] || TRACKS[0];
-    if(tr.own) return;
-    var beatLen = 60 / tr.bpm;
     var look = c.currentTime + 0.7;
-    try{
-      var guard = 0;
-      while(nextBeat < look && guard++ < 32){
-        if(nextBeat < c.currentTime) nextBeat = c.currentTime + 0.03;
-        schedule(nextBeat, beatCount, tr);
-        nextBeat += beatLen;
-        beatCount++;
+    /* 背景轨：玩家选的那首，一直在跑 */
+    var tr = TRACKS[trackIdx] || TRACKS[0];
+    if(!tr.own){
+      var beatLen = 60 / tr.bpm;
+      try{
+        var guard = 0;
+        while(nextBeat < look && guard++ < 32){
+          if(nextBeat < c.currentTime) nextBeat = c.currentTime + 0.03;
+          curBus = bgBus;
+          schedule(nextBeat, beatCount, tr, false);
+          nextBeat += beatLen;
+          beatCount++;
+        }
+      }catch(e){}
+    }
+    /* 战斗轨：只推低音线与鼓组，战斗结束就停在这里不再推进 */
+    if(mood === 'battle' && btlOn && btlIdx >= 0 && btlIdx !== trackIdx){
+      var bt = TRACKS[btlIdx];
+      if(bt && !bt.own && bt.bpm){
+        var bl = 60 / bt.bpm;
+        try{
+          var g2 = 0;
+          while(btlNextBeat < look && g2++ < 32){
+            if(btlNextBeat < c.currentTime) btlNextBeat = c.currentTime + 0.03;
+            curBus = btlBus;
+            schedule(btlNextBeat, btlBeat, bt, true);
+            btlNextBeat += bl;
+            btlBeat++;
+          }
+        }catch(e){}
       }
-    }catch(e){}
+    }
   }
   function start(){
     if(!ctx()) return;
     try{ if(c.state === 'suspended') c.resume(); }catch(e){}
     applyGain();
-    /* 启动时若存档里记的是上一次场景的曲子，先校正回当前场景 */
+    /* 背景永远从 menu 组里取，不再随场景把背景曲换掉 */
     if(!manual){
-      var want = firstOf(mood);
+      var want = firstOf('menu');
       if(want !== trackIdx){ trackIdx = want; beatCount = 0; save(); }
     }
-    if(isOwn(trackIdx)){
-      started = true;
-      if(timer){ clearInterval(timer); timer = null; }
-      playOwn();
-      return;
-    }
-    if(started) return;
+    var own = isOwn(trackIdx);
+    if(own) playOwn();
+    if(started && timer) return;
     started = true;
-    nextBeat = c.currentTime + 0.08;
-    beatCount = 0;
+    if(!own){ nextBeat = c.currentTime + 0.08; beatCount = 0; }
     if(timer) clearInterval(timer);
+    /* 背景是音频文件时也要留着定时器，战斗层才能叠进来 */
     timer = setInterval(tick, 120);
     tick();
   }
@@ -8793,15 +8869,14 @@ const BGM = (function(){
     beatCount = 0;
     if(c) nextBeat = c.currentTime + 0.08;
     if(isOwn(trackIdx)){
-      if(timer){ clearInterval(timer); timer = null; }
       if(started && on) playOwn();
     }else{
       pauseOwn();
-      if(started && on && !timer) timer = setInterval(tick, 120);
     }
+    if(started && on && !timer) timer = setInterval(tick, 120);
     /* 切到战斗曲时给一记冲击，别让开头空着 */
     if(started && on && !isOwn(trackIdx) && TRACKS[trackIdx] && TRACKS[trackIdx].mood === 'battle' && prev !== trackIdx){
-      try{ impact(); }catch(e){}
+      try{ curBus = btlBus; impact(); }catch(e){}
     }
     applyGain();
     save();
@@ -8810,19 +8885,60 @@ const BGM = (function(){
     for(var i = 0; i < TRACKS.length; i++){ if(TRACKS[i].mood === m) return i; }
     return 0;
   }
+  /* 战斗层挑一首和背景不同的战斗曲：同曲会造成两套节奏踩在一起 */
+  function pickBattle(){
+    var cand = [];
+    for(var i = 0; i < TRACKS.length; i++){
+      if(TRACKS[i].mood === 'battle' && !TRACKS[i].own && i !== trackIdx) cand.push(i);
+    }
+    if(!cand.length) return -1;
+    return cand[Math.floor(Math.random() * cand.length)];
+  }
   return {
     kick: function(){ start(); },
     setMood: function(m){
       var nm = (m === 'battle') ? 'battle' : 'menu';
       if(nm === mood) return;
       mood = nm;
-      if(manual) return;                     // 玩家手动选过，就不自动切
-      var i = firstOf(mood);
-      if(i !== trackIdx){ switchTo(i); beatCount = 0; }
+      if(nm === 'battle'){
+        /* 战斗层只叠低音与鼓组，背景曲继续放，只是降到 bgDuck */
+        btlIdx = pickBattle();
+        btlBeat = 0;
+        if(c) btlNextBeat = c.currentTime + 0.06;
+        if(started && on && btlOn && btlIdx >= 0){
+          try{ curBus = btlBus; impact(); }catch(e){}
+          if(!timer) timer = setInterval(tick, 120);
+        }
+      }else{
+        btlIdx = -1;
+        btlBeat = 0;
+      }
+      applyGain();
+      save();
     },
     getMood: function(){ return mood; },
     setVol: function(v){ vol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
     getVol: function(){ return vol; },
+    /* 战斗层（低音 + 鼓组）独立音量与开关 */
+    setBtlVol: function(v){ btlVol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
+    getBtlVol: function(){ return btlVol; },
+    toggleBtl: function(){
+      btlOn = !btlOn;
+      if(btlOn && mood === 'battle' && btlIdx < 0) btlIdx = pickBattle();
+      applyGain(); save();
+      return btlOn;
+    },
+    isBtlOn: function(){ return btlOn; },
+    layer: function(){ return { mood: mood, bg: trackIdx, btl: btlIdx, duck: bgDuck }; },
+    /* 诊断用：三条总线的实时增益 */
+    gains: function(){
+      return {
+        master: master ? master.gain.value : 0,
+        bg: bgBus ? bgBus.gain.value : 0,
+        btl: btlBus ? btlBus.gain.value : 0,
+        vol: vol, btlVol: btlVol, on: on, btlOn: btlOn, mood: mood, btlIdx: btlIdx, bgIdx: trackIdx
+      };
+    },
     toggle: function(){ on = !on; applyGain(); save(); if(on) start(); return on; },
     isOn: function(){ return on; },
     isStarted: function(){ return started; },
@@ -8855,6 +8971,18 @@ const BGM = (function(){
         var m = 0;
         for(var i = 0; i < buf.length; i++){ var v = Math.abs(buf[i]); if(v > m) m = v; }
         return m;
+      }catch(e){ return 0; }
+    },
+    /* 诊断用：均方根响度，比峰值更接近听感，用来平衡背景层与战斗层 */
+    rms: function(){
+      if(!c || !master) return 0;
+      try{
+        if(!an){ an = c.createAnalyser(); an.fftSize = 1024; (limit || master).connect(an); }
+        var buf = new Float32Array(an.fftSize);
+        an.getFloatTimeDomainData(buf);
+        var s = 0;
+        for(var i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        return Math.sqrt(s / buf.length);
       }catch(e){ return 0; }
     }
   };
@@ -9402,6 +9530,22 @@ function runSelfTest(){
       const nb = BGM.tracks().filter(function(t){ return t.mood==='battle'; }).length;
       ok('bgm tracks', n0 >= 10 && nb >= 5 && name0.length > 0 && nm !== name0 && moved && back, 'n=' + n0 + ' battle=' + nb + ' now=' + name0);
     }catch(e){ ok('bgm tracks', false, e.message); }
+
+    // 5b) 双层混音：背景轨常驻不切歌，战斗轨只在战斗中挂上，两者音量独立
+    try{
+      const v0 = BGM.getBtlVol(), on0 = BGM.isBtlOn();
+      BGM.setMood('battle');
+      const L1 = BGM.layer();
+      const hasBtl = L1.btl >= 0 && L1.btl !== L1.bg;
+      BGM.setBtlVol(0.31);
+      const vSet = Math.abs(BGM.getBtlVol() - 0.31) < 1e-6;
+      BGM.setMood('menu');
+      const L2 = BGM.layer();
+      BGM.setBtlVol(v0);
+      if(on0 !== BGM.isBtlOn()) BGM.toggleBtl();
+      ok('bgm layers', L1.mood === 'battle' && hasBtl && L2.btl === -1 && vSet && L1.duck < 1,
+        'btl=' + L1.btl + ' bg=' + L1.bg + ' duck=' + L1.duck + ' volOk=' + vSet);
+    }catch(e){ ok('bgm layers', false, e.message); }
     try{
       const has = typeof LMUSIC.pick === 'function' && typeof LMUSIC.load === 'function'
         && typeof LMUSIC.addFiles === 'function' && typeof LMUSIC.syncVol === 'function';

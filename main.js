@@ -211,6 +211,35 @@ async function runShots(dirName) {
   await sleep(380);
   await snap('09c-spawn-jam');
 
+  // 双层混音实测：只有背景 vs 背景+战斗层，取多次采样的平均 RMS（单次采样会踩在鼓点间隙上）
+  writeLog('SHOT audio kick=' + await ev('(function(){ try{ BGM.kick(); return "ok"; }catch(e){ return "ERR " + e.message; } })()'));
+  writeLog('SHOT audio toMenu=' + await ev('(function(){ try{ BGM.setMood("menu"); return "ok"; }catch(e){ return "ERR " + e.message; } })()'));
+  let pkBg = 0, sumBg = 0, nBg = 0;
+  for(let i = 0; i < 20; i++){
+    await sleep(160);
+    const r = await ev('(function(){ try{ return [BGM.peak(), BGM.rms()]; }catch(e){ return [0,0]; } })()');
+    if(r[0] > pkBg) pkBg = r[0];
+    sumBg += r[1]; nBg++;
+  }
+  const rmsBg = sumBg / Math.max(1, nBg);
+  writeLog('SHOT audio toBattle=' + await ev('(function(){ try{ BGM.setMood("battle"); return "ok"; }catch(e){ return "ERR " + e.message; } })()'));
+  writeLog('SHOT audio setBtl=' + await ev('(function(){ try{ BGM.setBtlVol(0.38); return "ok"; }catch(e){ return "ERR " + e.message; } })()'));
+  await sleep(900);
+  writeLog('SHOT audio btlVol=' + await ev('(function(){ return BGM.getBtlVol(); })()'));
+  writeLog('SHOT audio gains=' + JSON.stringify(await ev('(function(){ return BGM.gains(); })()')));
+  let pkBt = 0, sumBt = 0, nBt = 0;
+  for(let i = 0; i < 20; i++){
+    await sleep(160);
+    const r = await ev('(function(){ try{ return [BGM.peak(), BGM.rms()]; }catch(e){ return [0,0]; } })()');
+    if(r[0] > pkBt) pkBt = r[0];
+    sumBt += r[1]; nBt++;
+  }
+  const rmsBt = sumBt / Math.max(1, nBt);
+  writeLog('SHOT audio bg pk=' + Number(pkBg).toFixed(4) + ' avgRms=' + rmsBg.toFixed(4) +
+           ' | battle pk=' + Number(pkBt).toFixed(4) + ' avgRms=' + rmsBt.toFixed(4) +
+           ' | ratio=' + (rmsBg > 0 ? (rmsBt / rmsBg).toFixed(2) : 'n/a'));
+  await ev('(function(){ try{ BGM.setMood("menu"); return "ok"; }catch(e){ return "ERR"; } })()');
+
   // 无尽波次面板：推平一波后应停下等玩家选择
   await ev(`(function(){
     try{
