@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.24.0</title>
+<title>诡秘对抗赛 v1.25.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3344,6 +3344,7 @@ function loadSaves(){
     if(typeof sl.dailyDone !== 'number') sl.dailyDone = 0;
     if(typeof sl.seasonPts !== 'number') sl.seasonPts = 0;
     if(typeof sl.seasonId !== 'number') sl.seasonId = 0;
+    try{ normMeta(sl); }catch(e){}
   });
   const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
   LOADED_SLOT_IDX = (idx >= 0 && idx < arr.length) ? idx : -1;
@@ -3362,7 +3363,8 @@ function newSave(pathId){
   return {
     pathId, name:'', gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
     transitions: 0, wins: 0, losses: 0, created: Date.now(), lastPlay: Date.now(),
-    kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: [], pin: false
+    kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: [], pin: false,
+    meta: {lv: 1, exp: 0, pts: 0, tal: {spi:0, pow:0, vit:0, rit:0}}
   };
 }
 function unlockedOf(save, pathId){
@@ -3453,10 +3455,11 @@ class Battle {
     this.t = 0; this.over = false; this.paused = false;
   this.speed = 1;
   try{ if(typeof OPTS !== 'undefined' && OPTS.speed) this.speed = OPTS.speed; }catch(e){}
-    this.gold = {left: cfg.startGold || 260, right: 260};
+    this.metaB = cfg.metaB || {gold:1, atk:1, hp:1, inc:1};
+    this.gold = {left: Math.round((cfg.startGold || 260) * this.metaB.gold), right: 260};
     this.cd = {left:{}, right:{}};
-    this.hp = {left: cfg.baseHp, right: cfg.baseHp};
-    this.hpMax = {left: cfg.baseHp, right: cfg.baseHp};
+    this.hp = {left: Math.round(cfg.baseHp * this.metaB.hp), right: cfg.baseHp};
+    this.hpMax = {left: Math.round(cfg.baseHp * this.metaB.hp), right: cfg.baseHp};
     this.aiTimer = 1.0;
     this.kills = {left:0, right:0};
     this.dealt = {left:0, right:0};
@@ -3645,6 +3648,7 @@ class Battle {
       if(bf.range){ u.range = Math.round(u.range*bf.range); }
       if(bf.first){ u.firstM = (u.firstM||1)*bf.first; }
     }
+    if(side==='left' && this.metaB && this.metaB.atk > 1){ u.atk = Math.round(u.atk * this.metaB.atk); }
     this.units.push(u);
     u.spawnT = (isMinion ? 0 : 0.55);
     u.trail = [];
@@ -4058,7 +4062,7 @@ class Battle {
     if(this.killBanner){ this.killBanner.t -= dt; if(this.killBanner.t<=0) this.killBanner = null; }
     // 金币
     const gm = (this.buff && this.buff.gold ? this.buff.gold : 1) * (this.cfg.incomeMul || 1);
-    let incL = (11 + Math.min(15, this.t*0.025)) * gm;
+    let incL = (11 + Math.min(15, this.t*0.025)) * gm * ((this.metaB && this.metaB.inc) || 1);
     const incR = (this.cfg.enemyIncome + Math.min(12, this.t*0.015)) * (this.cfg.mode==='endless' ? (1 + (this.wave-1)*0.14) : 1);
     this.gold.left = Math.min(9999, this.gold.left + (this.cfg.mode==='train' ? 999*dt : incL*dt));
     this.gold.right = Math.min(9999, this.gold.right + incR*dt);
@@ -4922,6 +4926,7 @@ function render(){
     case 'codex': app.innerHTML = codexHtml(); paintCodex(); preloadSprites([state.codexPath]); break;
     case 'ach': app.innerHTML = achHtml(); break;
     case 'help': app.innerHTML = helpHtml(); break;
+    case 'growth': app.innerHTML = growthHtml(); break;
     default: app.innerHTML = menuHtml(); paintMenuBg();
   }
 }
@@ -5137,11 +5142,14 @@ function hubHtml(){
         <div class="kv"><span>对战段位</span><span>${s.rank<0?'未定级':'序列 '+(9-s.rank)+' · '+RANKS[s.rank].title}</span></div>
         <div class="kv"><span>战绩</span><span>${s.wins} 胜 / ${s.losses} 负</span></div>
         <div class="kv"><span>最长连胜</span><span>${s.best||0} 场</span></div>
+        <div class="kv"><span>非凡等级</span><span>Lv.${metaOf(s).lv}${metaOf(s).pts ? ' · 待加点 ' + metaOf(s).pts : ''}</span></div>
         <div class="kv" style="border:0"><span>故事星数</span><span class="stars">${totalStars(s)} / 30</span></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
           <button class="btn small" style="white-space:nowrap" data-act="toTroops">兵 种</button>
           <button class="btn small" style="white-space:nowrap" data-act="transfer">转 跳</button>
           <button class="btn small" style="white-space:nowrap" data-act="toAch">成 就</button>
+          <button class="btn small" style="white-space:nowrap" data-act="toGrowth">成 长</button>
+          <button class="btn small ghost" style="white-space:nowrap" data-act="toCodex">图 鉴</button>
           <button class="btn small ghost" style="white-space:nowrap" data-act="openPrologue">序 章</button>
         </div>
         <div class="mini-tip" style="margin-top:9px;line-height:1.6">转跳相邻途径需 ${fmt(cost)} 金币，转跳后解锁该途径序列 9，已解锁兵种保留。</div>
@@ -5177,6 +5185,11 @@ function hubHtml(){
             <div class="mi">联</div>
             <div class="mt" style="color:#8f7ae0">联机对战</div>
             <div class="ms">同一局域网内双人对线。<br>主机结算战场，客机同步画面，房间地址即 IP:端口。</div>
+          </div>
+          <div class="mcard" data-act="toGrowth">
+            <div class="mi">升</div>
+            <div class="mt" style="color:#c9a86a">非凡成长</div>
+            <div class="ms">Lv.${metaOf(s).lv} · 可用天赋点 ${metaOf(s).pts}<br>跨局永久：开场金币、攻击、基座、收入。</div>
           </div>
           <div class="mcard" data-act="toTroops">
             <div class="mi">兵</div>
@@ -7830,6 +7843,125 @@ function scnDrawBase(ctx, b, side){
 /* =======================================================================
    战斗配置
    ======================================================================= */
+
+/* =======================================================================
+   局外成长：非凡等级 + 四条天赋线（跨局永久生效）
+   ======================================================================= */
+const META_TAL = [
+  {k:'spi', n:'灵视', i:'◉', hint:'开场金币',     per:.08, max:5, col:'#d9c07a'},
+  {k:'pow', n:'锋锐', i:'⚔', hint:'我方单位攻击', per:.04, max:5, col:'#c98a7a'},
+  {k:'vit', n:'坚韧', i:'▣', hint:'我方基座生命', per:.06, max:5, col:'#8fb3c9'},
+  {k:'rit', n:'秘仪', i:'⟳', hint:'局内金币收入', per:.05, max:5, col:'#a48ac9'}
+];
+function metaBlank(){ return {lv:1, exp:0, pts:0, tal:{spi:0,pow:0,vit:0,rit:0}}; }
+function normMeta(s){
+  if(!s) return metaBlank();
+  if(!s.meta || typeof s.meta !== 'object') s.meta = metaBlank();
+  const m = s.meta;
+  if(typeof m.lv !== 'number' || m.lv < 1) m.lv = 1;
+  if(typeof m.exp !== 'number' || m.exp < 0) m.exp = 0;
+  if(typeof m.pts !== 'number' || m.pts < 0) m.pts = 0;
+  if(!m.tal || typeof m.tal !== 'object') m.tal = {spi:0,pow:0,vit:0,rit:0};
+  for(const t of META_TAL){
+    const v = m.tal[t.k];
+    m.tal[t.k] = (typeof v === 'number' && v >= 0) ? Math.min(t.max, Math.floor(v)) : 0;
+  }
+  return m;
+}
+function metaOf(s){ return normMeta(s); }
+function metaExpNeed(lv){ return 60 + (Math.max(1, lv) - 1) * 45; }
+function metaUsed(s){
+  const m = metaOf(s); let n = 0;
+  for(const t of META_TAL) n += (m.tal[t.k] | 0);
+  return n;
+}
+function metaBonus(s){
+  const m = metaOf(s);
+  return {
+    gold: 1 + .08 * (m.tal.spi | 0),
+    atk:  1 + .04 * (m.tal.pow | 0),
+    hp:   1 + .06 * (m.tal.vit | 0),
+    inc:  1 + .05 * (m.tal.rit | 0)
+  };
+}
+function metaGainExp(s, n){
+  const m = metaOf(s);
+  const out = {gain: Math.max(0, Math.round(n || 0)), up: 0};
+  if(!out.gain) return out;
+  m.exp += out.gain;
+  let guard = 0;
+  while(m.exp >= metaExpNeed(m.lv) && guard++ < 400){
+    m.exp -= metaExpNeed(m.lv);
+    m.lv += 1;
+    m.pts += 1;
+    out.up += 1;
+  }
+  return out;
+}
+function metaAdd(s, k){
+  const m = metaOf(s);
+  const t = META_TAL.filter(function(x){ return x.k === k; })[0];
+  if(!t) return 'bad';
+  if(m.pts < 1) return 'pts';
+  if((m.tal[k] | 0) >= t.max) return 'max';
+  m.pts -= 1;
+  m.tal[k] = (m.tal[k] | 0) + 1;
+  return 'ok';
+}
+function metaPct(t, v){ return Math.round(t.per * v * 100); }
+function growthHtml(){
+  const s = curSave();
+  if(!s) return savesHtml();
+  const m = metaOf(s);
+  const need = metaExpNeed(m.lv);
+  const pct = Math.max(0, Math.min(100, need ? m.exp / need * 100 : 0));
+  const B = metaBonus(s);
+  const b1 = Math.round((B.gold - 1) * 100), b2 = Math.round((B.atk - 1) * 100);
+  const b3 = Math.round((B.hp - 1) * 100), b4 = Math.round((B.inc - 1) * 100);
+  const rows = META_TAL.map(function(t){
+    const lv = m.tal[t.k] | 0;
+    const cur = metaPct(t, lv), nx = metaPct(t, Math.min(t.max, lv + 1));
+    const full = lv >= t.max;
+    const dots = '●'.repeat(lv) + '○'.repeat(t.max - lv);
+    return '<div class="panel" style="padding:12px 16px;display:grid;grid-template-columns:44px 1fr 128px 94px;gap:12px;align-items:center">'
+      + '<div style="font-size:20px;color:' + t.col + ';text-align:center">' + t.i + '</div>'
+      + '<div><div style="font-size:14px;color:#ded7e6">' + t.n
+      + '<span style="font-size:11px;color:#6d6678;margin-left:8px">' + t.hint + '</span></div>'
+      + '<div style="font-size:11.5px;color:#8b8494;margin-top:4px;letter-spacing:1px">' + dots
+      + '<span style="color:#6d6678;margin-left:8px">' + lv + ' / ' + t.max + '</span></div></div>'
+      + '<div style="font-size:13px;color:#c9a86a;text-align:right">' + cur + '%'
+      + (full ? '' : '<span style="color:#6d6678;margin:0 5px">→</span><span style="color:#8fb3c9">' + nx + '%</span>') + '</div>'
+      + (full
+          ? '<div style="font-size:11.5px;color:#7fbd8f;text-align:center">已 满</div>'
+          : '<button class="btn small" data-act="metaAdd" data-k="' + t.k + '"'
+            + (m.pts < 1 ? ' disabled' : '') + '>+1 点</button>')
+      + '</div>';
+  }).join('');
+  return '<section style="max-width:1060px;margin:0 auto;padding:24px 30px 46px;min-height:calc(100vh - 80px);display:flex;flex-direction:column;justify-content:center">'
+    + '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'
+    + '<button class="btn ghost small" data-act="toHub">返 回</button>'
+    + '<h2 style="font-size:23px;color:#e8d3a0;letter-spacing:3px;margin:0">非 凡 成 长</h2>'
+    + '<div style="font-size:12px;color:#8b8494">跨局永久 · 每局结算经验，升级得天赋点</div></div>'
+    + '<div style="display:grid;grid-template-columns:270px 1fr;gap:16px;margin-top:16px">'
+    + '<div class="panel" style="padding:18px 18px 16px">'
+    + '<div style="font-size:46px;line-height:1;color:#e8d3a0;font-weight:600">' + m.lv + '</div>'
+    + '<div style="font-size:11.5px;color:#8b8494;letter-spacing:3px;margin-top:4px">非 凡 等 级</div>'
+    + '<div style="height:8px;border-radius:5px;background:rgba(255,255,255,.07);margin:14px 0 8px;overflow:hidden">'
+    + '<i style="display:block;height:100%;width:' + pct.toFixed(1) + '%;background:linear-gradient(90deg,#7a5f9e,#c9a86a)"></i></div>'
+    + '<div style="font-size:11.5px;color:#9a93a6">' + fmt(m.exp) + ' / ' + fmt(need) + ' 经验<span style="color:#6d6678;margin-left:8px">还差 ' + fmt(Math.max(0, need - m.exp)) + '</span></div>'
+    + '<div style="font-size:11.5px;color:#9a93a6;margin-top:6px">可用天赋点 <b style="color:#e8d3a0;font-size:15px">' + m.pts + '</b><span style="color:#6d6678;margin-left:10px">已投入 ' + metaUsed(s) + ' / ' + (META_TAL.length * META_TAL[0].max) + '</span></div>'
+    + '<div style="font-size:11px;color:#8b8494;line-height:1.9;margin-top:14px;border-top:1px solid rgba(255,255,255,.07);padding-top:12px">'
+    + '当前加成<br>开场金币 <b style="color:#d9c07a">+' + b1 + '%</b> · 攻击 <b style="color:#c98a7a">+' + b2 + '%</b><br>'
+    + '基座生命 <b style="color:#8fb3c9">+' + b3 + '%</b> · 收入 <b style="color:#a48ac9">+' + b4 + '%</b></div>'
+    + '</div>'
+    + '<div style="display:grid;gap:10px;align-content:start">' + rows + '</div>'
+    + '</div>'
+    + '<div class="mini-tip" style="margin-top:14px;line-height:1.9">'
+    + '经验：基础 10 + 击杀 × 1.2 + 胜利 28（失败 6）；无尽每过一波额外 +4；训练场不结算经验。<br>'
+    + '四条线各 ' + META_TAL[0].max + ' 级，合计 ' + (META_TAL.length * META_TAL[0].max) + ' 点上限；加点即时生效，下一局开场即按新数值结算。'
+    + '</div></section>';
+}
+
 function baseCfg(){
   const s = curSave();
   const paths = Object.keys(s.known);
@@ -7839,6 +7971,7 @@ function baseCfg(){
     isUnlocked: (p, seq)=> isUnlocked(s, p, seq),
     enemyName: '', enemyPath: s.pathId, enemyTier: 9, enemyIncome: 8,
     baseHp: 3200, reward: 200, aiSmart: .6, aiPace: 1,
+    metaB: metaBonus(s),
     mode:'story', stage:0, title:''
   };
 }
@@ -8178,9 +8311,16 @@ window.onBattleEnd = function(win, b){
   let first = false;
   let dailyFirst = false;
   let newAch = [];
+  let metaGain = null;
   if(s){
     s.gold += reward;
     s.goldEarned = (s.goldEarned||0) + reward;
+    if(cfg.mode !== 'train'){
+      const kb = b.kills.left || 0;
+      const mg = 10 + Math.round(kb * 1.2) + (win ? 28 : 6)
+        + (cfg.mode === 'endless' ? 4 * Math.max(0, (b.wave||1) - 1) : 0);
+      metaGain = metaGainExp(s, mg);
+    }
     s.kills = (s.kills||0) + (b.kills.left||0);
     s.bossKills = (s.bossKills||0) + (b.bossKilled||0);
     s.maxCombo = Math.max(s.maxCombo||0, b.maxStreak||0);
@@ -8240,6 +8380,10 @@ window.onBattleEnd = function(win, b){
       tipMsg = '<div class="mini-tip" style="text-align:center;margin-top:8px;color:#7fbd8f">首次通关，后续关卡已解锁</div>';
     }
   }
+  const metaLine = metaGain
+    ? '<div class="statline"><span>非凡经验</span><b style="color:#b8a9e0">+' + metaGain.gain
+      + (metaGain.up > 0 ? ' · 升 ' + metaGain.up + ' 级，天赋点 +' + metaGain.up : '') + '</b></div>'
+    : '';
   const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
   state.replay = (b && b.rec && b.rec.length > 5) ? { cfg: cfg, rec: b.rec } : null;
   openModal(`<h2 class="${win?'win':'lose'}">${cfg.mode==='endless' ? ('第 ' + (b.wave||1) + ' 波') : (win?'胜  利':'失  败')}</h2>
@@ -8253,6 +8397,7 @@ window.onBattleEnd = function(win, b){
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
     ${stars ? '<div class="statline"><span>关卡评价</span><b class="stars">'+('★★★'.slice(0,stars))+' / 3</b></div>' : ''}
     <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':(cfg.mode==='endless'?'（按波次结算）':(cfg.mode==='train'?'（训练场不结算）':'（失败：该关奖励的 1/10）')))}</span><b>+${fmt(reward)}</b></div>
+    ${metaLine}
     ${tipMsg}
     ${(b.series && b.series.length>2) ? '<div class="chart"><canvas id="resChart" width="600" height="168"></canvas><div class="chart-lg"><i class="c1">我方战线</i><i class="c2">敌方战线</i><i class="c3">兵力差</i></div></div>' : ''}
     ${(newAch && newAch.length) ? '<div class="ach-get">成就达成 · '+newAch.map(function(a){return a.n;}).join(' · ')+'</div>' : ''}
@@ -8492,6 +8637,15 @@ function onAct(ev){
   else if(act==='toCodex'){ SFX.click(); state.codexPath = curSave()?curSave().pathId:'diviner'; go('codex'); }
   else if(act==='codexPick'){ state.codexPath = t.dataset.id; SFX.click(); render(); }
   else if(act==='toTroops'){ SFX.click(); openTroops(); }
+  else if(act==='toGrowth'){ SFX.click(); go('growth'); }
+  else if(act==='metaAdd'){
+    const sv = curSave();
+    if(!sv) return;
+    const r = metaAdd(sv, t.dataset.k);
+    if(r === 'ok'){ saveAll(state.slots); SFX.click(); render(); }
+    else if(r === 'pts') toast('没有可用天赋点');
+    else if(r === 'max') toast('该天赋线已满级');
+  }
   else if(act==='unlock'){
     ev.stopPropagation();
     const s = curSave(); const seq = +t.dataset.seq;
@@ -8599,7 +8753,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.24.0';
+const APP_VER = '1.25.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -10619,6 +10773,30 @@ function runSelfTest(){
       });
       ok('path sigil images 22', badImg.length === 0, badImg.length ? 'bad=' + badImg.slice(0, 5).join(',') : 'n=' + Object.keys(SIGIL_IMG).length + ' ready=' + SIGIL_READY);
     }catch(e){ ok('path sigils batch', false, e.message); }
+    try{
+      const ms = {meta: metaBlank()};
+      const u1 = metaGainExp(ms, 1000);
+      ok('meta level curve', u1.up === 5 && ms.meta.lv === 6 && ms.meta.pts === 5,
+         'lv=' + ms.meta.lv + ' up=' + u1.up + ' pts=' + ms.meta.pts + ' exp=' + ms.meta.exp);
+      const mb = metaBlank(); mb.tal = {spi:5, pow:5, vit:5, rit:5};
+      const bb = metaBonus({meta: mb});
+      ok('meta bonus cap',
+         Math.abs(bb.gold-1.4)<1e-6 && Math.abs(bb.atk-1.2)<1e-6 && Math.abs(bb.hp-1.3)<1e-6 && Math.abs(bb.inc-1.25)<1e-6,
+         'g=' + bb.gold.toFixed(2) + ' a=' + bb.atk.toFixed(2) + ' h=' + bb.hp.toFixed(2) + ' i=' + bb.inc.toFixed(2));
+      const ms2 = {meta: {lv:3, exp:0, pts:2, tal:{spi:0,pow:0,vit:0,rit:0}}};
+      const r1 = metaAdd(ms2,'pow'), r2 = metaAdd(ms2,'pow'), r3 = metaAdd(ms2,'pow');
+      ok('meta add points', r1==='ok' && r2==='ok' && r3==='pts' && ms2.meta.tal.pow===2 && ms2.meta.pts===0,
+         r1 + '/' + r2 + '/' + r3 + ' pow=' + ms2.meta.tal.pow);
+      const ns = newSave('diviner');
+      ok('meta save field', !!ns.meta && ns.meta.lv === 1 && ns.meta.pts === 0, JSON.stringify(ns.meta));
+      const btl = new Battle({pathId:'diviner', playerPaths:['diviner'], enemyPath:'diviner',
+        enemyTier:9, enemyIncome:8, baseHp:3200, reward:0, aiSmart:.6, aiPace:1,
+        mode:'story', stage:0, title:'', metaB:{gold:1.3, atk:1.1, hp:1.2, inc:1.1}});
+      ok('meta applied to battle',
+         btl.gold.left === Math.round(260*1.3) && btl.hp.left === Math.round(3200*1.2)
+           && btl.hpMax.left === Math.round(3200*1.2) && btl.hp.right === 3200,
+         'gold=' + btl.gold.left + ' hp=' + btl.hp.left + '/' + btl.hpMax.left + ' right=' + btl.hp.right);
+    }catch(e){ ok('meta growth system', false, e.message); }
     ok('prologue 22', Object.keys(PROLOGUE).length === 22, 'n=' + Object.keys(PROLOGUE).length);
     ok('ach 40', ACH.length >= 40, 'n=' + ACH.length);
     ok('daily spec', !!dailySpec().mod && !!dailySpec().pathId);

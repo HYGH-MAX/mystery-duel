@@ -134,6 +134,11 @@ async function runShots(dirName) {
   await snap('05b-unitinfo');
   await click('[data-act="uiClose"]');
   await sleep(400);
+  await click('[data-act="toGrowth"]');
+  await sleep(700);
+  await snap('04b-growth');
+  await click('[data-act="toHub"]');
+  await sleep(500);
   await click('[data-act="back"]');
   await sleep(500);
 
@@ -464,6 +469,21 @@ async function runShots(dirName) {
   })()`).then((r) => writeLog('SHOT quit ' + r));
   await sleep(600);
   await snap('13-quit');
+  // 局外成长：真跑一次结算，确认面板出现「非凡经验」并写进存档
+  await ev(`(function(){
+    try{
+      closeModal();
+      const b = state.battle;
+      if(!b) return 'no battle';
+      const s = curSave();
+      const before = metaOf(s).lv;
+      window.onBattleEnd(true, b);
+      const m = metaOf(s);
+      return 'lv=' + before + '->' + m.lv + ' exp=' + m.exp + ' pts=' + m.pts + ' kills=' + (b.kills.left||0) + ' wave=' + (b.wave||1);
+    }catch(e){ return 'ERR ' + e.message + ' @' + String(e.stack||'').split(String.fromCharCode(10)).slice(1,3).join(' | '); }
+  })()`).then((r) => writeLog('SHOT meta result ' + r));
+  await sleep(1200);
+  await snap('13a-result');
 
   // 背景音乐：确认真的在排音与发声（峰值 > 0 说明合成链路通）
   await ev(`(function(){
