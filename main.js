@@ -593,6 +593,46 @@ function createWindow() {
     win.webContents.once('did-finish-load', () => { runShots(shotArg.split('=')[1] || 'shots').catch(() => app.quit()); });
   }
 
+  // --quick：开发用单视图快照（menu / hub / growth / battle），一轮几秒
+  const QUICK = (process.argv.find((a) => a.startsWith('--quick=')) || '').split('=')[1] || '';
+  if (QUICK) {
+    win.webContents.setAudioMuted(true);
+    // 隐藏窗口不会产生新的合成帧，capturePage 会拿到旧画面；挪到屏幕外并显示
+    win.setBounds({ x: -4000, y: 0, width: 1440, height: 900 });
+    win.showInactive();
+    win.webContents.once('did-finish-load', async () => {
+      try {
+        await new Promise((r) => setTimeout(r, 1100));
+        const map = {
+          menu: "state.view='menu'; render(); return 'menu';",
+          hub: "go('hub'); return 'hub';",
+          growth: "go('growth'); return 'growth';",
+          battle: "startTrain(); var b = state.battle; if(!b) return 'noB'; var p = (curSave()||{}).pathId || 'diviner'; for(var i=0;i<6;i++){ b.spawn('left',p,9-i); b.spawn('right',p,9-i); } for(var k=0;k<110;k++){ try{ b.update(1/60); }catch(e){} } return 'n=' + b.units.length + ' t=' + Math.round(b.t*10)/10;"
+        };
+        const st = map[QUICK] || map.menu;
+        const src = "(function(){ try{"
+          + " if(!state.slots || !state.slots.length){ state.slots=[newSave('diviner')]; state.slotIdx=0; saveAll(state.slots); }"
+          + " if(state.slotIdx<0) state.slotIdx=0;"
+          + " return (function(){ " + st + " })();"
+          + " }catch(e){ return 'ERR ' + e.message; } })()";
+        const r = await win.webContents.executeJavaScript(src);
+        const diag = await win.webContents.executeJavaScript(
+          "(function(){ const a=document.getElementById('app'); return 'view=' + state.view + ' len=' + (a?a.innerHTML.length:0) + ' cls=' + (a?a.firstElementChild?('' + a.firstElementChild.className):'-':'-'); })()"
+        );
+        writeLog('QUICK ' + QUICK + ' -> ' + r + ' | ' + diag);
+        await new Promise((r2) => setTimeout(r2, QUICK === 'battle' ? 2800 : 1500));
+        const img = await win.webContents.capturePage();
+        const out = path.join(ROOT, 'shots', 'quick-' + QUICK + '.png');
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        fs.writeFileSync(out, img.toPNG());
+        writeLog('QUICK saved ' + QUICK);
+      } catch (e) {
+        writeLog('QUICK ERR ' + e.message);
+      }
+      app.quit();
+    });
+  }
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };

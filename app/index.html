@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.25.0</title>
+<title>诡秘对抗赛 v1.26.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -412,7 +412,8 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
   text-indent:.16em;line-height:1.08;white-space:nowrap;
   background:linear-gradient(180deg,#fff8e6 0%,#f2dcae 34%,#c39c5c 70%,#8a6b3a 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 2px 0 rgba(0,0,0,.5)) drop-shadow(0 0 34px rgba(201,168,106,.28))}
+  filter:drop-shadow(0 1px 0 rgba(255,246,224,.42)) drop-shadow(0 3px 0 rgba(112,80,36,.85))
+         drop-shadow(0 7px 16px rgba(0,0,0,.62)) drop-shadow(0 0 38px rgba(201,168,106,.30))}
 .logo-en{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;
   font-size:10.5px;letter-spacing:.62em;text-indent:.62em;color:#8a7f6a}
 .logo-en i{width:40px;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,106,.5))}
@@ -768,7 +769,7 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .lad:hover img{transform:translateX(-50%) translateY(-2px) scale(1.05)}
 .lad .ls{font-size:8.5px;color:#7d7590;letter-spacing:.16em;line-height:1.2}
 .lad .ln{font-family:var(--ui-serif);font-size:12px;color:#e9dfc6;margin-top:2px;letter-spacing:.04em}
-.lad.lk img{filter:grayscale(1) brightness(.42)}
+.lad.lk img{filter:grayscale(1) brightness(.42);opacity:.62}
 .lad.lk .ln{color:#6d6678}
 .lad .lock{position:absolute;right:5px;top:5px;font-size:8.5px;color:#5f586d;letter-spacing:.06em;white-space:nowrap}
 
@@ -1031,6 +1032,85 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
   .menu-row .btn{height:34px!important;font-size:11px!important}
   .menu-foot{position:static!important;margin-top:16px!important;font-size:9.5px!important}
 }
+/* =================================================================
+   v1.26 视觉升级：纸张噪点 / 标题扫光 / 按钮与卡片材质
+   ================================================================= */
+html::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:.05;
+  mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/></filter><rect width='150' height='150' filter='url(%23g)'/></svg>")}
+
+.logo{position:relative;animation:none}
+.logo::after{content:attr(data-t);position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 38%,rgba(255,251,238,.92) 50%,transparent 62%);
+  background-size:260% 100%;background-repeat:no-repeat;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:logoScan 7.5s linear infinite}
+@keyframes logoScan{
+  0%{background-position:190% 0}
+  55%{background-position:-90% 0}
+  100%{background-position:-90% 0}
+}
+
+.btn.big{transition:transform .16s ease,box-shadow .22s ease,background .22s ease,border-color .22s ease}
+.btn.big:hover{transform:translateY(-2px)}
+.btn.big:active{transform:translateY(1px) scale(.996)}
+.btn.big .bi{transition:border-color .2s,background .2s,box-shadow .2s}
+
+.panel{position:relative;box-shadow:0 18px 44px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,240,210,.045)}
+.panel::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 70% at 8% 0%,rgba(120,96,180,.13),transparent 62%)}
+.panel::after{content:'';position:absolute;inset:5px;pointer-events:none;
+  border:1px solid rgba(201,168,106,.10)}
+
+.mcard{box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,240,210,.05)}
+.mcard::before{content:'';position:absolute;left:12%;right:12%;top:0;height:1px;opacity:.35;
+  background:linear-gradient(90deg,transparent,rgba(232,211,160,.75),transparent);
+  transition:opacity .2s}
+.mcard:hover::before{opacity:1}
+.mcard:hover{box-shadow:0 16px 40px rgba(0,0,0,.5),inset 0 0 34px rgba(201,168,106,.09)}
+
+.gold-big{background:linear-gradient(180deg,#fff5da,#f0d79a 45%,#c9a86a);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+
+.kv{border-bottom-style:solid;border-bottom-color:rgba(201,168,106,.12)}
+
+.menu-fx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.pwater{position:absolute;right:-10px;top:-10px;width:104px;height:104px;pointer-events:none;
+  background-position:center;background-size:contain;background-repeat:no-repeat;
+  opacity:.07;filter:grayscale(.2) brightness(1.6)}
+.head h2{text-shadow:0 0 26px rgba(201,168,106,.22)}
+.lad{transition:transform .16s ease,box-shadow .22s ease,border-color .22s ease}
+.lad:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.48);
+  border-color:rgba(201,168,106,.42)}
+.lad:hover img{filter:none;transform:translateX(-50%) scale(1.06)}
+.lad img{transition:transform .22s ease}
+.lad.lk:hover{transform:none;box-shadow:none;border-color:rgba(255,255,255,.08)}
+.lad.lk::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 7px)}
+.pwater{opacity:.10;filter:grayscale(.3) brightness(1.35)}
+.gold-big{font-variant-numeric:tabular-nums}
+/* v1.26 大厅：背景大圣徽 + 金币入场 + 小标题装饰线 */
+.hub-crest{width:42px;height:42px;object-fit:contain;opacity:.88;
+  filter:sepia(.55) saturate(1.5) brightness(.95)
+         drop-shadow(0 0 12px rgba(201,168,106,.40)) drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.panel h3{display:flex;align-items:center;gap:10px}
+.panel h3:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,106,.30),transparent)}
+.gold-big{animation:goldPop .55s cubic-bezier(.22,.9,.3,1) both}
+@keyframes goldPop{0%{opacity:0;transform:translateY(6px) scale(.985)}100%{opacity:1;transform:none}}
+.mcard{transition:transform .18s ease,box-shadow .22s ease,border-color .22s ease}
+.mcard:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(0,0,0,.45),0 0 0 1px rgba(201,168,106,.20),0 0 26px -12px rgba(201,168,106,.55) inset}
+
+/* v1.26 战斗画面：内框压边，让画面像"观战窗"而不是一块黑 */
+.arena:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:2px;
+  box-shadow:inset 0 0 96px 20px rgba(0,0,0,.55), inset 0 0 0 1px rgba(201,168,106,.13);
+  background:linear-gradient(180deg,rgba(201,168,106,.07),transparent 7%,transparent 93%,rgba(201,168,106,.05))}
+
+/* v1.26 主菜单：底部地面光，让标题与按钮像站在光里 */
+.menu-screen:after{content:'';position:absolute;left:50%;bottom:-8%;width:78vw;height:40vh;
+  transform:translateX(-50%);pointer-events:none;z-index:4;
+  background:radial-gradient(50% 62% at 50% 100%,rgba(201,168,106,.10),rgba(201,168,106,.03) 46%,transparent 72%)}
+
 </style>
 </head>
 <body>
@@ -1854,11 +1934,11 @@ function drawUnitNew(ctx, u, t){
     const c1 = isL ? 'rgba(240,215,154,' : 'rgba(216,95,88,';
     ctx.fillStyle = c1 + '0.055)';
     ctx.beginPath(); ctx.ellipse(0, baseY, s*0.66, s*0.22, 0, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = c1 + '0.15)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = c1 + '0.24)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.ellipse(0, baseY, s*0.66, s*0.22, 0, 0, 6.29); ctx.stroke();
     ctx.fillStyle = c1 + '0.05)';
     ctx.beginPath(); ctx.ellipse(0, baseY, s*0.52, s*0.17, 0, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = c1 + '0.52)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = c1 + '0.66)'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(0, baseY, s*0.52, s*0.17, 0, 0, 6.29); ctx.stroke();
   }
 
@@ -4569,6 +4649,7 @@ class Battle {
     ctx.save();
 
     scnWeather(ctx, this.t, this.scene);
+    scnAmbience(ctx, this.t, this.scene);
 
     this.drawBase(ctx, 'left');
     this.drawBase(ctx, 'right');
@@ -4587,13 +4668,11 @@ class Battle {
 
     for(const f of this.fx) this.drawFx(ctx, f);
 
-    // 边界光
-    const lg = ctx.createLinearGradient(0,0,70,0);
-    lg.addColorStop(0,'rgba(201,168,106,.12)'); lg.addColorStop(1,'rgba(201,168,106,0)');
-    ctx.fillStyle=lg; ctx.fillRect(0,280,70,240);
-    const rg = ctx.createLinearGradient(W,0,W-70,0);
-    rg.addColorStop(0,'rgba(192,80,77,.12)'); rg.addColorStop(1,'rgba(192,80,77,0)');
-    ctx.fillStyle=rg; ctx.fillRect(W-70,280,70,240);
+    // 接触点热度（v1.26）
+    scnCombatGlow(ctx, this);
+
+    // 前景层（v1.26）：底部暗雾 + 顶空薄纱 + 两端色温
+    scnForeground(ctx, this.t, this.scene);
 
     ctx.restore();
 
@@ -4914,6 +4993,7 @@ function go(v, silent){
    ======================================================================= */
 function render(){
   if(state.view==='battle') return;
+  if(state.view !== 'menu'){ try{ menuFxStop(); }catch(e){} }
   $('#app').style.display='block';
   const app = $('#app');
   switch(state.view){
@@ -4931,25 +5011,180 @@ function render(){
   }
 }
 
+/* =======================================================================
+   主菜单动态背景（v1.26）：源堡光门 + 星尘漩涡 + 三层视差
+   ======================================================================= */
+const MENU_FX = {raf: 0, t: 0, mx: 0, my: 0, tx: 0, ty: 0, dust: [], bg: null, last: 0, bound: false, w: 0, h: 0};
+
+function menuFxStop(){
+  if(MENU_FX.raf){ cancelAnimationFrame(MENU_FX.raf); MENU_FX.raf = 0; }
+}
+function menuFxBind(){
+  if(MENU_FX.bound) return;
+  MENU_FX.bound = true;
+  window.addEventListener('mousemove', function(e){
+    MENU_FX.tx = (e.clientX / Math.max(1, window.innerWidth) - .5) * 2;
+    MENU_FX.ty = (e.clientY / Math.max(1, window.innerHeight) - .5) * 2;
+  }, {passive: true});
+}
+
+/* 源堡光门：拱门内旋转星云 + 门框（按特效层实际像素绘制，不受逻辑分辨率拉伸） */
+function menuGate(x, cx, cy, t, W, Hh){
+  const L = cx - W/2, R = cx + W/2, topY = cy - Hh*.18, B = cy + Hh*.20;
+  const g0 = x.createRadialGradient(cx, cy, W*.05, cx, cy, W*1.5);
+  g0.addColorStop(0, 'rgba(152,124,236,.24)');
+  g0.addColorStop(.42, 'rgba(104,76,186,.11)');
+  g0.addColorStop(1, 'rgba(56,38,104,0)');
+  x.fillStyle = g0;
+  x.fillRect(cx - W*1.5, cy - W*1.5, W*3, W*3);
+
+  x.save();
+  x.beginPath();
+  x.moveTo(L, B); x.lineTo(L, topY);
+  x.arc(cx, topY, W/2, Math.PI, 0);
+  x.lineTo(R, B); x.closePath();
+  x.clip();
+  const g1 = x.createLinearGradient(0, topY - W/2, 0, B);
+  g1.addColorStop(0, 'rgba(78,56,146,.40)');
+  g1.addColorStop(.55, 'rgba(44,30,86,.26)');
+  g1.addColorStop(1, 'rgba(16,11,30,.04)');
+  x.fillStyle = g1; x.fillRect(L, topY - W/2, W, B - topY + W/2);
+
+  const midY = cy - Hh*.06;
+  for(let i=0;i<3;i++){
+    const a0 = t*.34 + i*Math.PI*2/3;
+    x.beginPath();
+    for(let k=0;k<=26;k++){
+      const u = k/26, ang = a0 + u*2.05, rr = u*W*.46;
+      const xx = cx + Math.cos(ang)*rr, yy = midY + Math.sin(ang)*rr*.94;
+      if(k) x.lineTo(xx, yy); else x.moveTo(xx, yy);
+    }
+    x.lineWidth = 8;
+    x.strokeStyle = 'rgba(184,156,252,' + (.07 + .07*Math.sin(t*1.1 + i*1.3)).toFixed(3) + ')';
+    x.stroke();
+    x.lineWidth = 1.4;
+    x.strokeStyle = 'rgba(244,238,255,' + (.10 + .09*Math.sin(t*1.5 + i*1.1)).toFixed(3) + ')';
+    x.stroke();
+  }
+  const g2 = x.createRadialGradient(cx, midY - Hh*.05, 1, cx, midY - Hh*.05, W*.40);
+  g2.addColorStop(0, 'rgba(255,252,244,.86)');
+  g2.addColorStop(.26, 'rgba(214,194,255,.34)');
+  g2.addColorStop(1, 'rgba(118,88,198,0)');
+  x.fillStyle = g2; x.fillRect(L, topY - W/2, W, B - topY + W/2);
+  x.restore();
+
+  // 门框：上实下虚，避免竖线穿过标题与按钮
+  const fg = x.createLinearGradient(0, topY - W/2, 0, B);
+  fg.addColorStop(0, 'rgba(226,196,136,.78)');
+  fg.addColorStop(.62, 'rgba(206,174,112,.52)');
+  fg.addColorStop(1, 'rgba(206,174,112,0)');
+  x.save();
+  x.lineWidth = 7;
+  x.strokeStyle = fg;
+  x.beginPath();
+  x.moveTo(L, B); x.lineTo(L, topY);
+  x.arc(cx, topY, W/2, Math.PI, 0);
+  x.lineTo(R, B);
+  x.stroke();
+  x.lineWidth = 1.2;
+  x.strokeStyle = 'rgba(255,246,224,.34)';
+  x.stroke();
+  x.restore();
+}
+
+/* 星尘：绕光门缓慢上浮 */
+function menuDust(x, t, px, py, w, h){
+  const D = MENU_FX.dust;
+  for(let i=0;i<D.length;i++){
+    const p = D[i];
+    const ang = p.a + t*p.sp;
+    const R = p.r * w * .34;
+    const rise = Math.sin(t*.5 + p.ph) * 9;
+    const xx = w*.5 + Math.cos(ang)*R + px*(1 + p.z*1.6);
+    const yy = h*.26 + Math.sin(ang)*R*.72 + rise + py*(1 + p.z*1.6);
+    const tw = .55 + .45*Math.sin(t*1.7 + p.ph*1.7);
+    const al = (.05 + .26*p.z) * tw;
+    x.beginPath();
+    x.arc(xx, yy, p.s*p.z*1.6 + .35, 0, 6.2832);
+    x.fillStyle = 'rgba(' + (198 + Math.round(46*p.z)) + ',' + (184 + Math.round(50*p.z)) + ',255,' + al.toFixed(3) + ')';
+    x.fill();
+  }
+}
+
 function paintMenuBg(){
   const cv = document.getElementById('menuBg');
   if(!cv) return;
   const ls = SCN_LIST && SCN_LIST[0] ? SCN_LIST[0] : null;
   cv.width = VW; cv.height = H;
   const x = cv.getContext('2d');
-  if(ls){
-    const bg = SCN_BUILD(ls);
-    const sx0 = Math.max(0, (bg.width - VW) * 0.5);
-    x.drawImage(bg, sx0, 0, VW, H, 0, 0, VW, H);
-    x.save();
-    try { scnWeather(x, 1.4, ls); } catch(e){}
-    x.restore();
+
+  if(!MENU_FX.bg || MENU_FX.bg.width !== VW || MENU_FX.bg.height !== H){
+    const off = document.createElement('canvas');
+    off.width = VW; off.height = H;
+    const o = off.getContext('2d');
+    if(ls){
+      const bg = SCN_BUILD(ls);
+      const sx0 = Math.max(0, (bg.width - VW) * .5);
+      o.drawImage(bg, sx0, 0, VW, H, 0, 0, VW, H);
+      o.save();
+      try { scnWeather(o, 1.4, ls); } catch(e){}
+      o.restore();
+    }
+    MENU_FX.bg = off;
   }
-  const g = x.createRadialGradient(VW*0.5, H*0.46, 60, VW*0.5, H*0.46, VW*0.62);
-  g.addColorStop(0,'rgba(7,6,14,.44)');
-  g.addColorStop(.52,'rgba(7,6,14,.66)');
-  g.addColorStop(1,'rgba(5,4,10,.88)');
-  x.fillStyle = g; x.fillRect(0,0,VW,H);
+  x.clearRect(0, 0, VW, H);
+  if(MENU_FX.bg) x.drawImage(MENU_FX.bg, 0, 0, VW, H);
+  const g = x.createRadialGradient(VW*.5, H*.46, 60, VW*.5, H*.46, VW*.62);
+  g.addColorStop(0, 'rgba(7,6,14,.04)');
+  g.addColorStop(.52, 'rgba(7,6,14,.26)');
+  g.addColorStop(1, 'rgba(5,4,10,.76)');
+  x.fillStyle = g; x.fillRect(0, 0, VW, H);
+
+  if(!MENU_FX.dust.length){
+    for(let i=0;i<84;i++){
+      MENU_FX.dust.push({a: rand(0, 6.2832), r: rand(.05, 1.0), s: rand(.45, 1.5),
+        sp: rand(-.22, .22), z: rand(.25, 1), ph: rand(0, 6.2832)});
+    }
+  }
+  menuFxBind();
+  menuFxStop();
+  MENU_FX.last = 0;
+  MENU_FX.raf = requestAnimationFrame(menuLoop);
+}
+
+function menuLoop(ts){
+  MENU_FX.raf = 0;
+  const fx = document.getElementById('menuFx');
+  if(!fx || state.view !== 'menu'){ return; }
+  const w = fx.clientWidth || VW, h = fx.clientHeight || H;
+  if(fx.width !== w || fx.height !== h){ fx.width = w; fx.height = h; MENU_FX.w = w; MENU_FX.h = h; }
+  if(MENU_FX.last && ts - MENU_FX.last < 32){
+    MENU_FX.raf = requestAnimationFrame(menuLoop);
+    return;
+  }
+  MENU_FX.last = ts;
+  MENU_FX.t += .033;
+  MENU_FX.mx += (MENU_FX.tx - MENU_FX.mx) * .05;
+  MENU_FX.my += (MENU_FX.ty - MENU_FX.my) * .05;
+  const px = MENU_FX.mx, py = MENU_FX.my;
+  const c2 = fx.getContext('2d');
+  c2.clearRect(0, 0, w, h);
+
+  const W = Math.min(214, w * .152), Hh = W * 1.36;
+  const cx = w*.5 + px*5, cy = h*.225 + py*4;
+
+  c2.save();
+  c2.globalCompositeOperation = 'lighter';
+  const fog = c2.createRadialGradient(cx, cy, 12, cx, cy, W*2.1);
+  fog.addColorStop(0, 'rgba(104,72,180,.16)');
+  fog.addColorStop(.55, 'rgba(58,38,110,.06)');
+  fog.addColorStop(1, 'rgba(40,26,84,0)');
+  c2.fillStyle = fog; c2.fillRect(0, 0, w, h);
+  c2.restore();
+
+  menuGate(c2, cx, cy, MENU_FX.t, W, Hh);
+  menuDust(c2, MENU_FX.t, px*10, py*7, w, h);
+  MENU_FX.raf = requestAnimationFrame(menuLoop);
 }
 
 function menuHtml(){
@@ -4968,6 +5203,7 @@ function menuHtml(){
   return `<section class="screen on menu-screen">
     <canvas class="menu-bg" id="menuBg"></canvas>
     <div class="vignette"></div>
+    <canvas class="menu-fx" id="menuFx"></canvas>
     <div class="menu-art"><img class="a1" src="assets/heroes/${artId}_0.webp" alt="" onerror="this.onerror=null;this.src='assets/units/${artId}_0.webp'"><img class="a2" src="assets/heroes/${artId}_6.webp" alt="" onerror="this.onerror=null;this.src='assets/units/${artId}_6.webp'"></div>
     <div class="menu-top">
       <div class="brand-mini"><b>诡秘对抗赛</b><span>v${APP_VER}</span></div>
@@ -4979,7 +5215,7 @@ function menuHtml(){
 
     <div class="menu-main">
       <div class="crest"><span class="ce">✦</span></div>
-      <h1 class="logo">诡秘对抗赛</h1>
+      <h1 class="logo" data-t="诡秘对抗赛">诡秘对抗赛</h1>
       <div class="logo-en"><i></i>MYSTERY&nbsp;DUEL<i></i></div>
       <p class="tagline">二十二条途径 · 十阶序列 · 从<b>凡人</b>到<b>真神</b></p>
 
@@ -5125,7 +5361,10 @@ function hubHtml(){
   }
   return `<section class="screen on" style="justify-content:center;padding-top:16px">
     <div class="head">
-      <div><h2 style="color:${p.color}">${p.name}</h2><p>序列 0 · ${p.seqs[9][0]} &nbsp;|&nbsp; ${p.group}</p></div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <img class="hub-crest" src="${SIGIL_IMG[s.pathId] || ''}" alt="${p.name}">
+        <div><h2 style="color:${p.color}">${p.name}</h2><p>序列 0 · ${p.seqs[9][0]} &nbsp;|&nbsp; ${p.group}</p></div>
+      </div>
       <div class="acts">
         <button class="btn small ghost" data-act="toSaves">切换存档</button>
         <button class="btn small ghost" data-act="toCodex">图鉴</button>
@@ -6844,6 +7083,149 @@ function scnWeather(ctx, t, sc){
       ctx.beginPath(); ctx.arc(xx, yy, 1.2+scnHash(i+5)*1.1, 0, 6.29); ctx.fill();
     }
   }
+}
+
+/* =======================================================================
+   战斗氛围层（v1.26.0）
+   原先战场只有一张烘焙背景 + 天气粒子，中段永远是"静止的暗色幕布"。
+   这里补三层动态：贴地流雾（有纵深）、升腾浮尘（有空气）、前景雾与色温（有光照）。
+   全部程序化、零贴图，lite 模式自动降密度。
+   ======================================================================= */
+function scnAmbColor(sc){
+  if(!sc) return 'rgba(198,208,238,';
+  if(sc.floor==='sand')  return 'rgba(255,196,130,';
+  if(sc.floor==='snow')  return 'rgba(206,226,255,';
+  if(sc.floor==='water') return 'rgba(150,206,240,';
+  if(sc.floor==='ash')   return 'rgba(196,186,224,';
+  return 'rgba(198,208,238,';
+}
+
+function scnAmbience(ctx, t, sc){
+  if(!sc) return;
+  const lite = !!(OPTS && OPTS.lite);
+  const fogK = Math.max(0.15, Math.min(1.4, sc.fog == null ? 0.6 : sc.fog));
+  const col = scnAmbColor(sc);
+
+  // 1) 贴地流雾：椭圆雾团沿着战道缓慢平移，往两侧跑，形成纵深
+  const nF = lite ? 8 : 14;
+  for(let i=0;i<nF;i++){
+    const seed = i*331 + 17;
+    const dir = (i % 2) ? 1 : -1;
+    const span = W + 520;
+    const px = ((scnHash(seed) * span + t * (9 + (i%4)*5) * dir) % span + span) % span - 260;
+    const py = DECK + 24 + scnHash(seed+1) * (H - DECK - 26);
+    const rw = 150 + scnHash(seed+2) * 250;
+    const rh = 18 + scnHash(seed+3) * 24;
+    const a = (0.030 + scnHash(seed+4) * 0.032) * fogK;
+    const g = ctx.createRadialGradient(px, py, 1, px, py, rw);
+    g.addColorStop(0, col + a.toFixed(3) + ')');
+    g.addColorStop(1, col + '0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(px, py, rw, rh, 0, 0, 6.29); ctx.fill();
+  }
+
+  // 2) 升腾浮尘：从地面往上飘、明灭，能感觉到"空气在动"
+  // 3) 湿滑反光：躺在地面上的横向高光带，缓慢漂移（雨天/水面更明显）
+  const wet = sc.floor === 'water' ? 0.13 : (sc.weather === 'rain' || sc.weather === 'storm') ? 0.095 : 0.045;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let i=0;i<7;i++){
+    const seed = i*211 + 29;
+    const span = W + 420;
+    const px = ((scnHash(seed) * span + t * (12 + i*5)) % span) - 210;
+    const py = DECK + 30 + scnHash(seed+1) * (H - DECK - 38);
+    const rw = 110 + scnHash(seed+2) * 200;
+    const rh = 4.5 + scnHash(seed+3) * 7;
+    const a = wet * (0.55 + 0.45 * Math.sin(t * 0.8 + i * 1.9));
+    if(a <= 0.001) continue;
+    const g = ctx.createRadialGradient(px, py, 1, px, py, rw);
+    g.addColorStop(0, col + a.toFixed(3) + ')');
+    g.addColorStop(1, col + '0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(px, py, rw, rh, 0, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const nD = lite ? 26 : 58;
+  for(let i=0;i<nD;i++){
+    const seed = i*97 + 41;
+    const sp = 5 + scnHash(seed) * 15;
+    const px = (scnHash(seed+1) * W + t * sp * 0.6) % W;
+    const band = 110 + scnHash(seed+2) * 340;
+    const py = H - ((scnHash(seed+3) * band + t * sp * 1.6) % band);
+    const tw = 0.09 + 0.26 * Math.abs(Math.sin(t * (0.6 + scnHash(seed+4)) + i * 1.7));
+    ctx.fillStyle = col + tw.toFixed(3) + ')';
+    const r = 0.8 + scnHash(seed+5) * 1.7;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* 前景层：压在地面下的暗雾 + 顶空薄纱 + 两端色温，让中景"亮起来" */
+function scnForeground(ctx, t, sc){
+  // 底部近处空气
+  const g = ctx.createLinearGradient(0, H - 140, 0, H);
+  g.addColorStop(0, 'rgba(7,7,15,0)');
+  g.addColorStop(1, 'rgba(7,7,15,.40)');
+  ctx.fillStyle = g; ctx.fillRect(0, H - 140, W, 140);
+
+  // 顶空薄纱：远处压暗，视线收在中景
+  const g2 = ctx.createLinearGradient(0, 0, 0, 160);
+  g2.addColorStop(0, 'rgba(4,4,10,.22)');
+  g2.addColorStop(1, 'rgba(4,4,10,0)');
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, 160);
+
+  // 两端色温：左金右血，强化"两个阵营"
+  const pulse = 0.86 + 0.14 * Math.sin(t * 1.6);
+  const l = ctx.createLinearGradient(0, 0, 240, 0);
+  l.addColorStop(0, 'rgba(201,168,106,' + (0.17 * pulse).toFixed(3) + ')');
+  l.addColorStop(1, 'rgba(201,168,106,0)');
+  ctx.fillStyle = l; ctx.fillRect(0, 0, 240, H);
+  const r = ctx.createLinearGradient(W, 0, W - 240, 0);
+  r.addColorStop(0, 'rgba(192,80,77,' + (0.16 * pulse).toFixed(3) + ')');
+  r.addColorStop(1, 'rgba(192,80,77,0)');
+  ctx.fillStyle = r; ctx.fillRect(W - 240, 0, 240, H);
+}
+
+/* 接触点热度（v1.26）：两军前沿交汇处的地面灼光与火星，让"正在打"看得出来 */
+function scnCombatGlow(ctx, b){
+  if(!b || b.over) return;
+  let lx = -1, rx = -1, ly = 0, ry = 0;
+  for(const u of b.units){
+    if(u.dead) continue;
+    if(u.side === 'left'){ if(u.x > lx){ lx = u.x; ly = u.y; } }
+    else { if(rx < 0 || u.x < rx){ rx = u.x; ry = u.y; } }
+  }
+  if(lx < 0 || rx < 0) return;
+  const gap = Math.max(0, rx - lx);
+  if(gap > 240) return;
+  const heat = Math.max(0, Math.min(1, 1 - gap / 240));
+  const cx = (lx + rx) / 2, cy = (ly + ry) / 2;
+  const t = b.t;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // 地面灼光
+  const RW = 96 + heat * 70, RH = 20 + heat * 16;
+  const rg = ctx.createRadialGradient(cx, cy + 26, 3, cx, cy + 26, RW);
+  rg.addColorStop(0, 'rgba(255,176,96,' + (0.13 * heat).toFixed(3) + ')');
+  rg.addColorStop(.42, 'rgba(232,120,70,' + (0.055 * heat).toFixed(3) + ')');
+  rg.addColorStop(1, 'rgba(232,120,70,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 26, RW, RH, 0, 0, 6.29); ctx.fill();
+  // 火星：从接触点往上蹿
+  const n = Math.round(4 + heat * 7);
+  for(let i=0;i<n;i++){
+    const ph = (t * (0.9 + (i % 5) * 0.22) + i * 0.73) % 1;
+    const px = cx + (scnHash(i * 37 + 11) - 0.5) * 110;
+    const py = cy + 24 - ph * 120;
+    const a = (1 - ph) * 0.38 * heat;
+    ctx.fillStyle = 'rgba(255,196,120,' + Math.max(0, a).toFixed(3) + ')';
+    const r = 1.1 + scnHash(i * 13 + 5) * 1.6;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* 当前场景名（HUD 显示用） */
@@ -8753,7 +9135,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.25.0';
+const APP_VER = '1.26.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
