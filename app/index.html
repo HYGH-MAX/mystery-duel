@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.4</title>
+<title>诡秘对抗赛 v1.47.5</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -5365,13 +5365,28 @@ function lineupOf(save){
   if(!save.lineup || typeof save.lineup !== 'object' || Array.isArray(save.lineup)) save.lineup = {};
   return save.lineup;
 }
-/* 某序列真正出场的途径：阵容里换过且该途径该序列确实解锁了，才算生效 */
+/* v1.47.5 转跳后十格不缩水：主途径这一档还没解锁时，沿用已解锁该序列的旧途径 */
+function fallbackPathFor(save, own, seq){
+  if(!save) return own;
+  own = own || save.pathId;
+  if(isUnlocked(save, own, seq)) return own;
+  const m = lineupOf(save)[own];
+  const p = m ? m[seq] : null;
+  if(p && p !== own && PATH_BY_ID[p] && isUnlocked(save, p, seq)) return p;
+  const ks = Object.keys(save.known || {});
+  for(let i=0;i<ks.length;i++){
+    if(ks[i] !== own && isUnlocked(save, ks[i], seq)) return ks[i];
+  }
+  return own;
+}
+/* 某序列真正出场的途径：阵容替换优先，其次旧途径兜底，最后才是主途径 */
 function slotPathIn(save, own, seq){
   if(!save) return own;
-  const m = lineupOf(save)[own || save.pathId];
+  const o = own || save.pathId;
+  const m = lineupOf(save)[o];
   const p = m ? m[seq] : null;
-  if(!p || p === (own || save.pathId) || !PATH_BY_ID[p]) return own || save.pathId;
-  return isUnlocked(save, p, seq) ? p : (own || save.pathId);
+  if(p && p !== o && PATH_BY_ID[p] && isUnlocked(save, p, seq)) return p;
+  return isUnlocked(save, o, seq) ? o : fallbackPathFor(save, o, seq);
 }
 function setSlotPath(save, own, seq, pathId, silent){
   const L = lineupOf(save);
@@ -5570,10 +5585,21 @@ class Battle {
     let m = null;
     try{ m = this.cfg && this.cfg.lineup ? this.cfg.lineup[o] : null; }catch(e){ m = null; }
     const p = m ? m[seq] : null;
-    if(!p || p === o || !PATH_BY_ID[p]) return o;
-    let un = false;
-    try{ un = !!this.cfg.isUnlocked(p, seq); }catch(e){ un = false; }
-    return un ? p : o;
+    if(p && p !== o && PATH_BY_ID[p]){
+      let un = false;
+      try{ un = !!this.cfg.isUnlocked(p, seq); }catch(e){ un = false; }
+      if(un) return p;
+    }
+    /* v1.47.5：转跳后主途径还没解锁这一档，就沿用已解锁该序列的旧途径，格子不减少 */
+    let ownOk = true;
+    try{ ownOk = !!this.cfg.isUnlocked(o, seq); }catch(e){ ownOk = true; }
+    if(!ownOk && this.cfg && typeof this.cfg.fallback === 'function'){
+      try{
+        const f = this.cfg.fallback(o, seq);
+        if(f && f !== o && PATH_BY_ID[f] && this.cfg.isUnlocked(f, seq)) return f;
+      }catch(e){}
+    }
+    return o;
   }
   /* ---------- v1.43 无尽 Roguelike：波间三选一 ---------- */
   recalcPerks(){ this.pm = perkMods(this.perks); }
@@ -8387,14 +8413,17 @@ function hubHtml(){
 
   let lads = '';
   for(let seq=9; seq>=0; seq--){
-    const st = unitStats(s.pathId, seq);
     const un = known.indexOf(seq) >= 0;
-    lads += `<div class="lad ${un?'':'lk'}" data-act="ladInfo" data-path="${s.pathId}" data-seq="${seq}">
+    /* v1.47.5：这一档新途径还没解锁，就按沿用旧途径的兵种来展示，不再整格压黑 */
+    const keepP = un ? s.pathId : fallbackPathFor(s, s.pathId, seq);
+    const alt = keepP !== s.pathId;
+    const st = unitStats(keepP, seq);
+    lads += `<div class="lad ${un ? '' : (alt ? 'alt' : 'lk')}" data-act="ladInfo" data-path="${s.pathId}" data-seq="${seq}">
       <b class="lq">${seq}</b>
-      <img src="assets/units/${s.pathId}_${seq}.webp" alt="${st.name}" onerror="this.style.visibility='hidden'">
+      <img src="assets/units/${keepP}_${seq}.webp" alt="${st.name}" onerror="this.style.visibility='hidden'">
       <div class="ls">序列 ${seq}</div>
-      <div class="ln">${st.name}</div>
-      <div class="lp">${un ? '已解锁' : '解锁 ' + fmt(unlockCost(seq))}</div>
+      <div class="ln">${st.name}${alt ? '<i style="font-style:normal;font-size:9.5px;color:#8b8494"> 沿用</i>' : ''}</div>
+      <div class="lp">${un ? '已解锁' : (alt ? '解锁 ' + fmt(unlockCost(seq)) + ' 换新' : '解锁 ' + fmt(unlockCost(seq)))}</div>
     </div>`;
   }
 
@@ -8488,7 +8517,7 @@ function hubHtml(){
                 <i>序</i><u><b>序 章</b><em>${p.name}的来路</em></u><span class="a">›</span>
               </div>
             </div>
-            <div class="mini-tip h2tip">转跳后解锁该途径序列 9，已解锁兵种保留。</div>
+            <div class="mini-tip h2tip">转跳后解锁该途径序列 9，十格不缩水：没解锁的档位继续出原途径兵种。</div>
           </div>
 
         </aside>
@@ -9771,11 +9800,17 @@ function renderDock(b){
      混编只体现在「某一格换成同序列的别的途径」，不能两条梯子并用。 */
   b.dockPath = b.cfg.pathId;
   const _ownP = PATH_BY_ID[b.dockPath] || {name:'未知', color:'#c9a86a'};
-  let _mix = 0;
-  for(let _q=9; _q>=0; _q--){ if(b.slotPath(_q) !== b.dockPath) _mix++; }
+  let _mix = 0, _old = 0;
+  for(let _q=9; _q>=0; _q--){
+    if(b.slotPath(_q) !== b.dockPath){
+      _mix++;
+      if(!b.cfg.isUnlocked(b.dockPath, _q)) _old++;
+    }
+  }
   const tabs = `<span style="color:${_ownP.color};letter-spacing:.1em">${_ownP.name}途径 · 固定 10 卡</span>`
     + `<span style="color:#6d6678;letter-spacing:.04em;margin-left:8px">`
-    + (_mix ? ('其中 ' + _mix + ' 格为同序列替换') : '本局不可切换途径') + `</span>`;
+    + (_old ? ('其中 ' + _old + ' 格沿用旧途径 · 兵种页解锁后自动换新')
+            : (_mix ? ('其中 ' + _mix + ' 格为同序列替换') : '本局不可切换途径')) + `</span>`;
   $('#dockTabs').innerHTML = tabs;
 
   const wrap = $('#ucards');
@@ -9801,7 +9836,11 @@ function renderDock(b){
       <div class="alive"></div>
       <div class="cd" style="display:none"><i></i><span>0</span></div>
     </div>`);
-    if(mixed) div.title = upP.name + '途径 · 序列 ' + seq + ' · ' + st.name + '（阵容替换）';
+    if(mixed){
+      const _fk = !b.cfg.isUnlocked(b.dockPath, seq);
+      div.title = upP.name + '途径 · 序列 ' + seq + ' · ' + st.name
+        + (_fk ? '（主途径该序列未解锁，仍出这条途径的兵；解锁后自动换新）' : '（阵容替换）');
+    }
     wrap.appendChild(div);
     b.cardEls.push({root:div, cdEl:div.querySelector('.cd'), cdBar:div.querySelector('.cd i'),
       cdTxt:div.querySelector('.cd span'), costEl:div.querySelector('.ug'), alive:div.querySelector('.alive'), seq, path: up});
@@ -13290,6 +13329,7 @@ function baseCfg(){
     pathId: s.pathId,
     playerPaths: paths,
     isUnlocked: (p, seq)=> isUnlocked(s, p, seq),
+    fallback: (own, seq)=> fallbackPathFor(s, own, seq),
     enemyName: '', enemyPath: s.pathId, enemyTier: 9, enemyIncome: 8,
     baseHp: 3200, reward: 200, aiSmart: .6, aiPace: 1,
     lineup: JSON.parse(JSON.stringify(lineupOf(s))),
@@ -14248,7 +14288,7 @@ function openTransfer(){
   openModal(`<h2 style="font-size:20px">转跳相邻途径</h2>
     <div class="sub">源质 ${PATH_BY_ID[s.pathId].group}</div>
     <div style="font-size:11.5px;color:#8b8494;line-height:1.7;margin-bottom:12px">
-      相邻途径共享同一源质，可相互转跳。转跳后主途径变更，已解锁的兵种全部保留，可在战斗前切换。</div>
+      相邻途径共享同一源质，可相互转跳。转跳后主途径变更，战前底栏依旧是十格：新途径已解锁的档位换新兵种，未解锁的档位沿用原途径兵种，去「兵种」页花金币解锁后自动换新。</div>
     <div style="max-height:46vh;overflow-y:auto">${rows}</div>
     <div class="acts"><button class="btn" data-act="closeModal">关 闭</button></div>`);
 }
@@ -14262,7 +14302,7 @@ function doTransfer(id){
   if(!s.known[id]) s.known[id] = [9];
   saveAll(state.slots);
   closeModal(); render(); SFX.click();
-  toast('已转跳至「'+pathName(id)+'」');
+  toast('已转跳至「'+pathName(id)+'」· 十格不变，未解锁档位沿用原途径');
   checkAch(s);
   revealUnit(id, 9, '转 跳 成 功');
 }
@@ -14632,7 +14672,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.4';
+const APP_VER = '1.47.5';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -15710,7 +15750,7 @@ function helpHtml(){
           '<p>开局只解锁<b>序列 9</b>。在「兵种」里花金币逐级解锁序列 8 到 0，永久生效。<br>' +
           '未解锁的序列不能上场，底栏里点它会提示解锁价格。</p></div>' +
         '<div class="help-card"><h4>转 跳 途 径</h4>' +
-          '<p>相邻途径共享同一源质，可花金币转跳。转跳后解锁目标途径的序列 9，原途径已解锁的兵种全部保留，战斗底栏可切换来源途径。</p></div>' +
+          '<p>相邻途径共享同一源质，可花金币转跳。转跳后解锁目标途径的序列 9，战斗底栏固定十格：新途径没解锁的档位沿用原途径兵种，解锁后自动换新。</p></div>' +
         '<div class="help-card"><h4>故 事 模 式</h4>' +
           '<p>十场改编自原著的战斗，逐关解锁。胜利按<b>剩余基座</b>与<b>用时</b>评 1–3 星：<br>' +
           '1 星＝胜利；2 星＝剩余基座 ≥ 55%；3 星＝再满足限时。<br>' +
@@ -17069,6 +17109,30 @@ function runSelfTest(){
         && !!u && u.pathId === 'apprentice' && costA === costExp && bad && cnt === 1,
         'sp=' + sp + ' keep=' + keep + ' unit=' + (u ? u.pathId : '-') + ' cost=' + costA + '/' + costExp + ' bad=' + bad + ' cnt=' + cnt);
     }catch(e){ ok('lineup swap', false, e.message); }
+
+    // 9) v1.47.5 转跳后十格不缩水：新途径只解锁序列 9，其余格沿用旧途径；解锁后自动换新
+    try{
+      const tr = newSave('diviner');
+      tr.known['diviner'] = [0,1,2,3,4,5,6,7,8,9];
+      tr.pathId = 'apprentice'; tr.known['apprentice'] = [9]; tr.transitions = 1;
+      const cfgT = Object.assign(baseCfg(), {
+        mode:'train', title:'tr', pathId:'apprentice', lineup: {},
+        isUnlocked: function(p, q){ return isUnlocked(tr, p, q); },
+        fallback: function(o, q){ return fallbackPathFor(tr, o, q); }
+      });
+      const bt = new Battle(cfgT); bt.dockPath = 'apprentice';
+      const s9 = bt.slotPath(9), s8 = bt.slotPath(8), s0 = bt.slotPath(0);
+      let ten = true;
+      for(let q=0;q<=9;q++){ const p2 = bt.slotPath(q); if(!isUnlocked(tr, p2, q)) ten = false; }
+      const u8 = bt.spawn('left', bt.slotPath(8), 8);
+      tr.known['apprentice'] = [8,9];
+      const s8b = bt.slotPath(8);
+      ok('transfer fallback',
+        s9 === 'apprentice' && s8 === 'diviner' && s0 === 'diviner' && ten
+        && !!u8 && u8.pathId === 'diviner' && s8b === 'apprentice'
+        && slotPathIn(tr, 'apprentice', 7) === 'diviner',
+        's9=' + s9 + ' s8=' + s8 + ' s0=' + s0 + ' ten=' + ten + ' unit=' + (u8 ? u8.pathId : '-') + ' s8解锁后=' + s8b);
+    }catch(e){ ok('transfer fallback', false, e.message); }
 
   }catch(e){ out.push('FAIL fatal :: ' + e.message); }
 
