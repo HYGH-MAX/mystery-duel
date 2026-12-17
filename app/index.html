@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.40.1</title>
+<title>诡秘对抗赛 v1.41.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -387,8 +387,8 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .menu-screen{justify-content:center!important;padding:0!important;overflow:hidden!important}
 .menu-screen .menu-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .menu-screen .vignette{position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:radial-gradient(ellipse 78% 62% at 50% 48%,rgba(6,5,12,.30),rgba(5,4,10,.86) 82%),
-             linear-gradient(180deg,rgba(4,3,9,.72),transparent 26%,transparent 68%,rgba(4,3,9,.9))}
+  background:radial-gradient(ellipse 84% 74% at 50% 46%,rgba(6,5,12,0),rgba(5,4,10,.24) 68%,rgba(4,3,9,.62) 96%),
+             linear-gradient(180deg,rgba(4,3,9,.36),transparent 16%,transparent 86%,rgba(4,3,9,.38))}
 .menu-top{position:absolute;left:0;right:0;top:0;height:56px;z-index:5;display:flex;align-items:center;
   justify-content:space-between;padding:0 22px;pointer-events:none}
 .menu-top>*{pointer-events:auto}
@@ -837,7 +837,8 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 @media(max-height:760px){.camtools{bottom:34px}.camtip{bottom:66px;font-size:11px}}
 
 /* ================= v1.6.0 主菜单主视觉 ================= */
-.menu-art{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.menu-art{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;
+  transition:transform .5s cubic-bezier(.2,.7,.2,1);will-change:transform}
 .menu-art img{position:absolute;bottom:-2vh;height:74vh;width:auto;opacity:.9;
   filter:drop-shadow(0 10px 40px rgba(0,0,0,.85)) saturate(.92);
   -webkit-mask:linear-gradient(180deg,#000 62%,transparent 96%);
@@ -2187,6 +2188,118 @@ mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),
   border:1px solid rgba(201,168,106,.35);background:rgba(201,168,106,.08);margin-right:8px}
 .dock-top .dock-lu:hover{background:rgba(201,168,106,.18);border-color:rgba(229,192,123,.7);color:#f0d79a}
 
+
+/* 门前暖金地面反光：底图倒影上再叠一层活光 */
+.menu-screen:after{content:'';position:absolute;left:0;right:0;bottom:0;height:36vh;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 44% 100% at 50% 122%,rgba(255,198,124,.20),rgba(255,170,96,.06) 52%,transparent 76%)}
+
+/* =====================================================================
+   v1.41 · 主菜单实机向概念稿对齐：绘制底图 + 书法金标题 + 紫玻璃鎏金胶囊按钮
+   ===================================================================== */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mm2-ti{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  color:transparent!important;filter:none!important;animation:none!important;line-height:0!important;margin:0!important;
+  display:flex;justify-content:center;align-items:center}
+.mm2-ti:before,.mm2-ti:after{display:none!important}
+.mm2-ti img{display:block;width:clamp(440px,42vw,820px);height:auto;user-select:none;-webkit-user-drag:none;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.72)) drop-shadow(0 18px 34px rgba(0,0,0,.62))
+         drop-shadow(0 0 46px rgba(240,196,110,.24))}
+.menu-screen .menu-main{margin-top:clamp(92px,14.2vh,176px)!important}
+.mm2-crest{width:38px!important;height:38px!important;margin-bottom:16px!important;opacity:.92}
+.mm2-crest .ce{font-size:16px!important}
+
+/* 两侧背身剪影：压暗、加紫金边光，和绘制底图同一套光 */
+.menu-art img{height:96vh!important;max-width:36vw!important;opacity:1!important;bottom:-3vh!important;
+  filter:brightness(.86) saturate(.94) contrast(1.02)
+         drop-shadow(0 0 26px rgba(126,86,220,.30)) drop-shadow(0 18px 46px rgba(0,0,0,.85))!important;
+  -webkit-mask:linear-gradient(180deg,#000 78%,rgba(0,0,0,.55) 93%,transparent 100%);
+  mask:linear-gradient(180deg,#000 78%,rgba(0,0,0,.55) 93%,transparent 100%)}
+.menu-art .a1{left:-2.5vw!important}
+.menu-art .a2{right:-2.5vw!important;transform:scaleX(-1)}
+.menu-art:after{background:radial-gradient(ellipse 42% 66% at 50% 48%,
+  rgba(6,5,12,.30) 24%,rgba(6,5,12,.16) 56%,rgba(6,5,12,.02) 82%,transparent 94%)!important}
+/* 人物脚下的紫雾，压住"贴图"感 */
+.menu-art:before{content:'';position:absolute;left:0;right:0;bottom:0;height:30vh;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 46% 80% at 12% 100%,rgba(96,60,168,.38),transparent 72%),
+             radial-gradient(ellipse 46% 80% at 88% 100%,rgba(96,60,168,.34),transparent 72%),
+             linear-gradient(0deg,rgba(8,6,16,.55),transparent 82%)}
+
+/* 按钮：紫玻璃胶囊 + 双层鎏金边 + 左侧宝珠 */
+.mm2{width:min(600px,32vw)!important;min-width:400px!important;gap:15px!important;margin-top:40px!important}
+.mm2-card{height:96px!important;padding:0 22px!important;gap:15px!important;border-radius:34px!important;
+  clip-path:none!important;border:1px solid rgba(226,190,124,.46)!important;
+  background:
+    radial-gradient(ellipse 120% 160% at 50% -30%,rgba(168,128,240,.28),transparent 62%),
+    linear-gradient(180deg,rgba(74,54,120,.62),rgba(26,17,46,.86) 62%,rgba(15,10,28,.92))!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,240,205,.26),
+    inset 0 0 0 3px rgba(9,6,18,.45),
+    inset 0 0 0 4px rgba(226,190,124,.20),
+    inset 0 -14px 26px -12px rgba(0,0,0,.75),
+    0 10px 26px rgba(0,0,0,.5),
+    0 0 34px -14px rgba(150,110,240,.65)!important;
+  backdrop-filter:blur(9px) saturate(1.12)!important;
+  filter:none!important;
+  transition:transform .18s cubic-bezier(.3,.9,.3,1),box-shadow .22s,border-color .2s,background .22s!important}
+.mm2-card:hover{border-color:rgba(255,226,166,.86)!important;
+  background:
+    radial-gradient(ellipse 120% 160% at 50% -30%,rgba(196,156,255,.44),transparent 64%),
+    linear-gradient(180deg,rgba(96,70,152,.72),rgba(34,22,58,.9) 62%,rgba(18,12,32,.94))!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,248,224,.4),
+    inset 0 0 0 3px rgba(12,8,22,.42),
+    inset 0 0 0 4px rgba(255,226,166,.42),
+    inset 0 -14px 26px -12px rgba(0,0,0,.7),
+    0 14px 30px rgba(0,0,0,.52),
+    0 0 44px -8px rgba(196,150,255,.62)!important;
+  transform:translateY(-2px)!important}
+.mm2-card:active{transform:translateY(1px)!important}
+.mm2-card:before{background:linear-gradient(104deg,transparent 30%,rgba(255,246,220,.13) 47%,rgba(255,246,220,.03) 57%,transparent 72%)!important}
+.mm2-card:after{display:none!important}
+
+/* 宝珠：圆底盘 + 正中菱形 */
+.mm2-ic{width:50px!important;height:50px!important;border-radius:50%!important;transform:none!important;
+  border:1px solid rgba(236,204,144,.55)!important;
+  background:radial-gradient(circle at 50% 22%,rgba(240,214,160,.30),rgba(30,20,52,.86) 62%,rgba(10,7,18,.95))!important;
+  box-shadow:0 0 0 3px rgba(9,6,16,.55),0 0 0 4px rgba(226,190,124,.20),
+             inset 0 1px 0 rgba(255,246,220,.34),0 0 24px -6px rgba(196,150,255,.5)!important}
+.mm2-ic i{transform:none!important;display:grid;place-items:center;width:20px;height:20px;
+  border:1px solid rgba(246,220,168,.75);transform:rotate(45deg)!important;
+  font-style:normal;font-size:0!important;line-height:1;color:#f7e3b4;
+  box-shadow:inset 0 0 10px rgba(240,214,160,.35),0 0 12px rgba(240,214,160,.4)}
+.mm2-card:hover .mm2-ic{border-color:rgba(255,232,180,.9)!important;
+  background:radial-gradient(circle at 50% 22%,rgba(255,226,168,.44),rgba(48,32,78,.86) 62%,rgba(12,8,22,.95))!important;
+  box-shadow:0 0 0 3px rgba(9,6,16,.5),0 0 0 4px rgba(255,226,166,.36),
+             inset 0 1px 0 rgba(255,250,232,.44),0 0 30px -4px rgba(220,176,255,.62)!important}
+.mm2-tx b{font-size:18px!important;letter-spacing:.22em!important;color:#f8efdb!important;
+  text-shadow:0 1px 0 rgba(0,0,0,.7),0 0 18px rgba(226,190,124,.28)!important}
+.mm2-tx em{font-size:10.5px!important;color:#a99bc0!important}
+.mm2-chips i{border-color:rgba(226,190,124,.30)!important;background:rgba(226,190,124,.08)!important;border-radius:999px!important;
+  padding:2px 9px!important;color:#c6b494!important}
+.mm2-chips b{color:#f7e3b4!important}
+.mm2-go{color:rgba(246,222,176,.55)!important;font-size:22px!important}
+.mm2-duo .mm2-card{height:84px!important;padding:0 16px!important;gap:12px!important;border-radius:30px!important}
+.mm2-duo .mm2-ic{width:40px!important;height:40px!important}
+.mm2-duo .mm2-ic i{width:16px;height:16px}
+.mm2-duo .mm2-tx b{font-size:15.5px!important;letter-spacing:.16em!important}
+.mm2-mini .mm2-card{height:52px!important;border-radius:25px!important;padding:0 10px!important;gap:9px!important}
+.mm2-mini .mm2-ic{width:26px!important;height:26px!important}
+.mm2-mini .mm2-ic i{width:11px;height:11px}
+.mm2-mini b{font-size:11.5px!important;color:#d3c6ae!important}
+@media(max-width:1700px){
+  .mm2{width:min(520px,34vw)!important;min-width:372px!important}
+  .mm2-card{height:84px!important}
+  .mm2-duo .mm2-card{height:74px!important}
+  .mm2-mini .mm2-card{height:46px!important}
+}
+@media(max-height:820px){
+  .menu-screen .menu-main{margin-top:58px!important}
+  .mm2-ti img{width:clamp(360px,30vw,560px)}
+  .mm2-card{height:78px!important}
+  .mm2-duo .mm2-card{height:70px!important}
+  .mm2-mini .mm2-card{height:44px!important}
+  .mm2{margin-top:20px!important;gap:10px!important}
+}
 </style>
 </head>
 <body>
@@ -6643,6 +6756,55 @@ function menuFxBind(){
   }, {passive: true});
 }
 
+/* v1.41：底图自带拱门与星云，特效层只补"还在动"的东西——地气雾、门底金尘、缓慢扫光 */
+function menuMist(x, w, h, t, px, py){
+  const cx = w*.5 + px*9;
+  // 门底上涌的冷紫雾
+  x.save();
+  x.globalCompositeOperation = 'lighter';
+  for(let i=0;i<4;i++){
+    const k = i/3;
+    const yy = h*(.74 + k*.10) + py*6*(.4+k);
+    const rr = w*(.30 + k*.16);
+    const xx = cx + Math.sin(t*.22 + i*1.7)*w*.06 + (k-.5)*px*w*.03;
+    const g = x.createRadialGradient(xx, yy, 0, xx, yy, rr);
+    const a = .05 - k*.006;
+    g.addColorStop(0, 'rgba(168,126,255,'+a.toFixed(3)+')');
+    g.addColorStop(.45, 'rgba(120,84,190,'+(a*.55).toFixed(3)+')');
+    g.addColorStop(1, 'rgba(60,40,110,0)');
+    x.fillStyle = g;
+    x.beginPath(); x.ellipse(xx, yy, rr, rr*.42, 0, 0, 6.2832); x.fill();
+  }
+  // 两侧紫雾横向漂移
+  for(let i=0;i<2;i++){
+    const side = i ? 1 : -1;
+    const xx = cx + side*w*(.34 + Math.sin(t*.16 + i*2.1)*.03) + px*16;
+    const yy = h*(.70 + Math.sin(t*.12 + i)*.02) + py*10;
+    const rr = w*(.20);
+    const g = x.createRadialGradient(xx, yy, 0, xx, yy, rr);
+    g.addColorStop(0, 'rgba(150,104,235,.055)');
+    g.addColorStop(1, 'rgba(80,50,140,0)');
+    x.fillStyle = g;
+    x.beginPath(); x.ellipse(xx, yy, rr, rr*.34, 0, 0, 6.2832); x.fill();
+  }
+  // 门底一道暖金地光，缓慢呼吸
+  const pulse = .5 + .5*Math.sin(t*.6);
+  const gy = h*.885 + py*4;
+  const gg = x.createRadialGradient(cx, gy, 0, cx, gy, w*.30);
+  gg.addColorStop(0, 'rgba(255,214,150,'+(0.05+pulse*0.045).toFixed(3)+')');
+  gg.addColorStop(1, 'rgba(255,190,110,0)');
+  x.fillStyle = gg;
+  x.beginPath(); x.ellipse(cx, gy, w*.30, h*.10, 0, 0, 6.2832); x.fill();
+  // 缓慢横扫的一层薄光
+  const swx = ((t*.035)%1.6 - .3)*w;
+  const sw = x.createLinearGradient(swx - w*.18, 0, swx + w*.18, h*.5);
+  sw.addColorStop(0, 'rgba(255,236,200,0)');
+  sw.addColorStop(.5, 'rgba(255,236,200,.022)');
+  sw.addColorStop(1, 'rgba(255,236,200,0)');
+  x.fillStyle = sw; x.fillRect(0, 0, w, h*.7);
+  x.restore();
+}
+
 /* 源堡光门：拱门内旋转星云 + 门框（按特效层实际像素绘制，不受逻辑分辨率拉伸） */
 function menuGate(x, w, h, t, px, py){
   const cx = w*.5 + px*6;
@@ -7030,10 +7192,10 @@ function paintMenuBg(){
       o.filter = 'saturate(1.06) contrast(1.04)';
       o.drawImage(plate, (VW - dw) * .5, (H - dh) * .42, dw, dh);
       o.filter = 'none';
-      const vg2 = o.createRadialGradient(VW*.5, H*.40, H*.16, VW*.5, H*.46, VW*.78);
+      const vg2 = o.createRadialGradient(VW*.5, H*.42, H*.20, VW*.5, H*.48, VW*.86);
       vg2.addColorStop(0, 'rgba(6,5,12,0)');
-      vg2.addColorStop(.62, 'rgba(6,5,12,.22)');
-      vg2.addColorStop(1, 'rgba(4,3,9,.72)');
+      vg2.addColorStop(.58, 'rgba(6,5,12,.08)');
+      vg2.addColorStop(1, 'rgba(4,3,9,.44)');
       o.fillStyle = vg2; o.fillRect(0, 0, VW, H);
     } else if(ls){
       const bg = SCN_BUILD(ls);
@@ -7047,10 +7209,10 @@ function paintMenuBg(){
   }
   x.clearRect(0, 0, VW, H);
   if(MENU_FX.bg) x.drawImage(MENU_FX.bg, 0, 0, VW, H);
-  const g = x.createRadialGradient(VW*.5, H*.46, 60, VW*.5, H*.46, VW*.62);
-  g.addColorStop(0, 'rgba(7,6,14,.04)');
-  g.addColorStop(.52, 'rgba(7,6,14,.26)');
-  g.addColorStop(1, 'rgba(5,4,10,.76)');
+  const g = x.createRadialGradient(VW*.5, H*.46, 60, VW*.5, H*.46, VW*.66);
+  g.addColorStop(0, 'rgba(7,6,14,0)');
+  g.addColorStop(.55, 'rgba(7,6,14,.10)');
+  g.addColorStop(1, 'rgba(5,4,10,.54)');
   x.fillStyle = g; x.fillRect(0, 0, VW, H);
 
   if(!MENU_FX.dust.length){
@@ -7083,7 +7245,9 @@ function menuLoop(ts){
   const c2 = fx.getContext('2d');
   c2.clearRect(0, 0, w, h);
 
-  menuGate(c2, w, h, MENU_FX.t, px, py);
+  const artEl = document.querySelector('.menu-art');
+  if(artEl) artEl.style.transform = 'translate3d(' + (px*-9).toFixed(1) + 'px,' + (py*-5).toFixed(1) + 'px,0)';
+  menuMist(c2, w, h, MENU_FX.t, px, py);
   menuDust(c2, MENU_FX.t, px, py, w, h);
   MENU_FX.raf = requestAnimationFrame(menuLoop);
 }
@@ -7108,7 +7272,7 @@ function menuHtml(){
     <canvas class="menu-bg" id="menuBg"></canvas>
     <div class="vignette"></div>
     <canvas class="menu-fx" id="menuFx"></canvas>
-    <div class="menu-art"><img class="a1" src="assets/heroes/${artId}_0.webp" alt="" onerror="this.onerror=null;this.src='assets/units/${artId}_0.webp'"><img class="a2" src="assets/heroes/${artId}_6.webp" alt="" onerror="this.onerror=null;this.src='assets/units/${artId}_6.webp'"></div>
+    <div class="menu-art"><img class="a1" src="assets/menu/char_mage.webp" alt=""><img class="a2" src="assets/menu/char_sword.webp" alt=""></div>
     <div class="menu-top">
       <div class="brand-mini"><b>诡秘对抗赛</b><span>v${APP_VER}</span></div>
       <div class="top-acts">
@@ -7119,7 +7283,7 @@ function menuHtml(){
 
     <div class="menu-main">
       <div class="crest mm2-crest"><span class="ce">✦</span></div>
-      <h1 class="logo mm2-title" data-t="诡秘对抗赛">诡秘对抗赛</h1>
+      <h1 class="logo mm2-title mm2-ti"><span class="vh">诡秘对抗赛</span><img src="assets/menu/title_gold.webp" alt="诡秘对抗赛" draggable="false"></h1>
       <div class="logo-en mm2-en"><i></i>MYSTERY&nbsp;DUEL<i></i></div>
       <p class="tagline mm2-tag">二十二条途径 · 十阶序列 · 从<b>凡人</b>到<b>真神</b></p>
 
@@ -12378,7 +12542,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.40.1';
+const APP_VER = '1.41.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
