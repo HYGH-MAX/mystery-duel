@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.35.0</title>
+<title>诡秘对抗赛 v1.36.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1629,6 +1629,54 @@ mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),
 .ucard.locked{opacity:.62;filter:saturate(.42)}
 .ucard.locked .un{color:#a49bb4}
 .ucard .un{color:#e6dcc4}
+/* ===== v1.36 阵容编排 ===== */
+.modal.lu-wide{width:min(1120px,95vw);max-height:90vh;overflow:hidden;display:flex;flex-direction:column;padding:24px 26px 18px}
+.modal.lu-wide .sub{margin-bottom:10px}
+.lu{display:grid;grid-template-columns:440px 1fr;gap:18px;flex:1 1 auto;min-height:0;margin-top:4px}
+.lu-left,.lu-right{display:flex;flex-direction:column;min-height:0}
+.lu-h{font-size:11px;letter-spacing:.2em;color:#8b8494;margin-bottom:8px;flex:0 0 auto}
+.lu-h em{font-style:normal;color:#5f596b;letter-spacing:0;margin-left:6px;font-size:10px}
+.lu-slots{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow-y:auto;padding-right:4px;min-height:0;align-content:start}
+.lu-slot{position:relative;display:flex;align-items:center;gap:7px;padding:5px 8px 5px 7px;
+  border:1px solid rgba(255,255,255,.09);border-left:2px solid var(--c);
+  background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  transition:border-color .14s,box-shadow .14s,background .14s}
+.lu-slot canvas{flex:0 0 44px;width:44px;height:42px;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.lu-slot.lock{opacity:.5;filter:saturate(.45)}
+.lu-slot.ready{border-color:rgba(201,168,106,.55);box-shadow:0 0 0 1px rgba(201,168,106,.16) inset,0 0 18px -8px rgba(201,168,106,.85)}
+.lu-slot.over{border-color:#e5c07b;
+  background:linear-gradient(165deg,rgba(201,168,106,.22),rgba(201,168,106,.05));
+  box-shadow:0 0 0 1px rgba(229,192,123,.5) inset,0 0 26px -8px rgba(229,192,123,.95)}
+.lu-slot.mix{background:linear-gradient(165deg,rgba(255,255,255,.075),rgba(255,255,255,.015))}
+.lsi{min-width:0;flex:1 1 auto;padding-right:10px}
+.lss{font-size:9.5px;letter-spacing:.12em;color:#7d7590;line-height:1.35}
+.lsn{font-size:12.5px;color:#efe4c8;font-family:'Noto Serif SC',serif;font-weight:700;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsp{font-size:9.5px;line-height:1.4;letter-spacing:.05em;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lu-x{position:absolute;right:3px;top:3px;width:16px;height:16px;line-height:13px;text-align:center;font-size:12px;
+  color:#9a8fa8;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.14);cursor:pointer;padding:0;font-family:monospace}
+.lu-x:hover{color:#f0d79a;border-color:rgba(201,168,106,.65)}
+.lu-pool{overflow-y:auto;padding-right:6px;min-height:0;display:flex;flex-direction:column;gap:12px}
+.lu-gt{font-size:11.5px;letter-spacing:.12em;margin-bottom:6px;display:flex;align-items:baseline;gap:8px}
+.lu-gt em{font-style:normal;font-size:10px;color:#6d6678;letter-spacing:0}
+.lu-cards{display:flex;flex-wrap:wrap;gap:6px}
+.lu-card{width:70px;padding:3px 3px 4px;border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  text-align:center;cursor:grab;transition:transform .12s,border-color .12s,box-shadow .12s}
+.lu-card:hover{transform:translateY(-2px);border-color:rgba(201,168,106,.45)}
+.lu-card.inuse{border-color:rgba(201,168,106,.7);background:linear-gradient(170deg,rgba(201,168,106,.16),rgba(201,168,106,.03))}
+.lu-card.sel{border-color:#e5c07b;box-shadow:0 0 0 1px rgba(229,192,123,.55),0 0 20px -8px rgba(229,192,123,.95)}
+.lu-card.dim{opacity:.34}
+.lu-card.drag{opacity:.35}
+.lu-card canvas{width:100%;height:52px;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.lcs{font-size:9px;color:#7d7590;letter-spacing:.1em}
+.lcn{font-size:10.5px;color:#d8cdb4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ucard .mx{position:absolute;left:5px;top:5px;width:5px;height:5px;border-radius:50%;z-index:3}
+.ucard.mixed:after{content:'';position:absolute;inset:0;border:1px solid rgba(255,255,255,.10);pointer-events:none}
+.dock-top .dock-lu{cursor:pointer;padding:2px 9px;font-size:11px;letter-spacing:.1em;color:#c9a86a;
+  border:1px solid rgba(201,168,106,.35);background:rgba(201,168,106,.08);margin-right:8px}
+.dock-top .dock-lu:hover{background:rgba(201,168,106,.18);border-color:rgba(229,192,123,.7);color:#f0d79a}
+
 </style>
 </head>
 <body>
@@ -4113,6 +4161,7 @@ function loadSaves(){
     if(typeof sl.seasonPts !== 'number') sl.seasonPts = 0;
     if(typeof sl.seasonId !== 'number') sl.seasonId = 0;
     try{ normMeta(sl); }catch(e){}
+    if(!sl.lineup || typeof sl.lineup !== 'object' || Array.isArray(sl.lineup)) sl.lineup = {};
   });
   const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
   LOADED_SLOT_IDX = (idx >= 0 && idx < arr.length) ? idx : -1;
@@ -4129,7 +4178,7 @@ function saveAll(slots){
 }
 function newSave(pathId){
   return {
-    pathId, name:'', gold: 600, known: {[pathId]:[9]}, story: 0, rank: 0, rankPts: 0,
+    pathId, name:'', gold: 600, known: {[pathId]:[9]}, lineup: {}, story: 0, rank: 0, rankPts: 0,
     transitions: 0, wins: 0, losses: 0, created: Date.now(), lastPlay: Date.now(),
     kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: [], pin: false,
     meta: {lv: 1, exp: 0, pts: 0, tal: {spi:0, pow:0, vit:0, rit:0}}
@@ -4143,6 +4192,41 @@ function isUnlocked(save, pathId, seq){
 }
 function unlockCost(seq){ return SEQ_UNL[9-seq]; }
 function transferCost(save){ const n = (save && typeof save.transitions === 'number') ? save.transitions : 0; return 5000 + n*3000; }
+
+/* -------- v1.36 阵容编排：lineup[主途径][序列] = 替代途径 --------
+   只记「与主途径不同」的槽；跨途径解锁数据本来就在 save.known[pathId] 里，
+   所以转跳/接触过的途径，只要该序列解锁过，就能拿来替换同序列的兵种。 */
+function lineupOf(save){
+  if(!save) return {};
+  if(!save.lineup || typeof save.lineup !== 'object' || Array.isArray(save.lineup)) save.lineup = {};
+  return save.lineup;
+}
+/* 某序列真正出场的途径：阵容里换过且该途径该序列确实解锁了，才算生效 */
+function slotPathIn(save, own, seq){
+  if(!save) return own;
+  const m = lineupOf(save)[own || save.pathId];
+  const p = m ? m[seq] : null;
+  if(!p || p === (own || save.pathId) || !PATH_BY_ID[p]) return own || save.pathId;
+  return isUnlocked(save, p, seq) ? p : (own || save.pathId);
+}
+function setSlotPath(save, own, seq, pathId, silent){
+  const L = lineupOf(save);
+  const m = L[own] = L[own] || {};
+  if(!pathId || pathId === own || !PATH_BY_ID[pathId] || !isUnlocked(save, pathId, seq)) delete m[seq];
+  else m[seq] = pathId;
+  if(!Object.keys(m).length) delete L[own];
+  if(!silent && typeof state !== 'undefined' && state.slots){ try{ saveAll(state.slots); }catch(e){} }
+  return lineupOf(save);
+}
+/* 本途径被替换掉的槽数（大厅按钮上显示） */
+function lineupCount(save){
+  if(!save) return 0;
+  const m = lineupOf(save)[save.pathId];
+  if(!m) return 0;
+  let n = 0;
+  for(const k in m){ if(slotPathIn(save, save.pathId, +k) !== save.pathId) n++; }
+  return n;
+}
 
 /* =======================================================================
    工具
@@ -4285,6 +4369,18 @@ class Battle {
       return !!this.cfg.isUnlocked(pathId, seq);
     }
     return seq >= this.aiBestNow();   // v1.34：不再固定在开局序列
+  }
+  /* v1.36 阵容编排：这一格实际该出哪个途径的兵。own 缺省用当前底栏页签，
+     返回的途径一定满足「该序列已解锁」，取数值/冷却/上限全链路跟着它走。 */
+  slotPath(seq, own){
+    const o = own || this.dockPath || (this.cfg && this.cfg.pathId) || 'diviner';
+    let m = null;
+    try{ m = this.cfg && this.cfg.lineup ? this.cfg.lineup[o] : null; }catch(e){ m = null; }
+    const p = m ? m[seq] : null;
+    if(!p || p === o || !PATH_BY_ID[p]) return o;
+    let un = false;
+    try{ un = !!this.cfg.isUnlocked(p, seq); }catch(e){ un = false; }
+    return un ? p : o;
   }
   costOf(side, pathId, seq){
     const st = unitStats(pathId, seq);
@@ -6331,6 +6427,7 @@ function hubHtml(){
           <button class="btn small ghost" style="white-space:nowrap" data-act="toCodex">图 鉴</button>
           <button class="btn small ghost" style="white-space:nowrap" data-act="openPrologue">序 章</button>
         </div>
+        <button class="btn small ghost" style="width:100%;margin-top:8px;white-space:nowrap" data-act="lineup">阵 容 编 排${lineupCount(s) ? ' · ' + lineupCount(s) + ' 格混编' : ''}</button>
         <div class="mini-tip" style="margin-top:9px;line-height:1.6">转跳相邻途径需 ${fmt(cost)} 金币，转跳后解锁该途径序列 9，已解锁兵种保留。</div>
       </div>
       <div>
@@ -6688,6 +6785,216 @@ function openTroops(){
     <div class="acts"><button class="btn" data-act="closeModal">关 闭</button></div>`);
 }
 
+
+/* =======================================================================
+   v1.36 阵容编排（跨途径换兵 · 拖拽窗口）
+   -----------------------------------------------------------------------
+   一个槽 = 一个序列。默认出本途径该序列的兵；若阵容里换了别的途径，
+   且那个途径的同序列已解锁，就换成它。数值（血/攻/速/造价/冷却/上限）
+   全部跟着替代途径走，所以只能同序列互换，不破坏十格阶梯的平衡。
+   ======================================================================= */
+let LIU_SEL = null, LIU_DRAG = null;
+
+function openLineup(){
+  const b = state.battle;
+  if(b && !b.over){ b.paused = true; state.volResume = b; }
+  LIU_SEL = null;
+  renderLineup();
+}
+
+function luScroll(){
+  const p = document.querySelector('#mask .lu-pool'), q = document.querySelector('#mask .lu-slots');
+  return { p: p ? p.scrollTop : 0, q: q ? q.scrollTop : 0 };
+}
+
+function luPaintOne(box, pathId, seq){
+  const cv = box.querySelector('canvas'); if(!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.save();
+  const st = unitStats(pathId, seq);
+  // 画布像素 > CSS 像素，立绘按画布高给尺寸，避免缩成一个小蓝点
+  const isSlot = box.classList.contains('lu-slot');
+  /* drawUnitNew 的实际高度 = st.size * 2.18 * seqScale(seq)，按画布高度反推，才不会画出框外 */
+  // 立绘垫一层途径色柔光：黑底上人形才立得起来，也顺便区分途径
+  try{
+    const g = ctx.createRadialGradient(cv.width/2, cv.height*0.60, 1,
+      cv.width/2, cv.height*0.60, cv.height*0.48);
+    g.addColorStop(0, hexA(st.color, 0.22));
+    g.addColorStop(1, hexA(st.color, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cv.width, cv.height);
+  }catch(e){}
+  const fake = { st:{size: isSlot ? 18 : 16}, pathId, seq, color: st.color, side:'left', bob:0,
+    hp:1, maxHp:1, noRing:true, noBadge:true, stealth:false, shield:0 };
+  ctx.translate(cv.width/2, cv.height*0.90);
+  drawUnitNew(ctx, fake, 0.55);
+  ctx.restore();
+}
+
+function renderLineup(){
+  const s = curSave(); if(!s || !PATH_BY_ID[s.pathId]) return;
+  const own = s.pathId, ownP = PATH_BY_ID[own];
+  const sc = luScroll();
+  const mix = lineupOf(s)[own] || {};
+
+  let slots = '';
+  for(let seq=9; seq>=0; seq--){
+    const up = slotPathIn(s, own, seq);
+    const st = unitStats(up, seq), upP = PATH_BY_ID[up];
+    const un = isUnlocked(s, up, seq);
+    const changed = up !== own;
+    slots += `<div class="lu-slot ${un?'':'lock'} ${changed?'mix':''}" data-seq="${seq}" style="--c:${upP.color}">
+      <canvas class="luc" width="90" height="84"></canvas>
+      <div class="lsi">
+        <div class="lss">序列 ${seq}${un ? '' : ' · 未解锁'}</div>
+        <div class="lsn">${st.name}</div>
+        <div class="lsp" style="color:${upP.color}">${upP.name}途径${changed ? ' · 已替换' : ''}</div>
+      </div>
+      ${changed ? `<button class="lu-x" data-act="luClear" data-seq="${seq}" title="还原为${ownP.name}途径">×</button>` : ''}
+    </div>`;
+  }
+
+  let pool = '';
+  const ids = Object.keys(s.known || {}).filter(id => PATH_BY_ID[id] && (s.known[id] || []).length);
+  ids.sort((a, c) => (a === own ? 1 : 0) - (c === own ? 1 : 0) || String(a).localeCompare(String(c)));
+  for(const id of ids){
+    const pp = PATH_BY_ID[id];
+    const ks = (s.known[id] || []).slice().sort((a, c) => c - a);
+    if(!ks.length) continue;
+    pool += `<div class="lu-grp"><div class="lu-gt">
+        <span style="color:${pp.color}">${pp.name}</span>
+        <em>${ks.length} / 10 已解锁${id === own ? ' · 本途径' : ''}</em></div>
+      <div class="lu-cards">` + ks.map(seq => {
+        const st = unitStats(id, seq);
+        const used = slotPathIn(s, own, seq) === id;
+        return `<div class="lu-card ${used?'inuse':''}" draggable="true" data-path="${id}" data-seq="${seq}"
+          title="序列 ${seq} · ${st.name} · 拖到左侧同一序列格">
+          <canvas class="luc2" width="100" height="76"></canvas>
+          <div class="lcs">序列 ${seq}</div>
+          <div class="lcn">${st.name}</div>
+        </div>`;
+      }).join('') + `</div></div>`;
+  }
+  const mixN = lineupCount(s);
+
+  openModal(`<h2 style="font-size:21px;color:${ownP.color}">阵容编排</h2>
+    <div class="sub">把右侧已解锁的兵种拖进左侧同序列的格子 · 只能同序列互换 · 主途径 ${ownP.name}${mixN ? ' · 已混编 ' + mixN + ' 格' : ''}</div>
+    <div class="lu">
+      <div class="lu-left">
+        <div class="lu-h">本途径十序列<em>拖入目标</em></div>
+        <div class="lu-slots">${slots}</div>
+      </div>
+      <div class="lu-right">
+        <div class="lu-h">可替换兵种<em>只列已解锁</em></div>
+        <div class="lu-pool">${pool}</div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" data-act="luReset">还原本途径</button>
+      <button class="btn" data-act="luDone">完 成</button>
+    </div>`);
+
+  const md = document.querySelector('#mask .modal'); if(md) md.classList.add('lu-wide');
+  document.querySelectorAll('#mask .lu-slot').forEach(box => {
+    luPaintOne(box, slotPathIn(s, own, +box.dataset.seq), +box.dataset.seq);
+  });
+  document.querySelectorAll('#mask .lu-card').forEach(box => {
+    luPaintOne(box, box.dataset.path, +box.dataset.seq);
+  });
+  const p2 = document.querySelector('#mask .lu-pool'), q2 = document.querySelector('#mask .lu-slots');
+  if(p2) p2.scrollTop = sc.p;
+  if(q2) q2.scrollTop = sc.q;
+  markLuSel();
+}
+
+function markLuSel(){
+  document.querySelectorAll('#mask .lu-card').forEach(c => {
+    const on = !!LIU_SEL && c.dataset.path === LIU_SEL.path && +c.dataset.seq === LIU_SEL.seq;
+    c.classList.toggle('sel', on);
+  });
+  document.querySelectorAll('#mask .lu-slot').forEach(sl => {
+    sl.classList.toggle('ready', !!LIU_SEL && +sl.dataset.seq === LIU_SEL.seq);
+  });
+}
+
+function assignLineup(seq, pathId){
+  const s = curSave(); if(!s) return;
+  if(!isUnlocked(s, pathId, seq)){ toast('该兵种还没解锁'); return; }
+  const own = s.pathId;
+  setSlotPath(s, own, seq, pathId);
+  if(pathId === own) toast('序列 ' + seq + ' 已还原为' + PATH_BY_ID[own].name);
+  else toast('序列 ' + seq + ' → ' + PATH_BY_ID[pathId].name + ' · ' + unitStats(pathId, seq).name);
+  const b = state.battle; if(b && !b.over) renderDock(b);
+  LIU_SEL = null;
+  renderLineup();
+}
+
+/* ---- 拖拽：HTML5 draggable，document 级委托一次 ---- */
+document.addEventListener('dragstart', function(ev){
+  const c = ev.target && ev.target.closest ? ev.target.closest('#mask .lu-card') : null;
+  if(!c) return;
+  LIU_DRAG = { path: c.dataset.path, seq: +c.dataset.seq };
+  LIU_SEL = LIU_DRAG;
+  try{
+    ev.dataTransfer.effectAllowed = 'copy';
+    ev.dataTransfer.setData('text/plain', LIU_DRAG.path + '|' + LIU_DRAG.seq);
+  }catch(e){}
+  c.classList.add('drag');
+  document.querySelectorAll('#mask .lu-card').forEach(x => {
+    if(+x.dataset.seq !== LIU_DRAG.seq) x.classList.add('dim');
+  });
+  document.querySelectorAll('#mask .lu-slot').forEach(sl => {
+    if(+sl.dataset.seq === LIU_DRAG.seq) sl.classList.add('ready');
+  });
+});
+document.addEventListener('dragend', function(){
+  LIU_DRAG = null;
+  document.querySelectorAll('#mask .lu-card.drag').forEach(x => x.classList.remove('drag'));
+  document.querySelectorAll('#mask .lu-card.dim').forEach(x => x.classList.remove('dim'));
+  document.querySelectorAll('#mask .lu-slot.over').forEach(x => x.classList.remove('over'));
+});
+document.addEventListener('dragover', function(ev){
+  const sl = ev.target && ev.target.closest ? ev.target.closest('#mask .lu-slot') : null;
+  if(!sl || !LIU_DRAG) return;
+  if(+sl.dataset.seq !== LIU_DRAG.seq) return;    // 序列不同不给落点反馈
+  ev.preventDefault();
+  try{ ev.dataTransfer.dropEffect = 'copy'; }catch(e){}
+  sl.classList.add('over');
+});
+document.addEventListener('dragleave', function(ev){
+  const sl = ev.target && ev.target.closest ? ev.target.closest('#mask .lu-slot') : null;
+  if(sl) sl.classList.remove('over');
+});
+document.addEventListener('drop', function(ev){
+  const sl = ev.target && ev.target.closest ? ev.target.closest('#mask .lu-slot') : null;
+  if(!sl) return;
+  ev.preventDefault();
+  sl.classList.remove('over');
+  const d = LIU_DRAG;
+  LIU_DRAG = null;
+  if(!d) return;
+  if(+sl.dataset.seq !== d.seq){ toast('只能替换同一序列的兵种'); return; }
+  assignLineup(d.seq, d.path);
+});
+
+/* ---- 点击兜底：点兵种再点同序列格子，等于一次拖拽 ---- */
+document.addEventListener('click', function(ev){
+  if(!document.querySelector('#mask .lu')) return;
+  const card = ev.target && ev.target.closest ? ev.target.closest('#mask .lu-card') : null;
+  const slot = ev.target && ev.target.closest ? ev.target.closest('#mask .lu-slot') : null;
+  if(card){
+    LIU_SEL = { path: card.dataset.path, seq: +card.dataset.seq };
+    markLuSel();
+    return;
+  }
+  if(slot && LIU_SEL){
+    const seq = +slot.dataset.seq;
+    if(seq !== LIU_SEL.seq){ toast('只能替换同一序列的兵种'); return; }
+    assignLineup(seq, LIU_SEL.path);
+  }
+});
+
 /* =======================================================================
    战斗界面
    ======================================================================= */
@@ -6849,6 +7156,7 @@ function battleHtml(cfg){
     <div class="dock-top">
       <span id="dockTabs"></span>
       <span class="sp"></span>
+      <span class="dock-lu" data-act="lineup" title="把某序列换成其它已解锁途径的同序列兵种">阵容编排</span>
       <span class="mini-tip">点击造兵 · 仅限已解锁序列 · 悬停查看详情</span>
     </div>
     <div class="ucards" id="ucards"></div>
@@ -6880,7 +7188,8 @@ function startBattle(cfg, replay){
   } else {
     state.replay = null;
   }
-  preloadSprites([cfg.pathId, cfg.enemyPath].concat((cfg.enemyPaths || []).slice(0, 3)));
+  const _luPaths = cfg.lineup && cfg.lineup[cfg.pathId] ? Object.keys(cfg.lineup[cfg.pathId]).map(k=>cfg.lineup[cfg.pathId][k]) : [];
+  preloadSprites([cfg.pathId, cfg.enemyPath].concat(_luPaths).concat((cfg.enemyPaths || []).slice(0, 3)));
   b.dockPath = cfg.pathId;
   state.battle = b;
   state.last = 0;
@@ -7164,28 +7473,33 @@ function renderDock(b){
   }
   $('#dockTabs').innerHTML = tabs;
 
-  const p = PATH_BY_ID[b.dockPath];
   const wrap = $('#ucards');
   wrap.innerHTML = '';
   b.cardEls = [];
   for(let seq=9; seq>=0; seq--){
-    const st = unitStats(b.dockPath, seq);
-    const un = b.cfg.isUnlocked(b.dockPath, seq);
+    // v1.36：这一格可能被阵容换成了别的途径，卡片上的数值/造价/冷却全部按实际出场的途径算
+    const up = b.slotPath(seq);
+    const upP = PATH_BY_ID[up];
+    const st = unitStats(up, seq);
+    const un = b.cfg.isUnlocked(up, seq);
     // 无尽试炼只摆出已解锁的序列，未解锁的不占位置
     if(b.cfg.mode==='endless' && !un) continue;
-    const cost = b.costOf(b.mySide || 'left', b.dockPath, seq);
-    const div = el(`<div class="ucard ${un?'':'locked'}" data-act="build" data-path="${b.dockPath}" data-seq="${seq}" style="--c:${p.color}">
+    const cost = b.costOf(b.mySide || 'left', up, seq);
+    const mixed = up !== b.dockPath;
+    const div = el(`<div class="ucard ${un?'':'locked'} ${mixed?'mixed':''}" data-act="build" data-path="${up}" data-seq="${seq}" style="--c:${upP.color}">
       <canvas class="ucv" width="120" height="116"></canvas>
       <b class="hk">${seq===0?'0':seq}</b>
+      ${mixed ? `<i class="mx" style="background:${upP.color};box-shadow:0 0 7px ${upP.color}"></i>` : ''}
       <div class="sn">序列 ${seq}</div>
       <div class="un">${st.name}</div>
       <div class="ug">${un ? cost : '未解锁'}</div>
       <div class="alive"></div>
       <div class="cd" style="display:none"><i></i><span>0</span></div>
     </div>`);
+    if(mixed) div.title = upP.name + '途径 · 序列 ' + seq + ' · ' + st.name + '（阵容替换）';
     wrap.appendChild(div);
     b.cardEls.push({root:div, cdEl:div.querySelector('.cd'), cdBar:div.querySelector('.cd i'),
-      cdTxt:div.querySelector('.cd span'), costEl:div.querySelector('.ug'), alive:div.querySelector('.alive'), seq});
+      cdTxt:div.querySelector('.cd span'), costEl:div.querySelector('.ug'), alive:div.querySelector('.alive'), seq, path: up});
   }
   if(b.cfg.mode==='endless' && b.cardEls.length < 10){
     wrap.appendChild(el(`<div style="flex:0 0 100%;align-self:center;font-size:10.5px;color:#6d6678;text-align:center;padding:0 2px;line-height:1.6">无尽试炼只开放已解锁的序列，还有 ${10-b.cardEls.length} 个待解锁</div>`));
@@ -7200,20 +7514,21 @@ function tickDock(b){
   if(!b.cardEls) return;
   const my = b.mySide || 'left';
   for(const c of b.cardEls){
-    const left = b.cdLeft(my, b.dockPath, c.seq);
-    const cost = b.costOf(my, b.dockPath, c.seq);
+    const cp = c.path || b.slotPath(c.seq);
+    const left = b.cdLeft(my, cp, c.seq);
+    const cost = b.costOf(my, cp, c.seq);
     if(left>0){
       c.cdEl.style.display='flex';
       c.cdTxt.textContent = left.toFixed(1);
-      const total = unitStats(b.dockPath, c.seq).cd;
+      const total = unitStats(cp, c.seq).cd;
       c.cdBar.style.height = Math.max(0, Math.min(100, (left/total)*100))+'%';
     } else {
       c.cdEl.style.display = 'none';
       c.cdBar.style.height = '0';
     }
-    const n = b.aliveCount('left', b.dockPath, c.seq);
+    const n = b.aliveCount('left', cp, c.seq);
     c.alive.textContent = n>1 ? n : '';
-    const cun = b.cfg.isUnlocked(b.dockPath, c.seq);
+    const cun = b.cfg.isUnlocked(cp, c.seq);
     c.costEl.style.color = !cun ? '#7a6a5c' : (cost>b.gold.left ? '#8a5a56' : '#f0d79a');
     if(c.root) c.root.classList.toggle('poor', cun && cost > b.gold.left);
   }
@@ -10020,6 +10335,7 @@ function baseCfg(){
     isUnlocked: (p, seq)=> isUnlocked(s, p, seq),
     enemyName: '', enemyPath: s.pathId, enemyTier: 9, enemyIncome: 8,
     baseHp: 3200, reward: 200, aiSmart: .6, aiPace: 1,
+    lineup: JSON.parse(JSON.stringify(lineupOf(s))),
     metaB: metaBonus(s),
     mode:'story', stage:0, title:''
   };
@@ -10697,6 +11013,24 @@ function onAct(ev){
   else if(act==='toCodex'){ SFX.click(); state.codexPath = curSave()?curSave().pathId:'diviner'; go('codex'); }
   else if(act==='codexPick'){ state.codexPath = t.dataset.id; SFX.click(); render(); }
   else if(act==='toTroops'){ SFX.click(); openTroops(); }
+  else if(act==='lineup'){ SFX.click(); openLineup(); }
+  else if(act==='luClear'){
+    const s2 = curSave();
+    setSlotPath(s2, s2.pathId, +t.dataset.seq, s2.pathId);
+    const bb = state.battle; if(bb && !bb.over) renderDock(bb);
+    renderLineup(); SFX.click();
+  }
+  else if(act==='luDone'){
+    SFX.click(); closeModal();
+    if(state.view === 'hub'){ try{ render(); }catch(e){} }
+  }
+  else if(act==='luReset'){
+    const s2 = curSave();
+    delete lineupOf(s2)[s2.pathId];
+    try{ saveAll(state.slots); }catch(e){}
+    const bb = state.battle; if(bb && !bb.over) renderDock(bb);
+    renderLineup(); toast('已还原为' + PATH_BY_ID[s2.pathId].name + '途径'); SFX.click();
+  }
   else if(act==='toGrowth'){ SFX.click(); go('growth'); }
   else if(act==='metaAdd'){
     const sv = curSave();
@@ -10813,7 +11147,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.35.0';
+const APP_VER = '1.36.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -11458,7 +11792,7 @@ document.addEventListener('keydown', ev=>{
   if(ev.code==='KeyE'){ issueOrder(b, 'retreat'); return; }
   if(ev.key>='0' && ev.key<='9'){
     const seq = ev.key==='0' ? 0 : +ev.key;
-    b.build(b.mySide || 'left', b.dockPath, seq);
+    b.build(b.mySide || 'left', b.slotPath(seq), seq);
   }
 });
 
@@ -13120,6 +13454,33 @@ function runSelfTest(){
       const srcOk = typeof window.__OWN_TRACK === 'string' && window.__OWN_TRACK.indexOf('data:audio/ogg;base64,') === 0 && window.__OWN_TRACK.length > 100000;
       ok('own track', own.length === 1 && srcOk, 'own=' + own.length + ' len=' + ((window.__OWN_TRACK || '').length));
     }catch(e){ ok('own track', false, e.message); }
+
+    // 8) 阵容编排：同序列跨途径替换后，slotPath / 底栏 / 造兵全部走替代途径；未解锁不能进阵容
+    try{
+      const fs = newSave('diviner');
+      fs.known['diviner'] = [0,1,2,3,4,5,6,7,8,9];
+      fs.known['apprentice'] = [0,1,2,3,4,5,6,7,8,9];
+      setSlotPath(fs, 'diviner', 5, 'apprentice', true);
+      const sp = slotPathIn(fs, 'diviner', 5), keep = slotPathIn(fs, 'diviner', 4);
+      const cfg2 = Object.assign(baseCfg(), {
+        mode:'train', title:'lu', pathId:'diviner', lineup: JSON.parse(JSON.stringify(fs.lineup)),
+        isUnlocked: function(p, q){ return isUnlocked(fs, p, q); }
+      });
+      const bl = new Battle(cfg2);
+      bl.dockPath = 'diviner';
+      const got = bl.slotPath(5), keep2 = bl.slotPath(4);
+      const u = bl.spawn('left', bl.slotPath(5), 5);
+      const costA = bl.costOf('left', got, 5);
+      const costExp = Math.round(unitStats('apprentice', 5).cost * ((cfg2.buff && cfg2.buff.cost) || 1));
+      setSlotPath(fs, 'diviner', 6, 'monster', true);   // 未解锁途径不该生效
+      const bad = slotPathIn(fs, 'diviner', 6) === 'diviner';
+      // 只换一格：其它格保持本途径
+      const cnt = lineupCount(fs);
+      ok('lineup swap',
+        sp === 'apprentice' && keep === 'diviner' && got === 'apprentice' && keep2 === 'diviner'
+        && !!u && u.pathId === 'apprentice' && costA === costExp && bad && cnt === 1,
+        'sp=' + sp + ' keep=' + keep + ' unit=' + (u ? u.pathId : '-') + ' cost=' + costA + '/' + costExp + ' bad=' + bad + ' cnt=' + cnt);
+    }catch(e){ ok('lineup swap', false, e.message); }
 
   }catch(e){ out.push('FAIL fatal :: ' + e.message); }
 
