@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.10</title>
+<title>诡秘对抗赛 v1.48.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2795,6 +2795,41 @@ body.lite #skinveil i{animation:none !important}
   background:linear-gradient(180deg,rgba(160,90,86,.15),rgba(160,90,86,.05));
   box-shadow:0 0 0 1px rgba(160,90,86,.24) inset;
 }
+/* ---------- v1.48 战场界面质感 ---------- */
+/* 战场画布：一层极轻的对比与饱和度，把"雾灰"拉回"夜色" */
+#cv{filter:contrast(1.13) saturate(1.12)}
+/* 战况条：从一条裸线变成玻璃轨道，两端基座带光晕 */
+.arena>.warstrip{width:30%!important;min-width:260px!important}
+.ws-track{height:7px!important;border-radius:4px!important;
+  background:linear-gradient(180deg,rgba(9,8,17,.94),rgba(30,26,46,.94))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -7px 14px rgba(0,0,0,.62),0 0 0 1px rgba(201,168,106,.16)!important}
+.ws-track:after{border-radius:4px!important;opacity:.85!important}
+.ws-base.l{box-shadow:0 0 12px 2px rgba(240,215,154,.40)}
+.ws-base.r{box-shadow:0 0 12px 2px rgba(224,144,138,.38)}
+.ws-me{box-shadow:0 0 9px 1px rgba(232,201,142,.55)}
+.ws-en{box-shadow:0 0 9px 1px rgba(224,144,138,.55)}
+
+/* 卡面立绘再放大一档，卡内下沿对齐 */
+#ucards .ucard canvas.ucv{height:76px!important;width:82px!important;bottom:24px!important}
+
+/* 血条：内部刻度与高光，纯白条变成有厚度的玻璃管 */
+.hpbar{box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 7px 16px rgba(0,0,0,.66),0 0 0 1px rgba(0,0,0,.45)!important}
+.hpfill::after{height:50%!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0))!important}
+
+/* 战道按钮：玻璃底 + 状态灯（固守冷蓝 / 前压暖橙） */
+.lane{background:linear-gradient(180deg,rgba(31,27,47,.95),rgba(11,10,19,.97))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 7px -4px #000!important;
+  transition:border-color .18s,box-shadow .18s,transform .12s!important}
+.lane:hover{transform:translateY(-1px)}
+.lane.st-hold{border-color:rgba(112,156,214,.58)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 12px -4px rgba(112,156,214,.62)!important}
+.lane.st-push{border-color:rgba(226,148,84,.58)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 12px -4px rgba(226,148,84,.62)!important}
+
+/* 顶部操作提示压低调门，别在画面里喊话 */
+.camtip{opacity:.68!important}
+.camtip:hover{opacity:1!important}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -3821,7 +3856,8 @@ function drawSeqFxOver(ctx, u, s, t){
 }
 
 function drawUnitNew(ctx, u, t){
-  const s = u.st.size * 2.18 * (u.sizeMul || 1) * seqScale(u.seq);
+  /* v1.48：立绘整体放大 6%，中景人物原来偏小、撑不住画面 */
+  const s = u.st.size * 2.32 * (u.sizeMul || 1) * seqScale(u.seq);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -3866,6 +3902,19 @@ function drawUnitNew(ctx, u, t){
     gl.addColorStop(1, 'rgba('+t0+',0)');
     ctx.fillStyle = gl;
     ctx.beginPath(); ctx.ellipse(0, baseY, s*1.75, s*0.54, 0, 0, 6.29); ctx.fill();
+  }
+  /* v1.48 湿石反光：脚下往前拖一道竖着的反光，石板才有水膜 */
+  {
+    const rr = isL ? '255,226,170' : '255,132,120';
+    const gl2 = ctx.createLinearGradient(0, baseY, 0, baseY + s*0.55);
+    gl2.addColorStop(0, 'rgba(' + rr + ',.22)');
+    gl2.addColorStop(.5, 'rgba(' + rr + ',.075)');
+    gl2.addColorStop(1, 'rgba(' + rr + ',0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = gl2;
+    ctx.beginPath(); ctx.ellipse(0, baseY + s*0.15, s*0.33, s*0.33, 0, 0, 6.29); ctx.fill();
+    ctx.restore();
   }
   ctx.fillStyle = 'rgba(0,0,0,.58)';
   ctx.beginPath(); ctx.ellipse(0, baseY, s*0.44, s*0.14, 0, 0, 6.29); ctx.fill();
@@ -5692,6 +5741,8 @@ class Battle {
     this.rankTier = cfg.enemyTier;
     this.camShake = 0;
     this.hitStop = 0;
+    /* v1.48 开场：从黑场浮上来，进战场有"揭幕"感 */
+    this.introT = 1.15;
     this.camX = 0;
     this.camY = 0;
     this.zoom = 1.6;      // 平移模式下的缩放（玩家可用滚轮自调 1.0 ~ 2.4）
@@ -5916,6 +5967,16 @@ class Battle {
       laneY: 0
     };
     u.laneY = u.y;
+    /* v1.48 落地反馈：造兵的一瞬间脚下一圈尘光，卡片点下去有"兵真的出来了"的重量 */
+    if(!isMinion){
+      try{
+        const cL = side === 'left';
+        this.fx.push({ t:'ring', x:u.x, y:u.y, r: 3, r2: 30, life:.40, max:.40,
+          color: cL ? 'rgba(240,215,154,.62)' : 'rgba(216,95,88,.62)', w: 1.5, ga: .55 });
+        this.fx.push({ t:'boom', x:u.x, y:u.y, r: 22, life:.30, max:.30,
+          color: cL ? 'rgba(240,215,154,.18)' : 'rgba(216,95,88,.18)' });
+      }catch(e){}
+    }
     if(isMinion){
       u.hp = u.maxHp = Math.round(st.hp*0.3); u.atk = st.atk*0.45; u.spd=st.spd*1.15;
       u.range=Math.round(st.range*0.9); u.critC=(u.critC||0)*0.55; u.cd=0;
@@ -6544,6 +6605,7 @@ class Battle {
   /* ---------- 每帧 ---------- */
   update(dt){
     if(this.replayMode){ this.replayTick(dt); return; }
+    if(this.introT > 0) this.introT = Math.max(0, this.introT - dt);
     this.tickViewTween(dt);
     if(this.over || this.paused) return;
     /* 打击顿帧：命中瞬间把战场冻结几十毫秒。时间不走、单位不动、金币不进，
@@ -7346,6 +7408,10 @@ class Battle {
     if(this.bg){
       ctx.drawImage(this.bg, 0, 0);
     }
+    /* v1.48 环境光动态：云影 / 云带 / 灯呼吸 —— 让这张"画"活起来 */
+    try{ scnSkyDrift(ctx, this.t, this.scene); }catch(e){}
+    /* v1.48 主题色罩与体积云下放到背景层（原来盖在单位上，把画面压灰） */
+    try{ skinWeatherDraw(ctx, this.skin, this.t, W, H, !!(typeof OPTS !== 'undefined' && OPTS && OPTS.lite), 'bg'); }catch(e){}
 
     // 主光（v1.26.1）：整屏统一光源 —— 以前只有烘焙好的背景，缺一层"打光"，画面发平
     const ml = ctx.createRadialGradient(W*.36, -200, 60, W*.36, -200, W*.95);
@@ -7360,6 +7426,8 @@ class Battle {
     scnWeather(ctx, this.t, this.scene);
     scnAmbience(ctx, this.t, this.scene);
     scnGroundMat(ctx, this, this.t);
+    /* v1.48 地面细节：通道亮带 + 积水镜面 */
+    try{ scnFloorDetail(ctx, this.t, this.scene); }catch(e){}
 
     scnBaseSpill(ctx, this, this.t);
     this.drawBase(ctx, 'left');
@@ -7392,7 +7460,7 @@ class Battle {
     // 前景层（v1.26）：底部暗雾 + 顶空薄纱 + 两端色温
     scnForeground(ctx, this.t, this.scene, this);
     // v1.43 主题天气层
-    try{ skinWeatherDraw(ctx, this.skin, this.t, W, H, !!(typeof OPTS !== 'undefined' && OPTS && OPTS.lite)); }catch(e){}
+    try{ skinWeatherDraw(ctx, this.skin, this.t, W, H, !!(typeof OPTS !== 'undefined' && OPTS && OPTS.lite), 'fg'); }catch(e){}
 
     ctx.restore();
 
@@ -7440,6 +7508,28 @@ class Battle {
     ctx.fillRect(0, 0, cw, ch);
     ctx.restore();
 
+    /* v1.48 影调收束：顶上压冷暗、画面下沿压暖暗，中间留给交战区，
+       画幅才有"被一盏灯照亮"的聚焦感 */
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const topD = ctx.createLinearGradient(0, 0, 0, ch * 0.42);
+    topD.addColorStop(0, 'rgba(4,6,18,.42)');
+    topD.addColorStop(.55, 'rgba(6,8,20,.16)');
+    topD.addColorStop(1, 'rgba(6,8,20,0)');
+    ctx.fillStyle = topD; ctx.fillRect(0, 0, cw, ch * 0.42);
+    const botD = ctx.createLinearGradient(0, ch * 0.66, 0, ch);
+    botD.addColorStop(0, 'rgba(10,6,10,0)');
+    botD.addColorStop(.62, 'rgba(12,7,12,.26)');
+    botD.addColorStop(1, 'rgba(8,5,9,.52)');
+    ctx.fillStyle = botD; ctx.fillRect(0, ch * 0.66, cw, ch * 0.34);
+    // 中央一块极淡的提亮，把视线钉在交战区
+    ctx.globalCompositeOperation = 'lighter';
+    const midL = ctx.createRadialGradient(cw*0.5, ch*0.46, 20, cw*0.5, ch*0.46, Math.max(cw,ch)*0.52);
+    midL.addColorStop(0, 'rgba(150,158,208,.042)');
+    midL.addColorStop(1, 'rgba(150,158,208,0)');
+    ctx.fillStyle = midL; ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+
     // 泛光（v1.27）：把塔光、法术、亮部扩散成光晕，画面才有"发光"的质感
     if(!(OPTS && OPTS.lite)){
       const bw = Math.max(64, Math.round(cw / 4)), bh = Math.max(64, Math.round(ch / 4));
@@ -7465,7 +7555,7 @@ class Battle {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.48;
+      ctx.globalAlpha = 0.40;
       ctx.filter = 'blur(10px)';
       ctx.drawImage(this._bl, 0, 0, cw, ch);
       ctx.filter = 'none';
@@ -7482,6 +7572,14 @@ class Battle {
     liftG.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = liftG; ctx.fillRect(0, 0, cw, ch);
     ctx.restore();
+
+    /* v1.48 开场揭幕：黑场 1.15s 内浮出画面，进战场像拉开帷幕 */
+    if(this.introT > 0){
+      const kI = Math.min(1, this.introT / 1.15);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = 'rgba(3,3,8,' + Math.pow(kI, 1.45).toFixed(3) + ')';
+      ctx.fillRect(0, 0, cw, ch);
+    }
 
     // 低血警示（屏幕空间）
     const hpRatio = this.hp.left / this.hpMax.left;
@@ -11700,6 +11798,270 @@ function scnShaft(x, sc){
   x.restore();
 }
 
+/* =========================================================================
+   v1.48 环境光动态
+   底图是画好的，但整幅画面原来是"静止的画"。这一层给它注入三种慢速运动：
+   天上走过的云影、贴着天顶流动的云带、灯火呼吸。都是低频、低对比的，
+   只做"空气在动"的感觉，不抢单位。
+   ========================================================================= */
+function scnSkyDrift(ctx, t, sc){
+  const lite = !!(OPTS && OPTS.lite);
+  /* 1) 云影：大团软阴影扫过地面与建筑，是最容易看出来的"天在动" */
+  const nC = lite ? 2 : 4;
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  for(let i=0;i<nC;i++){
+    const sd = i*97 + 13;
+    const span = W + 1800;
+    const spd = 6 + (i % 3) * 4;
+    const px = ((scnHash(sd)*span + t*spd) % span) - 900;
+    const py = GROUND - 250 + scnHash(sd+1) * 340;
+    const rw = 430 + scnHash(sd+2) * 560;
+    const rh = 90 + scnHash(sd+3) * 120;
+    const a = 0.050 + scnHash(sd+4) * 0.045;
+    const g = ctx.createRadialGradient(px, py, 12, px, py, rw);
+    g.addColorStop(0, 'rgba(26,28,50,' + a.toFixed(3) + ')');
+    g.addColorStop(.55, 'rgba(26,28,50,' + (a*0.45).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(26,28,50,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(px, py, rw, rh, 0, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+  /* 2) 云带：贴着天顶缓慢横流的亮雾，把"天空"和"城市"之间垫出一层空气 */
+  if(!lite){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const nB = 3;
+    for(let i=0;i<nB;i++){
+      const sd = i*211 + 71;
+      const span = W + 1400;
+      const spd = 9 + i*5;
+      const px = ((scnHash(sd)*span + t*spd) % span) - 700;
+      const py = 40 + scnHash(sd+1) * 190;
+      const rw = 380 + scnHash(sd+2) * 420;
+      const rh = 26 + scnHash(sd+3) * 46;
+      const a = 0.026 + scnHash(sd+4) * 0.022;
+      const g = ctx.createRadialGradient(px, py, 4, px, py, rw);
+      g.addColorStop(0, 'rgba(150,166,220,' + a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(150,166,220,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(px, py, rw, rh, 0, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+  }
+  /* 3) 地平线辉光：把"城市"和"地面"从中间分开，远景才有纵深 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const hy = GROUND - 58;
+  const gg = ctx.createLinearGradient(0, hy - 128, 0, hy + 96);
+  gg.addColorStop(0, 'rgba(196,196,238,0)');
+  gg.addColorStop(.42, 'rgba(206,204,244,.062)');
+  gg.addColorStop(.58, 'rgba(232,214,186,.048)');
+  gg.addColorStop(1, 'rgba(180,170,210,0)');
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, hy - 128, W, 224);
+
+  /* 4) 城市窗光：远景里零星几点暖光，城市才"有人住" */
+  const nW = lite ? 26 : 62;
+  for(let i=0;i<nW;i++){
+    const sd = i*317 + 91;
+    const wx = scnHash(sd) * W;
+    const wy = GROUND - 230 + scnHash(sd+1) * 200;
+    const fl = 0.55 + 0.45 * Math.sin(t * (0.6 + scnHash(sd+2)) + i * 2.3);
+    const a = (0.10 + scnHash(sd+3) * 0.22) * fl;
+    ctx.fillStyle = 'rgba(255,214,150,' + a.toFixed(3) + ')';
+    const ww = 1.4 + scnHash(sd+4) * 1.6;
+    ctx.fillRect(wx, wy, ww, ww * 1.5);
+  }
+  ctx.restore();
+
+  /* 5) 灯火呼吸：街灯不是死点，像煤气灯一样轻微起伏 */
+  const lampOn = (sc && (sc.k==='tingen' || sc.k==='utopia'));
+  if(lampOn && !lite){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for(let i=0;i<5;i++){
+      const xx = 120 + i*236;
+      const ph = i*1.7;
+      const k = 0.72 + 0.28*Math.sin(t*(0.7 + i*0.09) + ph) + 0.06*Math.sin(t*4.1 + ph*2.2);
+      const r = 24 + 6*k;
+      const g = ctx.createRadialGradient(xx, GROUND-52, 1, xx, GROUND-52, r);
+      g.addColorStop(0, 'rgba(255,206,132,' + (0.20*k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,206,132,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(xx, GROUND-52, r, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* =========================================================================
+   v1.48 地面细节层
+   中景地面原来是一片均匀雾面，脚底没有"地"。这一层给五条战道各铺一条被光
+   照亮的通道，再撒几块积水镜面，石板才立得起来。
+   ========================================================================= */
+let _FGTILE = null;
+function _floorGrainTile(){
+  if(_FGTILE) return _FGTILE;
+  try{
+    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 160;
+    const c = cv.getContext('2d');
+    const img = c.createImageData(160, 160);
+    for(let i=0;i<160*160;i++){
+      const v = 108 + ((Math.random()*82)|0);
+      img.data[i*4] = v; img.data[i*4+1] = v; img.data[i*4+2] = v + 8;
+      img.data[i*4+3] = 8 + ((Math.random()*54)|0);
+    }
+    c.putImageData(img, 0, 0);
+    _FGTILE = cv;
+  }catch(e){ _FGTILE = null; }
+  return _FGTILE;
+}
+
+function scnFloorDetail(ctx, t, sc){
+  const lite = !!(OPTS && OPTS.lite);
+  const c0 = (sc && sc.floor==='sand') ? '255,214,160'
+           : (sc && sc.floor==='snow') ? '210,228,255'
+           : (sc && sc.floor==='water') ? '150,206,240'
+           : '196,206,240';
+  const x0 = 120, x1 = W - 120;
+  /* 1) 通道亮带：每条战道中间一条柔光，两侧自然衰减 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let i=0;i<5;i++){
+    const y = 368 + i*44;
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba('+c0+',0)');
+    g.addColorStop(.18, 'rgba('+c0+',.030)');
+    g.addColorStop(.5, 'rgba('+c0+',.050)');
+    g.addColorStop(.82, 'rgba('+c0+',.030)');
+    g.addColorStop(1, 'rgba('+c0+',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(W*0.5, y + 4, (x1-x0)*0.5, 15, 0, 0, 6.29);
+    ctx.fill();
+  }
+  ctx.restore();
+  /* 2) 石面颗粒：整块地面原来是一片均匀色，铺一层噪点才有"石"的质感 */
+  try{
+    const tile = _floorGrainTile();
+    if(tile){
+      if(!ctx._fgPat) ctx._fgPat = ctx.createPattern(tile, 'repeat');
+      if(ctx._fgPat){
+        ctx.save();
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = ctx._fgPat;
+        ctx.fillRect(0, DECK + 10, W, H - DECK - 10);
+        ctx.restore();
+      }
+    }
+  }catch(e){}
+  /* 3) 透视导向线：从地平线极淡地散开，地面的进深才成立 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba('+c0+',.022)';
+  ctx.lineWidth = 1;
+  for(let i=-6;i<=6;i++){
+    if(!i) continue;
+    ctx.beginPath();
+    ctx.moveTo(W*0.5, GROUND - 30);
+    ctx.lineTo(W*0.5 + i*260, H + 60);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  /* 4) 积水镜面：几块扁水洼，边缘压暗、内部反天光 */
+  const nP = lite ? 3 : 6;
+  for(let i=0;i<nP;i++){
+    const sd = i*173 + 61;
+    const px = 220 + scnHash(sd) * (W - 440);
+    const py = 392 + scnHash(sd+1) * 150;
+    const rw = 46 + scnHash(sd+2) * 92;
+    const rh = rw * (0.20 + scnHash(sd+3)*0.10);
+    ctx.save();
+    const g = ctx.createRadialGradient(px, py, 1, px, py, rw);
+    g.addColorStop(0, 'rgba(168,186,236,.075)');
+    g.addColorStop(.6, 'rgba(140,160,214,.038)');
+    g.addColorStop(1, 'rgba(120,140,196,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(px, py, rw, rh, 0, 0, 6.29); ctx.fill();
+    // 水面一条高光
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(226,238,255,.055)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(px, py - rh*0.18, rw*0.62, rh*0.62, 0, 0, 6.29); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/* =========================================================================
+   v1.48 场地仪式阵
+   战场中央原来只有一圈圈单位血环，地面缺"地点感"。这一层在两方半场各铺
+   一座缓慢转动的法阵：同心环 + 刻度 + 呼吸光，给画面一个可读的视觉中心。
+   ========================================================================= */
+function scnRitualCircle(ctx, t, sc){
+  const lite = !!(OPTS && OPTS.lite);
+  const sides = [
+    { x: W * 0.26, rgb: '236,206,146', a: 0.34 },
+    { x: W * 0.74, rgb: '224,128,116', a: 0.30 }
+  ];
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let s2=0; s2<2; s2++){
+    const o = sides[s2];
+    const cy = GROUND + 72;
+    const R0 = 205;
+    const breathe = 0.78 + 0.22 * Math.sin(t * 0.55 + s2 * 2.1);
+    ctx.save();
+    ctx.translate(o.x, cy);
+    ctx.scale(1, 0.40);
+    const g = ctx.createRadialGradient(0, 0, R0 * 0.18, 0, 0, R0);
+    g.addColorStop(0, 'rgba(' + o.rgb + ',0)');
+    g.addColorStop(.62, 'rgba(' + o.rgb + ',' + (0.030 * breathe * o.a).toFixed(4) + ')');
+    g.addColorStop(1, 'rgba(' + o.rgb + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, R0, 0, 6.29); ctx.fill();
+    // 同心环
+    ctx.lineWidth = 1.6;
+    for(let k=0;k<3;k++){
+      const rr = R0 * (0.42 + k * 0.26);
+      ctx.strokeStyle = 'rgba(' + o.rgb + ',' + (o.a * (0.52 - k * 0.10) * breathe).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.29); ctx.stroke();
+    }
+    // 旋转刻度
+    if(!lite){
+      const rot = t * (0.10 + s2 * 0.03) * (s2 ? -1 : 1);
+      ctx.save();
+      ctx.rotate(rot);
+      ctx.strokeStyle = 'rgba(' + o.rgb + ',' + (o.a * 0.46 * breathe).toFixed(3) + ')';
+      ctx.lineWidth = 1.4;
+      for(let k=0;k<24;k++){
+        const ang = k * 6.283 / 24;
+        const long = (k % 6 === 0) ? 20 : 11;
+        const r1 = R0 * 0.92, r2 = r1 + long;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+        ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+        ctx.stroke();
+      }
+      // 反向内圈刻度
+      ctx.rotate(-rot * 2.4);
+      ctx.strokeStyle = 'rgba(' + o.rgb + ',' + (o.a * 0.30 * breathe).toFixed(3) + ')';
+      for(let k=0;k<12;k++){
+        const ang = k * 6.283 / 12;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * R0 * 0.50, Math.sin(ang) * R0 * 0.50);
+        ctx.lineTo(Math.cos(ang) * R0 * 0.62, Math.sin(ang) * R0 * 0.62);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 /* ---------- 动态天气 ---------- */
 function scnWeather(ctx, t, sc){
   if(!sc || sc.weather==='none') return;
@@ -11873,7 +12235,8 @@ function scnAmbience(ctx, t, sc){
     const py = DECK + 24 + scnHash(seed+1) * (H - DECK - 26);
     const rw = 150 + scnHash(seed+2) * 250;
     const rh = 18 + scnHash(seed+3) * 24;
-    const a = (0.026 + scnHash(seed+4) * 0.028) * fogK;
+    /* v1.48：贴地雾再收一档，让石板与积水透出来 */
+    const a = (0.017 + scnHash(seed+4) * 0.019) * fogK;
     const g = ctx.createRadialGradient(px, py, 1, px, py, rw);
     g.addColorStop(0, col + a.toFixed(3) + ')');
     g.addColorStop(1, col + '0)');
@@ -12026,15 +12389,19 @@ function skinGrain(ctx, w, h){
   }catch(e){}
 }
 
-function skinWeatherDraw(ctx, skin, t, w, h, lite){
+function skinWeatherDraw(ctx, skin, t, w, h, lite, mode){
   if(!skin) return;
   const id = skin.weather;
   const q = lite ? 0.5 : 1;
+  const bgPass = (mode === 'bg'), fgPass = (mode === 'fg');
   ctx.save();
-  // 整幅色罩：先把场地的色温统一，再叠天气
-  if(skin.tint){ ctx.fillStyle = skin.tint; ctx.fillRect(0, 0, w, h); }
-  // v1.44：体积云层（比纯渐变多一层厚度）
-  try{ skinClouds(ctx, skin, t, w, h, lite); }catch(e){}
+  /* v1.48 分层：色罩与体积云原先画在整帧最后，等于给全场（含单位）蒙一层灰纱，
+     人物对比度被吃掉、画面发灰发脏。现在它们下放到背景层，粒子/雨雪留在前景。 */
+  if(!fgPass){
+    if(skin.tint){ ctx.fillStyle = skin.tint; ctx.fillRect(0, 0, w, h); }
+    try{ skinClouds(ctx, skin, t, w, h, lite); }catch(e){}
+  }
+  if(bgPass){ ctx.restore(); return; }
   if(id === 'mist'){
     for(let k=0;k<3;k++){
       const yy = h*(0.46 + k*0.17);
@@ -15046,7 +15413,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.10';
+const APP_VER = '1.48.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
