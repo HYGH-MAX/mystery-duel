@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.1</title>
+<title>诡秘对抗赛 v1.47.2</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2710,6 +2710,35 @@ body.lite #skinveil i{animation:none !important}
 
 /* v1.47.1 数字排版：金币 / 计时等一律等宽数字，跳动时不抖 */
 .hud,.hud b,.hud span,#clockMain,.gold-num,.ucard .ug,.brow .bk{font-variant-numeric:tabular-nums}
+
+/* v1.47.2 卡面：立绘区独立占满上部，文字固定在下方，任何窗口尺寸下都不裁头脚 */
+.ucard{justify-content:flex-start!important;padding-top:4px!important}
+.ucard canvas.ucv{
+  position:static!important;left:auto!important;bottom:auto!important;transform:none!important;
+  order:-1!important;margin:0 auto 2px!important;max-height:none!important;max-width:none!important;
+  flex:0 0 auto!important;display:block;
+}
+.ucard .un{margin-top:auto!important}
+@media(min-width:1500px){
+  .ucard{height:124px!important;min-height:124px!important}
+  .ucard .un{font-size:12px!important;height:15px!important;line-height:15px!important}
+  .ucard .ug{font-size:12px!important}
+}
+@media(min-width:1800px){
+  .ucard{height:132px!important;min-height:132px!important}
+}
+
+/* v1.47.2 卡面收口：立绘 + 三行文字整体垂直居中，留白均分，不再出现头顶空一片、脚下顶到字 */
+.ucard{justify-content:center!important;gap:0!important}
+.ucard canvas.ucv{margin:0 auto 3px!important}
+.ucard .un{margin-top:0!important}
+.ucard .ug{margin-top:1px!important}
+
+/* v1.47.2 卡牌整体加高：给立绘留出完整身位，任何分辨率都露到脚 */
+.ucard{height:118px!important;min-height:118px!important}
+@media(min-width:1500px){.ucard{height:140px!important;min-height:140px!important}}
+@media(min-width:1800px){.ucard{height:152px!important;min-height:152px!important}}
+@media(max-height:800px){.ucard{height:104px!important;min-height:104px!important}}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -9600,10 +9629,24 @@ function paintDock(){
     if(!cv) continue;
     const path = card.dataset.path, seq = +card.dataset.seq;
     if(!path || isNaN(seq)) continue;
-    /* 卡面高度 = 卡片高度 − 两行文字（序列 / 名称 / 造价 共约 40px），夹在 30–84 之间。
-       窗口矮、媒体查询把卡片压到 82px 时立绘跟着缩，不会顶出卡片再被 overflow 切掉。 */
-    const hCss = Math.max(28, Math.min(84, Math.round((card.clientHeight || 112) - 50)));
-    const wCss = Math.round(hCss * 1.02);
+    /* v1.47.2 卡面高度按"实测文字块"算，而不是写死 50px：
+       卡片内容一旦比卡高，justify-content 会把内容往上挤，头就被裁掉。
+       现在先量出名称/造价的真实高度，再拿剩余空间给立绘，永远不溢出。 */
+    const cs = getComputedStyle(card);
+    const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+    let txtH = 0;
+    for(const kid of card.children){
+      if(kid === cv) continue;
+      const ks = getComputedStyle(kid);
+      if(ks.position === 'absolute') continue;
+      txtH += kid.getBoundingClientRect().height + (parseFloat(ks.marginTop) || 0) + (parseFloat(ks.marginBottom) || 0);
+    }
+    if(!txtH) txtH = 40;
+    const room = Math.round((card.clientHeight || 112) - padT - padB - txtH - 6);
+    const hCss = Math.max(26, Math.min(122, room));
+    /* 画布宽度放到卡片内宽，而不是跟着高度走：
+       立绘按高度爬满时，宽身位（大氅、长枪）就不会被画布宽度二次压小 */
+    const wCss = Math.max(42, Math.min(Math.round((card.clientWidth || 96) - 10), Math.round(hCss * 1.7)));
     cv.style.setProperty('width', wCss + 'px', 'important');
     cv.style.setProperty('height', hCss + 'px', 'important');
     /* HiDPI：缓冲按屏幕密度开，缩放屏/高分辨率屏上不再发糊（上限 2×，控开销） */
@@ -14501,7 +14544,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.1';
+const APP_VER = '1.47.2';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
