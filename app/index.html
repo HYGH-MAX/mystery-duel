@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.36.0</title>
+<title>诡秘对抗赛 v1.37.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -1629,6 +1629,16 @@ mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),
 .ucard.locked{opacity:.62;filter:saturate(.42)}
 .ucard.locked .un{color:#a49bb4}
 .ucard .un{color:#e6dcc4}
+/* ===== v1.37 波次间歇倒计时 ===== */
+.wavecd{margin:12px 0 2px;padding:9px 12px;border:1px solid rgba(201,168,106,.26);
+  background:linear-gradient(170deg,rgba(201,168,106,.10),rgba(201,168,106,.02))}
+.wavecd.off{border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.025)}
+.wavecd .wct{font-size:11.5px;color:#a99c86;letter-spacing:.06em;text-align:center;line-height:1.6}
+.wavecd .wct b{font-family:'Noto Serif SC',serif;font-size:16px;color:#f0d79a;margin-right:2px}
+.wavecd .wcbar{height:3px;margin-top:7px;background:rgba(0,0,0,.45);overflow:hidden}
+.wavecd .wcbar i{display:block;height:100%;background:linear-gradient(90deg,#8a6d3a,#e5c07b);
+  box-shadow:0 0 10px rgba(229,192,123,.55);transition:width .1s linear}
+
 /* ===== v1.36 阵容编排 ===== */
 .modal.lu-wide{width:min(1120px,95vw);max-height:90vh;overflow:hidden;display:flex;flex-direction:column;padding:24px 26px 18px}
 .modal.lu-wide .sub{margin-bottom:10px}
@@ -4335,6 +4345,8 @@ class Battle {
     this.wave = 1;
     this.waveT = 0;
     this.waveHold = false;             // 无尽模式：推平一波后停下等玩家选择
+    this.holdLeft = 0;                 // v1.37 波次间歇倒计时（秒），0 表示没在倒计时
+    this.holdTimer = null;
     this.bossTimer = cfg.boss ? 14 : 0;
     this.streakKills = 0;
     this.streakT = 0;
@@ -5155,12 +5167,10 @@ class Battle {
         if(this.cfg.mode==='endless'){
           this.hp.right = 0;
           if(!this.waveHold){
-            if(OPTS.autoWave) this.nextWave();
-            else {
-              this.waveHold = true;
-              this.paused = true;
-              if(window.onWaveHold) window.onWaveHold(this);
-            }
+            this.waveHold = true;
+            this.paused = true;
+            if(window.onWaveHold) window.onWaveHold(this);
+            this.armHold();            // 开关开着：10 秒没人动就自动进下一波
           }
         }
         else this.finish(true);
@@ -5288,14 +5298,43 @@ class Battle {
   /* 波次间歇：玩家确认后才推进；也可以直接收手结算 */
   resumeWave(){
     if(!this.waveHold) return;
+    this.clearHold();
     this.waveHold = false;
     this.paused = false;
     this.nextWave();
   }
   stopWaveRun(){
+    this.clearHold();
     this.waveHold = false;
     this.paused = false;
     this.finish(true);
+  }
+
+  /* v1.37 波次间歇倒计时：开关开启时，推平一波后 10 秒不动就自动进下一波。
+     只挂一个 100ms 的 interval，不进主循环，所以战斗暂停也照走。 */
+  armHold(){
+    const self = this;
+    this.clearHold();
+    if(typeof OPTS === 'undefined' || !OPTS || !OPTS.autoWave) return;
+    this.holdLeft = 10;
+    this.holdTimer = setInterval(function(){
+      if(!self.waveHold || self.over || state.battle !== self){ self.clearHold(); return; }
+      self.holdLeft = Math.max(0, self.holdLeft - 0.1);
+      if(window.onWaveHoldTick) window.onWaveHoldTick(self);
+      if(self.holdLeft <= 0) self.holdExpire();
+    }, 100);
+  }
+  clearHold(){
+    if(this.holdTimer){ clearInterval(this.holdTimer); this.holdTimer = null; }
+    this.holdLeft = 0;
+  }
+  holdExpire(){
+    if(!this.waveHold || this.over) { this.clearHold(); return; }
+    this.clearHold();
+    try{ closeModal(true); }catch(e){}
+    this.waveHold = true;
+    this.resumeWave();
+    toast('第 ' + this.wave + ' 波 · 自动进波');
   }
 
   /* 首领空投：同途径、体型与血量大幅强化，击败后给大额赏金 */
@@ -10668,11 +10707,28 @@ window.onWaveHold = function(b){
       下一波：敌方基座 <b style="color:#c9a86a">+24%</b>，出兵更快、决策更准<br>
       开场双方清场，各自重新召唤<br>
       <span style="color:#6d6678">现在收手，按 ${w} 波结算约 ${reward} 金币</span></div>
+    <div class="wavecd ${OPTS.autoWave ? '' : 'off'}" id="waveCd">
+      ${OPTS.autoWave
+        ? `<div class="wct"><b id="waveCdNum">${(b.holdLeft || 10).toFixed(1)}</b> 秒后自动进入第 ${w + 1} 波</div>
+           <div class="wcbar"><i id="waveCdBar" style="width:${Math.round((1 - (b.holdLeft || 10) / 10) * 100)}%"></i></div>`
+        : '<div class="wct">自动进波已关闭 · 会一直等你决定</div>'}
+    </div>
     <div class="acts">
       <button class="btn" data-act="waveNext">进入第 ${w + 1} 波</button>
       <button class="btn ghost" data-act="waveStop">结束并结算</button>
     </div>
-    <div style="font-size:10.5px;color:#5f586d;text-align:center;margin-top:8px">设置 → 无尽自动进波，可跳过这个确认</div>`);
+    <div style="font-size:10.5px;color:#5f586d;text-align:center;margin-top:10px;line-height:1.7">
+      <span style="display:block">推平后 10 秒不操作会自动进下一波，也可以在这里临时切换</span>
+      <button class="btn small ghost" style="padding:3px 14px;margin-top:7px;font-size:10.5px;letter-spacing:.12em" data-act="waveAuto" id="waveAutoBtn">${OPTS.autoWave ? '自动进波 开' : '自动进波 关'}</button>
+      <span style="display:block;margin-top:7px;color:#4d4758">设置 → 无尽自动进波，可长期改</span>
+    </div>`);
+  window.onWaveHoldTick = function(bb){
+    if(!bb || !bb.waveHold) return;
+    const num = document.getElementById('waveCdNum');
+    if(num) num.textContent = bb.holdLeft.toFixed(1);
+    const bar = document.getElementById('waveCdBar');
+    if(bar) bar.style.width = Math.max(0, Math.min(100, (1 - bb.holdLeft / 10) * 100)).toFixed(1) + '%';
+  };
   try{ SFX.win(); }catch(e){}
 };
 
@@ -11147,7 +11203,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.36.0';
+const APP_VER = '1.37.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -11383,7 +11439,7 @@ function openSettings(){
     </div>
     <div class="set-row">
       <label>无尽自动进波</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭时推平一波会停下，等你确认再打下一波</span></div>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">开启后推平一波停 10 秒自动进下一波；关闭则一直等你确认</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiAutoWave" id="setAutoWave">${OPTS.autoWave?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
@@ -11522,7 +11578,23 @@ document.addEventListener('click', ev=>{
     OPTS.autoWave = OPTS.autoWave ? 0 : 1;
     saveOpts();
     const el = $('#setAutoWave'); if(el) el.textContent = OPTS.autoWave ? '开 启' : '关 闭';
-    toast(OPTS.autoWave ? '无尽模式将自动进波' : '无尽模式每波停下确认');
+    toast(OPTS.autoWave ? '无尽模式：推平后 10 秒自动进波' : '无尽模式：每波停下等你确认');
+    const b = state.battle;
+    if(b && b.waveHold && !b.over){
+      if(OPTS.autoWave) b.armHold(); else b.clearHold();
+      if(window.onWaveHold) window.onWaveHold(b);
+    }
+  }
+  else if(act==='waveAuto'){
+    OPTS.autoWave = OPTS.autoWave ? 0 : 1;
+    saveOpts();
+    const b = state.battle;
+    if(b && b.waveHold && !b.over){
+      if(OPTS.autoWave) b.armHold(); else b.clearHold();
+      if(window.onWaveHold) window.onWaveHold(b);
+    }
+    const el = $('#setAutoWave'); if(el) el.textContent = OPTS.autoWave ? '开 启' : '关 闭';
+    toast(OPTS.autoWave ? '自动进波已开启 · 10 秒后进下一波' : '自动进波已关闭 · 停下等你确认');
   }
   else if(act==='uiClose'){ closeModal(); }
   else if(act==='uiFull'){ SFX.click(); uiFull(); }
@@ -11891,7 +11963,7 @@ function keyLabel(code){
   return code.replace(/^(Arrow|Numpad)/,'');
 }
 const OPTS = (function(){
-  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 0, uiScale: 1, fx: 2, hs: 1, keys: Object.assign({}, DEF_KEYS) };
+  var o = { shake: 1, dmg: 1, speed: 1, sort: 'created', practice: 0, lite: 0, hc: 0, autoWave: 1, aw2: 0, uiScale: 1, fx: 2, hs: 1, keys: Object.assign({}, DEF_KEYS) };
   try{
     var raw = localStorage.getItem(OPT_KEY);
     if(raw){
@@ -11905,6 +11977,7 @@ const OPTS = (function(){
         if(j.lite != null) o.lite = j.lite ? 1 : 0;
         if(j.hc != null) o.hc = j.hc ? 1 : 0;
         if(j.autoWave != null) o.autoWave = j.autoWave ? 1 : 0;
+        if(j.aw2 != null) o.aw2 = j.aw2 ? 1 : 0;
         if([0.9,1,1.1,1.25].indexOf(j.uiScale) >= 0) o.uiScale = j.uiScale;
         if(j.fx === 0 || j.fx === 1 || j.fx === 2 || j.fx === 3) o.fx = j.fx;
         if(j.hs != null) o.hs = j.hs ? 1 : 0;
@@ -11914,6 +11987,11 @@ const OPTS = (function(){
           }
         }
       }
+    }
+    if(!o.aw2){
+      o.aw2 = 1;
+      o.autoWave = 1;
+      try{ localStorage.setItem(OPT_KEY, JSON.stringify(o)); }catch(e){}
     }
   }catch(e){}
   return o;
@@ -12897,11 +12975,21 @@ function runSelfTest(){
       b.resumeWave();
       const up = b.wave === 2 && b.hp.right > 0 && !b.waveHold && !b.paused;
       ok('endless wave hold', held && up, 'held=' + held + ' wave=' + b.wave);
-      const old = OPTS.autoWave; OPTS.autoWave = 1;
+      const old = OPTS.autoWave;
+      OPTS.autoWave = 1;
       const b2 = new Battle(cfg);
       b2.hp.right = 0; b2.update(1/60);
+      const armed = !!b2.waveHold && b2.wave === 1 && b2.holdLeft > 9.5 && !!b2.holdTimer;
+      b2.holdExpire();
+      const jumped = b2.wave === 2 && !b2.waveHold && b2.holdLeft === 0 && !b2.holdTimer;
+      OPTS.autoWave = 0;
+      const b2b = new Battle(cfg);
+      b2b.hp.right = 0; b2b.update(1/60);
+      const noArm = !!b2b.waveHold && b2b.holdLeft === 0 && !b2b.holdTimer;
+      b2b.resumeWave();
       OPTS.autoWave = old;
-      ok('endless auto wave', b2.wave === 2 && !b2.waveHold, 'wave=' + b2.wave);
+      ok('endless auto wave 10s', armed && jumped && noArm,
+        'armed=' + armed + ' wave=' + b2.wave + ' jumped=' + jumped + ' noArm=' + noArm);
       window.onWaveHold = keepHold;
     }catch(e){ ok('endless wave hold', false, e.message); }
 
