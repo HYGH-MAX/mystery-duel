@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.3</title>
+<title>诡秘对抗赛 v1.47.4</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2694,6 +2694,11 @@ body.lite #skinveil i{animation:none !important}
 .clist div.on{background:linear-gradient(90deg,rgba(201,168,106,.14),rgba(201,168,106,.03))!important}
 
 
+/* v1.47.4 画布按舞台真实框渲染：不再用 1.93 比例撑出一个更高的画布再被裁掉，
+   否则渲染按 738 高算、玩家只看到中间 560，缩放和取景全对不上 */
+.arena{align-items:stretch}
+#cv{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:fill!important;max-height:none!important}
+
 /* v1.47.1 战斗画幅：上下留边做成渐隐暗场 + 金线，不再是一刀切的死黑 */
 .arena{z-index:0}
 #cv{position:relative;z-index:0}
@@ -2705,6 +2710,9 @@ body.lite #skinveil i{animation:none !important}
   background:linear-gradient(90deg,transparent,rgba(201,168,106,.26) 18%,rgba(232,211,160,.42) 50%,rgba(201,168,106,.26) 82%,transparent);
 }
 .arena>.film-top::after{bottom:14px}
+/* v1.47.4 平移视角已经铺满画幅，不需要那么重的黑边，压薄让背景看清 */
+.arena.vm-slide>.film-top{height:104px;background:linear-gradient(180deg,rgba(6,5,12,.82) 0%,rgba(6,5,12,.40) 48%,rgba(6,5,12,0) 100%)}
+.arena.vm-slide>.film-bot{height:116px;background:linear-gradient(0deg,rgba(5,4,11,.90) 0%,rgba(5,4,11,.42) 52%,rgba(5,4,11,0) 100%)}
 .arena>.film-bot::after{top:14px}
 .lane-box{bottom:56px!important}
 
@@ -5483,6 +5491,8 @@ class Battle {
     this.zoom = 1.22;     // 平移模式下的缩放（玩家可用滚轮自调 1 ~ 2.2）
     this.viewMode = 'full'; // v1.40.1：'full' 一览全图（开场默认）/ 'slide' 平移滑动
     this._slideCam = null;  // 进全图前记住平移模式的镜头，切回来时还原
+    this._tw = null;        // v1.47.4 视角过渡动画 {t,dur,z0,z1,x0,x1,y0,y1}
+    this._twGoal = null;    // 动画目标模式，防连点重复启动
     this.freeCam = false; // 手动操控后暂停自动跟随
     this.tickAcc = 0;
     this.scene = SCN_OF(cfg);
@@ -6247,6 +6257,7 @@ class Battle {
   /* ---------- 每帧 ---------- */
   update(dt){
     if(this.replayMode){ this.replayTick(dt); return; }
+    this.tickViewTween(dt);
     if(this.over || this.paused) return;
     /* 打击顿帧：命中瞬间把战场冻结几十毫秒。时间不走、单位不动、金币不进，
        只有特效与受击闪光继续推进，重击才有重量。 */
@@ -6839,8 +6850,13 @@ class Battle {
   }
 
   updateCam(dt){
+    if(this._tw) return;     // 视角动画期间由 tween 接管，别打架
     if(this.freeCam) return; // 手动操控期间不抢镜头
-    const visW = VW / this.zoom, visH = H / this.zoom;
+    const _cw = (typeof state !== 'undefined' && state.cw) || VW;
+    const _ch = (typeof state !== 'undefined' && state.ch) || H;
+    const _cover = Math.max(_cw / W, _ch / H);
+    const visW = _cw / (_cover * (this.zoom || 1.6));
+    const visH = _ch / (_cover * (this.zoom || 1.6));
     let tgt;
     if(this.netRole === 'client'){
       // 客机：自己的部队在右方，把最靠左的己方单位放在视口 62% 处
@@ -6849,7 +6865,7 @@ class Battle {
       tgt = ef < 0 ? W - visW : ef - visW*0.62;
       tgt = Math.max(0, Math.min(W - visW, tgt));
       this.camX += (tgt - this.camX) * Math.min(1, dt*3.4);
-      const ty0 = Math.max(0, (H - visH)/2);
+      const ty0 = Math.max(0, Math.min(Math.max(0, H - visH), GROUND - visH*0.90));
       this.camY += (ty0 - this.camY) * Math.min(1, dt*3.4);
       return;
     }
@@ -6864,63 +6880,123 @@ class Battle {
     else tgt = 0;
     tgt = Math.max(0, Math.min(W - visW, tgt));
     this.camX += (tgt - this.camX) * Math.min(1, dt*3.4);
-    const ty = Math.max(0, (H - visH)/2);
+    // 垂直方向不再死居中：把地面线压在视口 78% 处，拉近时留住基座与兵线
+    const ty = Math.max(0, Math.min(Math.max(0, H - visH), GROUND - visH*0.90));
     this.camY += (ty - this.camY) * Math.min(1, dt*3.4);
   }
 
   /* ---------- 摄像机：自由平移与缩放 ---------- */
   camClamp(){
-    const visW = VW / this.zoom, visH = H / this.zoom;
-    this.camX = Math.max(0, Math.min(Math.max(0, W - visW), this.camX));
-    this.camY = Math.max(0, Math.min(Math.max(0, H - visH), this.camY));
+    const g = this.camView((typeof state !== 'undefined' && state.cw) || VW,
+                           (typeof state !== 'undefined' && state.ch) || H);
+    this.camX = Math.max(0, Math.min(Math.max(0, W - g.visW), this.camX));
+    this.camY = Math.max(0, Math.min(Math.max(0, H - g.visH), this.camY || 0));
   }
   moveCam(dx, dy){
     this.camX += dx; this.camY += dy; this.camClamp();
   }
   /* 当前取景（与 render 内保持一致），供点选 / 滚轮换算，避免两种模式各算一套 */
   camView(cw, ch){
+    const _w = cw || VW, _h = ch || H;
     const full = this.viewMode === 'full';
-    const boxW = Math.min(cw, ch*VW/H), boxH = boxW*H/VW;
-    const ox = (cw - boxW)/2, oy = (ch - boxH)/2;
-    const z = full ? (VW * cw) / (W * boxW) : (this.zoom || 1);
-    const scale = boxW / (VW/z);
-    const visW = VW/z, visH = H/z;
+    const cover = Math.max(_w / W, _h / H);
+    const z = full ? this.fitZoom(_w, _h) : (this.zoom || 1.6);
+    const scale = cover * z;
+    const visW = _w / scale, visH = _h / scale;
     const cam = full ? (W - visW)/2 : Math.max(0, Math.min(Math.max(0, W - visW), this.camX));
     const camY = full ? (H - visH)/2 : Math.max(0, Math.min(Math.max(0, H - visH), this.camY || 0));
-    return { full: full, z: z, scale: scale, ox: ox, oy: oy, cam: cam, camY: camY, visW: visW, visH: visH };
+    return { full: full, z: z, scale: scale, ox: 0, oy: 0, cam: cam, camY: camY, visW: visW, visH: visH };
+  }
+  /* 全图对应的镜头倍数：整张 2600 宽的地图正好铺满画布宽度 */
+  fitZoom(cw, ch){
+    const _w = cw || VW, _h = ch || H;
+    const cover = Math.max(_w / W, _h / H);
+    return (_w / W) / cover;
+  }
+  /* 视口里「地面线压在 78% 高度」对应的镜头 Y */
+  groundCamY(zoom){
+    const _w = (typeof state !== 'undefined' && state.cw) || VW;
+    const _h = (typeof state !== 'undefined' && state.ch) || H;
+    const cover = Math.max(_w / W, _h / H);
+    const visH = _h / (cover * (zoom || this.zoom || 1.6));
+    return Math.max(0, Math.min(Math.max(0, H - visH), GROUND - visH*0.90));
+  }
+  /* 视角过渡：整幅画面（底图/单位/天气）按同一 transform 等比推近或拉远 */
+  tweenView(zTo, camXTo, camYTo, dur, done){
+    this._tw = { t: 0, dur: dur || .46,
+      z0: this.zoom, z1: zTo,
+      x0: this.camX, x1: camXTo,
+      y0: this.camY, y1: camYTo,
+      done: done || null };
+  }
+  tickViewTween(dt){
+    const tw = this._tw; if(!tw) return;
+    tw.t += dt;
+    const k = Math.min(1, tw.t / tw.dur);
+    const e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;   // easeInOutQuad
+    this.zoom = tw.z0 + (tw.z1 - tw.z0) * e;
+    this.camX = tw.x0 + (tw.x1 - tw.x0) * e;
+    this.camY = tw.y0 + (tw.y1 - tw.y0) * e;
+    if(k >= 1){
+      this.zoom = tw.z1; this.camX = tw.x1; this.camY = tw.y1;
+      this._tw = null;
+      if(tw.done) { try{ tw.done(this); }catch(err){} }
+    }
   }
   setZoom(z){
-    z = Math.max(1, Math.min(2, Math.round(z*100)/100));
-    const oldW = VW / this.zoom, oldH = H / this.zoom;
-    const cx = this.camX + oldW/2, cy = this.camY + oldH/2;
+    z = Math.max(1, Math.min(2.4, Math.round(z*100)/100));
+    const g0 = this.camView((typeof state !== 'undefined' && state.cw) || VW,
+                            (typeof state !== 'undefined' && state.ch) || H);
+    const cx = this.camX + g0.visW/2, cy = this.camY + g0.visH/2;
     this.zoom = z;
-    const visW = VW/z, visH = H/z;
-    this.camX = cx - visW/2; this.camY = cy - visH/2;
+    const g1 = this.camView((typeof state !== 'undefined' && state.cw) || VW,
+                            (typeof state !== 'undefined' && state.ch) || H);
+    this.camX = cx - g1.visW/2; this.camY = cy - g1.visH/2;
     this.camClamp();
   }
   resetCam(){
     this.viewMode = 'slide';
-    this.zoom = 1.58; this.camY = 0; this.freeCam = false; this.camClamp();
+    this.zoom = 1.6; this.freeCam = false; this._tw = null; this._twGoal = null;
+    this.camY = this.groundCamY(1.6); this.camClamp();
   }
   /* 观看模式：全图一览 / 平移滑动（v1.40.1） */
   setViewMode(m){
     const want = (m === 'full') ? 'full' : 'slide';
-    if(want === this.viewMode) return;
+    if(want === this._twGoal) return;                 // 同目标连点不重复启动
+    if(want === this.viewMode && !this._tw) return;
+    const cw = (typeof state !== 'undefined' && state.cw) || VW;
+    const ch = (typeof state !== 'undefined' && state.ch) || H;
+    const cover = Math.max(cw / W, ch / H);
+    const fz = this.fitZoom(cw, ch);
     if(want === 'full'){
       this._slideCam = { x: this.camX, y: this.camY, z: this.zoom, free: this.freeCam };
-      this.viewMode = 'full';
       this.freeCam = false;
+      this._twGoal = 'full';
+      this.viewMode = 'slide';                        // 先留在平移里等比拉到「整张铺满」
+      const visH = ch / (cover * fz);
+      this.tweenView(fz, (W - cw / (cover * fz)) / 2, Math.max(0, (H - visH) / 2), .46, function(b){
+        b.viewMode = 'full'; b.freeCam = false; b._twGoal = null;
+        if(window.onViewModeDone) window.onViewModeDone(b);
+      });
     } else {
+      const cam0 = this._slideCam;
+      this._slideCam = null;
       this.viewMode = 'slide';
-      if(this._slideCam){
-        this.camX = this._slideCam.x; this.camY = this._slideCam.y;
-        this.zoom = this._slideCam.z; this.freeCam = this._slideCam.free;
-        this._slideCam = null;
-      } else {
-        this.zoom = 1.22; this.camY = 0;
-        this.freeCam = false;
-      }
+      const z1 = (cam0 && cam0.z && cam0.z > 1) ? cam0.z : 1.6;
+      this.zoom = fz;                                 // 从「和全图一模一样」起步，再推近
+      this.camX = cam0 ? cam0.x : this.camX;
+      this.camY = cam0 ? cam0.y : this.groundCamY(fz);
+      this.freeCam = false;
+      this._twGoal = 'slide';
       this.camClamp();
+      const visW1 = cw / (cover * z1), visH1 = ch / (cover * z1);
+      const tx = Math.max(0, Math.min(Math.max(0, W - visW1), this.camX));
+      const ty = (cam0 && cam0.y != null) ? Math.max(0, Math.min(Math.max(0, H - visH1), cam0.y))
+                                          : Math.max(0, Math.min(Math.max(0, H - visH1), GROUND - visH1*0.90));
+      this.tweenView(z1, tx, ty, .46, function(b){
+        b._twGoal = null;
+        if(window.onViewModeDone) window.onViewModeDone(b);
+      });
     }
   }
   toggleViewMode(){ this.setViewMode(this.viewMode === 'full' ? 'slide' : 'full'); }
@@ -6929,11 +7005,13 @@ class Battle {
   render(ctx, cw, ch, dpr){
     // 虚拟视口 VW×H 等比放进画布；缩放时保持同一画面框，只缩小取景范围
     const full = this.viewMode === 'full';
-    const boxW = Math.min(cw, ch*VW/H), boxH = boxW*H/VW;
-    const ox = (cw - boxW)/2, oy = (ch - boxH)/2;
-    // 全图：让 2600 宽的世界正好铺满画布宽度（缩放必然小于 1，走独立分支）
-    const z = full ? (VW * cw) / (W * boxW) : (this.zoom || 1);
-    const scale = boxW / (VW/z);
+    const ox = 0, oy = 0;
+    /* v1.47.4：底图 / 单位 / 天气共用一个等比 transform。
+       全图 = 整张 2600 宽铺满画布；平移 = 同一基准再乘镜头倍数，
+       切换视角时整幅画面一起推近，不会出现「人变大了、背后背景还是原来大小」。 */
+    const cover = Math.max(cw / W, ch / H);
+    const z = full ? this.fitZoom(cw, ch) : (this.zoom || 1.6);
+    const scale = cover * z;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     // 等比留边别留成死黑：用一层夜雾渐变把画布四边收进去
     const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
@@ -6964,7 +7042,7 @@ class Battle {
     }
     const shake = (OPTS && OPTS.shake === 0) ? 0 : this.camShake;
     const jx = (Math.random()-.5)*shake, jy = (Math.random()-.5)*shake;
-    const visW = VW / z, visH = H / z;
+    const visW = cw / scale, visH = ch / scale;
     const cam = full ? (W - visW) / 2 : Math.max(0, Math.min(Math.max(0, W - visW), this.camX));
     const camY = full ? (H - visH) / 2 : Math.max(0, Math.min(Math.max(0, H - visH), this.camY || 0));
     ctx.setTransform(dpr*scale,0,0,dpr*scale, dpr*(ox - cam*scale + jx), dpr*(oy - camY*scale + jy));
@@ -9355,6 +9433,8 @@ function fitCanvas(){
 }
 
 /* ---------- 摄像机操控（拖拽 / 滚轮 / 双击 / 键盘 / 按钮） ---------- */
+/* 视角过渡动画收尾后再刷一次按钮文字（倍数已变） */
+window.onViewModeDone = function(){ try{ camUI(); }catch(e){} };
 function camUI(){
   const b = state.battle; if(!b) return;
   const el = document.querySelector('.camtools [data-act="uiCamFollow"]');
@@ -9362,8 +9442,10 @@ function camUI(){
   const vm = document.querySelector('.camtools [data-act="uiViewMode"]');
   if(vm){
     vm.classList.toggle('on', b.viewMode === 'full');
-    vm.textContent = b.viewMode === 'full' ? '全图' : '平移';
+    vm.textContent = b.viewMode === 'full' ? '全图' : '平移 ' + (b.zoom || 1).toFixed(1) + '×';
   }
+  const arena = document.querySelector('.arena');
+  if(arena) arena.classList.toggle('vm-slide', b.viewMode !== 'full');
   const zi = document.querySelector('.camtools [data-act="uiZoomIn"]');
   const zo = document.querySelector('.camtools [data-act="uiZoomOut"]');
   if(zi) zi.style.opacity = b.zoom >= 2.2 ? '.38' : '';
@@ -9840,6 +9922,12 @@ function loop(ts){
   } else {
     for(const f of b.fx){ f.life -= dt; if(f.vx!==undefined){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=260*dt; } }
     b.fx = b.fx.filter(f=>f.life>0);
+  }
+  /* 布局变化（底栏撑高、窗口缩放）后自动重测画布，避免取景按旧高度算 */
+  const _cvE = document.getElementById('cv');
+  if(_cvE){
+    const _w = _cvE.clientWidth, _h = _cvE.clientHeight;
+    if(_w > 0 && _h > 0 && (Math.abs(_w - state.cw) > 1 || Math.abs(_h - state.ch) > 1)) fitCanvas();
   }
   if(state.ctx) b.render(state.ctx, state.cw, state.ch, state.dpr);
   updateHud(b);
@@ -14544,7 +14632,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.3';
+const APP_VER = '1.47.4';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -14996,7 +15084,12 @@ document.addEventListener('click', ev=>{
   else if(act==='uiZoomIn'){ if(!b) return; b.setViewMode('slide'); b.setZoom(b.zoom+0.2); b.freeCam = b.zoom>1; camUI(); }
   else if(act==='uiZoomOut'){ if(!b) return; b.setViewMode('slide'); b.setZoom(b.zoom-0.2); b.freeCam = b.zoom>1; camUI(); }
   else if(act==='uiCamFollow'){ if(!b) return; b.resetCam(); camUI(); SFX.click(); }
-  else if(act==='uiViewMode'){ if(!b) return; b.toggleViewMode(); camUI(); SFX.click(); if(b.viewMode==='full') toast('全图一览 · 已切到最高视角，两边基地都在画面里'); }
+  else if(act==='uiViewMode'){
+    if(!b) return;
+    const toFull = b.viewMode !== 'full';
+    b.toggleViewMode(); camUI(); SFX.click();
+    if(toFull) toast('全图一览 · 整张地图等比拉远，两边基座都在画面里');
+  }
   else if(act==='uiQuit'){ SFX.click(); const bq = state.battle; if(bq && !bq.waveHold && bq.paused) uiPauseState(false); openQuitConfirm(); }
   else if(act==='uiSurrender' || act==='uiSurrenderNow'){
     const bb = state.battle;
