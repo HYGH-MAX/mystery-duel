@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.8</title>
+<title>诡秘对抗赛 v1.47.9</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -5712,6 +5712,10 @@ class Battle {
     this.cfg.aiPace = Math.max(0.2, (this.cfg.aiPace || 1) * this.diff.pace);
     /* v1.47 战道姿态：0 固守 / 1 均势 / 2 前压 */
     this.stance = [1,1,1,1,1];
+    /* v1.47.9 对手也有一套姿态：两边同一条道可以一边守一边推 */
+    this.stanceR = [1,1,1,1,1];
+    this.aiStanceT = 1.3;
+    this._laneGrad = {};
     /* v1.47 灵界裂隙：中立事件，占住得金币并修复基座 */
     this.event = null; this.eventTimer = 16; this.eventGot = 0;
     /* v1.47 托管控场 */
@@ -5955,8 +5959,9 @@ class Battle {
       if(pm.shield) u.shield = Math.max(u.shield || 0, Math.round(u.maxHp * pm.shield));
     }
     u.baseSpd = u.spd;
+    u.baseInterval = u.interval;
     u.lane = this.laneOf(u.y);
-    if(side==='left' && !isMinion) this.applyStance(u);
+    if(!isMinion) this.applyStance(u);
     this.units.push(u);
     u.spawnT = (isMinion ? 0 : 0.55);
     u.trail = [];
@@ -6013,27 +6018,83 @@ class Battle {
     for(let i=0;i<L.length;i++){ const d = Math.abs(y - L[i]); if(d < bd){ bd = d; bi = i; } }
     return bi;
   }
-  applyStance(u){
-    const v = this.stance[u.lane|0] || 1;
-    const spdK = v===2 ? 1.12 : (v===0 ? 0.86 : 1);
-    u.stSpd = spdK;
-    u.stDef = v===2 ? 1.06 : (v===0 ? 0.82 : 1);
-    u.spd = (u.baseSpd || u.spd) * spdK;
+  /* 带滞回的战道归属：只有真正走到隔壁道的地界才换道，
+     否则前排让路时的上下微调会让单位在两套姿态之间反复横跳。 */
+  laneOf2(u){
+    const L = [368,412,456,500,544];
+    const cur = u.lane|0;
+    if(cur >= 0 && cur < 5 && Math.abs(u.laneY - L[cur]) < 26) return cur;
+    let bi = 0, bd = 1e9;
+    for(let i=0;i<5;i++){ const d = Math.abs(u.laneY - L[i]); if(d < bd){ bd = d; bi = i; } }
+    return bi;
   }
-  setStance(i, v){
-    if(i < 0 || i > 4) return;
-    this.stance[i] = v;
+  applyStance(u){
+    const arr = (u.side === 'right' && this.stanceR) ? this.stanceR : this.stance;
+    /* v1.47.9 修正：原来写的是 `|| 1`，而固守的值就是 0，
+       被 falsy 判断吞成均势——三个按钮里"固守"从来没生效过。 */
+    const raw = arr[u.lane|0];
+    const v = (raw === 0 || raw === 1 || raw === 2) ? raw : 1;
+    const K = (typeof STANCE_K !== 'undefined' && STANCE_K[v]) ? STANCE_K[v] : { spd:1, taken:1, atk:1 };
+    u.stSpd = K.spd;
+    u.stDef = K.taken;
+    u.stAtk = K.atk;
+    u.spd = (u.baseSpd || u.spd) * K.spd;
+    u.interval = Math.max(0.12, (u.baseInterval || u.interval) / K.atk);
+  }
+  refreshStance(side){
     for(const u of this.units){
-      if(u.dead || u.side !== 'left' || u.minion) continue;
-      if((u.lane|0) !== i) continue;
+      if(u.dead || u.minion) continue;
+      if(side && u.side !== side) continue;
       this.applyStance(u);
     }
+  }
+  /* 切姿态给这条道一记可见的波纹，点下去要有回应 */
+  stanceFx(i, v){
+    const y = [368,412,456,500,544][i];
+    const col = v === 2 ? '#c9705a' : (v === 0 ? '#7f9fb5' : '#c9a86a');
+    for(let k=0;k<3;k++){
+      this.fx.push({ t:'ring', x: W*(0.16 + k*0.15), y: y, r: 12, r2: 104, life:.45, max:.45, color: col });
+    }
+  }
+  setStance(i, v, side){
+    if(i < 0 || i > 4) return;
+    if(side === 'right'){
+      if(!this.stanceR) this.stanceR = [1,1,1,1,1];
+      this.stanceR[i] = v;
+    } else {
+      this.stance[i] = v;
+      this.stanceFx(i, v);
+    }
+    this.refreshStance(side === 'right' ? 'right' : 'left');
     if(window.onStanceChange) window.onStanceChange(this);
   }
   cycleStance(i){
-    const cur = this.stance[i] || 1;
-    this.setStance(i, cur === 1 ? 2 : (cur === 2 ? 0 : 1));
+    const rawc = this.stance[i];
+    const cur = (rawc === 0 || rawc === 1 || rawc === 2) ? rawc : 1;
+    this.setStance(i, cur === 1 ? 2 : (cur === 2 ? 0 : 1), 'left');
     toast('战道 ' + ((i|0)+1) + ' · ' + STANCE_NAME[this.stance[i]]);
+  }
+  /* v1.47.9 对手也用战道：人数压得住就前压滚雪球，被压就收回去固守。
+     不然战道只是玩家单方面的免费加成，这一层玩法等于没有。 */
+  aiStance(){
+    if(this.cfg.mode === 'train' || this.cfg.mode === 'replay') return;
+    if(!this.stanceR) this.stanceR = [1,1,1,1,1];
+    const cnt = [[0,0],[0,0],[0,0],[0,0],[0,0]];
+    for(const u of this.units){
+      if(u.dead || u.minion) continue;
+      const l = this.laneOf(u.laneY);
+      if(l < 0 || l > 4) continue;
+      cnt[l][u.side === 'right' ? 0 : 1]++;
+    }
+    let dirty = false;
+    for(let i=0;i<5;i++){
+      const mine = cnt[i][0], foe = cnt[i][1];
+      let v = 1;
+      if(mine >= 2 && mine >= foe + 1) v = 2;
+      else if(foe >= mine + 2) v = 0;
+      if(v !== this.stanceR[i]){ this.stanceR[i] = v; dirty = true; }
+    }
+    if(dirty) this.refreshStance('right');
   }
 
   /* ---------- v1.47 灵界裂隙 ---------- */
@@ -6531,6 +6592,9 @@ class Battle {
     // AI
     this.aiTimer -= dt;
     if(this.aiTimer<=0) this.aiThink();
+    /* v1.47.9 对手的战道姿态：低频评估，别每帧都算 */
+    this.aiStanceT = (this.aiStanceT == null ? 1.3 : this.aiStanceT) - dt;
+    if(this.aiStanceT <= 0){ this.aiStanceT = 1.3; this.aiStance(); }
 
     // 单位
     for(const u of this.units){
@@ -6575,6 +6639,11 @@ class Battle {
       if(u.stunT>0){ u.stunT-=dt; continue; }
       this.tickSkills(u, dt);
 
+      /* v1.47.9 战道按"人现在站在哪"实时归属：挤到隔壁道就吃隔壁道的姿态 */
+      if(!u.minion){
+        const ln2 = this.laneOf2(u);
+        if(ln2 !== (u.lane|0)){ u.lane = ln2; this.applyStance(u); }
+      }
       const tgt = this.findTarget(u);
       const dir = u.dir;
       let spd = u.spd * SPD_K * (1 + this.aura[u.side].spd) * (1 - (u.slowT>0?u.slowV:0));
@@ -7273,6 +7342,9 @@ class Battle {
     this.drawBase(ctx, 'left');
     this.drawBase(ctx, 'right');
 
+    /* v1.47.9 战道姿态铺在地上：左半场是玩家的道，右半场是对手的道 */
+    try{ this.drawLaneStance(ctx); }catch(e){}
+
     skinUnitRings(ctx, this);
     const arr = this.units.filter(u=>!u.dead).slice().sort((a,b)=>a.y-b.y);
     for(const u of arr) this.drawUnit(ctx, u);
@@ -7450,6 +7522,78 @@ class Battle {
   }
 
   drawBase(ctx, side){ scnDrawBase(ctx, this, side); }
+
+  /* v1.47.9：把"这条道在固守/前压"画出来。均势不画，画面才不脏。 */
+  drawLaneStance(ctx){
+    if(!this._laneGrad) this._laneGrad = {};
+    const PLANE = [368,412,456,500,544];
+    const t = this.t || 0;
+    for(let s=0; s<2; s++){
+      const arr = s ? this.stanceR : this.stance;
+      if(!arr) continue;
+      const xA = s ? W*0.50 : 0, xB = s ? W : W*0.50;
+      const span = xB - xA;
+      for(let i=0;i<5;i++){
+        const v = arr[i]|0;
+        if(v === 1) continue;
+        const y = PLANE[i];
+        const c = v === 2 ? '201,112,90' : '127,159,181';
+        const dir = v === 2 ? 1 : -1;
+        ctx.save();
+        /* 先把这条道压暗成一道浅槽，再叠彩光；
+           只叠光的话，底图地面本来就亮，根本看不出有带子。 */
+        ctx.fillStyle = 'rgba(6,8,16,.26)';
+        ctx.fillRect(xA, y-17, span, 34);
+        ctx.globalCompositeOperation = 'lighter';
+        let g = this._laneGrad[s+'_'+i+'_'+v];
+        if(!g){
+          g = ctx.createLinearGradient(xA, 0, xB, 0);
+          if(s){
+            g.addColorStop(0, 'rgba('+c+',.01)');
+            g.addColorStop(.58, 'rgba('+c+',.10)');
+            g.addColorStop(1, 'rgba('+c+',.26)');
+          } else {
+            g.addColorStop(0, 'rgba('+c+',.26)');
+            g.addColorStop(.42, 'rgba('+c+',.10)');
+            g.addColorStop(1, 'rgba('+c+',.01)');
+          }
+          this._laneGrad[s+'_'+i+'_'+v] = g;
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(xA, y-17, span, 34);
+        /* 上下沿：把这条道圈出来，不然只是一团雾 */
+        ctx.strokeStyle = 'rgba('+c+',.34)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(xA, y-17); ctx.lineTo(xB, y-17);
+        ctx.moveTo(xA, y+17); ctx.lineTo(xB, y+17);
+        ctx.stroke();
+        /* 流动箭头：前压朝中线（进攻），固守朝外（后撤） */
+        const n = Math.max(3, Math.round(span/230));
+        const seg = span / n;
+        const flow = ((t*42) % seg);
+        ctx.strokeStyle = 'rgba('+c+',.72)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for(let k=0;k<n;k++){
+          let px = xA + k*seg + seg*0.5 + flow*dir;
+          if(px < xA+12 || px > xB-12) continue;
+          ctx.moveTo(px-7*dir, y-5.5);
+          ctx.lineTo(px+5*dir, y);
+          ctx.lineTo(px-7*dir, y+5.5);
+        }
+        ctx.stroke();
+        /* 端头标签：这条道在守还是在推，不用看底栏也知道 */
+        /* 标签原来贴在两端，正好塞进基座光柱里看不见，挪到 28% / 72% */
+        ctx.font = '600 26px "Noto Sans SC",sans-serif';
+        ctx.fillStyle = 'rgba('+c+',.92)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(v === 2 ? '前 压' : '固 守', s ? W*0.80 : W*0.20, y-16);
+        ctx.restore();
+      }
+    }
+  }
 
   drawUnit(ctx, u){ drawUnitNew(ctx, u, this.t); }
 
@@ -9425,12 +9569,19 @@ const PERSONA = {
 };
 function personaOf(id){ return PERSONA[id] || null; }
 
-/* ===== v1.47 战道姿态 文案 ===== */
+/* ===== v1.47.9 战道姿态：从"看不见的微调"改成"明确的取舍" =====
+   原来只有推进 ±12% / 受伤 ±18%，而且飞机上根本看不出来，等于三个按钮没差别。
+   现在固守真的守得住但推不动，前压真的推得快也死得快，玩家点下去要付出代价。 */
 const STANCE_NAME = ['固守', '均势', '前压'];
+const STANCE_K = [
+  { spd:0.74, taken:0.64, atk:0.92 },   // 固守：推进 −26% · 攻速 −8% · 受伤 −36%
+  { spd:1.00, taken:1.00, atk:1.00 },   // 均势
+  { spd:1.22, taken:1.14, atk:1.14 }    // 前压：推进 +22% · 攻速 +14% · 受伤 +14%
+];
 const STANCE_DESC = [
-  '固守：推进 −14% · 受伤 −18%，把这条道让出来换生存',
+  '固守：推进 −26% · 攻速 −8% · 受伤 −36%\n放掉这条道的推进，换一条打不穿的防线',
   '均势：标准推进与防御',
-  '前压：推进 +12% · 受伤 +6%，抢线换血'
+  '前压：推进 +22% · 攻速 +14% · 受伤 +14%\n抢线换血，推得快、也死得快'
 ];
 
 function battleHtml(cfg){
@@ -14863,7 +15014,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.8';
+const APP_VER = '1.47.9';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
