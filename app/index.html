@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.7</title>
+<title>诡秘对抗赛 v1.47.8</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3562,10 +3562,20 @@ function drawStatusGround(ctx, u, s, t){
   const curse = (u.curseT||0) > 0;
   const mark = (u.markT||0) > 0;
   const buffed = !!(u.boA || u.boS || u.boD);
-  if(!burn && !slow && !curse && !mark && !buffed) return;
+  const ghost = !!u.minion;
+  if(!burn && !slow && !curse && !mark && !buffed && !ghost) return;
   ctx.save();
   ctx.translate(0, s*0.32);
   const ry = 0.34;
+  if(ghost){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150,214,255,' + (.22 + .08*Math.sin(t*3.0)).toFixed(3) + ')';
+    ctx.lineWidth = 1.2;
+    if(ctx.setLineDash){ ctx.setLineDash([4,4]); ctx.lineDashOffset = -t*14; }
+    ctx.beginPath(); ctx.ellipse(0,0,s*1.04,s*1.04*ry,0,0,6.29); ctx.stroke();
+    if(ctx.setLineDash){ ctx.setLineDash([]); ctx.lineDashOffset = 0; }
+    ctx.restore();
+  }
   if(curse){
     const g = ctx.createRadialGradient(0,0,0,0,0,s*1.32);
     g.addColorStop(0,'rgba(150,64,148,.34)'); g.addColorStop(.6,'rgba(96,26,100,.17)'); g.addColorStop(1,'rgba(60,10,60,0)');
@@ -3919,6 +3929,11 @@ function drawUnitNew(ctx, u, t){
       ctx.restore();
     }
     if(u.stealth) ctx.globalAlpha = 0.45;
+    if(u.minion){
+      ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.90);
+      const left = (u.ttl || 24) - (u.life || 0);
+      if(left < 1.4) ctx.globalAlpha = Math.min(ctx.globalAlpha, Math.max(0.06, left/1.4));
+    }
     /* 序列越高越亮：只给序列 3 以上提亮（数量少，省滤色开销），低序列靠尺寸与光环自然弱化 */
     let filt = '';
     if(!OPTS.lite && fxLvl() >= 1 && stTier >= 3){
@@ -5876,7 +5891,7 @@ class Battle {
     u.laneY = u.y;
     if(isMinion){
       u.hp = u.maxHp = Math.round(st.hp*0.3); u.atk = st.atk*0.45; u.spd=st.spd*1.15;
-      u.range=Math.round(st.range*0.9); u.critC=0; u.cd=0;
+      u.range=Math.round(st.range*0.9); u.critC=(u.critC||0)*0.55; u.cd=0;
     }
     // 解析技能
     for(const sk of st.skills){
@@ -6405,15 +6420,22 @@ class Battle {
         }
       }
     }
-    if(u.summonCdMax){
+    if(u.summonCdMax && !u.minion){
+      /* v1.47.8 修复：召唤物本身也带 summon 技能，此前会自我增殖到上百个（训练场 26 秒就能刷出 269 只）。
+         召唤物一律不再召唤，避免指数爆炸。 */
       u.summonCd -= dt;
-      if(u.summonCd<=0 && u.summons<6){
-        u.summonCd = u.summonCdMax; u.summons++;
+      /* v1.47.8 召唤：原来按"累计次数<6"限流，前几只打光后就不再召唤，且召唤物只有 22% 血、32% 攻、16 秒硬消失。
+         现在按"同时存活数"限流，死了就能补，血量与攻击提高到 38%/52%，存活 24 秒并在最后 1.4 秒淡出。 */
+      const myM = this.units.filter(x=>!x.dead && x.minion && x.ownerId===u.id).length;
+      if(u.summonCd<=0 && myM<3 && (u.summons||0)<16){
+        u.summonCd = u.summonCdMax; u.summons = (u.summons||0)+1;
         this.performAct(u, 'skill');
         const m = this.spawn(u.side, u.pathId, u.seq, true);
-        m.hp = m.maxHp = Math.round(u.maxHp*0.22); m.atk = u.atk*0.32; m.life = 14;
+        m.hp = m.maxHp = Math.round(u.maxHp*0.38); m.atk = u.atk*0.52;
+        m.life = 0; m.ttl = 24; m.ownerId = u.id;
         m.minion = true; m.color = u.color;
         this.fx.push({t:'ring', x:u.x, y:u.y, r:4, r2:30, life:.4, max:.4, color:u.color});
+        this.fx.push({t:'rune', x:m.x, y:m.y+8, r:16+m.st.size*0.4, life:.5, max:.5, color:'#9fd8ff'});
       }
     }
     if(u.blinkCdMax){
@@ -6540,7 +6562,7 @@ class Battle {
           }
         }
       }
-      if(u.minion && u.life>16){ u.dead = true; continue; }
+      if(u.minion && u.life > (u.ttl || 24)){ u.dead = true; continue; }
       // DOT
       if(u.burnT>0){ u.burnT-=dt; u.hp -= u.burnD*dt; if(u.hp<=0){ this.kill(u, u.side==='left'?'right':'left', null); continue; } }
       if(u.poiT>0){ u.poiT-=dt; u.hp -= u.poiD*dt; if(u.hp<=0){ this.kill(u, u.side==='left'?'right':'left', null); continue; } }
@@ -14841,7 +14863,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.7';
+const APP_VER = '1.47.8';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
