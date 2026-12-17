@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.5</title>
+<title>诡秘对抗赛 v1.47.6</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -630,7 +630,8 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .ucard.poor:hover{box-shadow:0 6px 18px rgba(0,0,0,.5)!important}
 .ucard .un{font-family:var(--ui-serif)}
 .ucard .ug{font-family:var(--ui-serif);letter-spacing:.04em}
-.dock-top{font-size:10.5px!important}
+.dock-top{font-size:10.5px!important;padding-left:10px!important;
+  color:#948aa6!important;letter-spacing:.05em!important}
 .dock-top #dockTabs span{border-radius:1px}
 .mini-tip{color:#5f586d!important}
 
@@ -698,7 +699,9 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
   background:linear-gradient(180deg,rgba(35,30,54,.96),rgba(12,11,20,.98))!important}
 .ucard:after{content:'';position:absolute;left:0;right:0;top:0;height:58%;pointer-events:none;
   background:radial-gradient(ellipse 62% 66% at 50% 22%,rgba(255,255,255,.055),transparent 72%)}
-.ucard .ucv{width:62px!important;height:60px!important;margin:1px auto 0!important;display:block}
+.ucard .ucv{width:78px!important;height:72px!important;margin:0 auto 0!important;display:block;bottom:25px!important;
+  filter:drop-shadow(0 3px 7px rgba(0,0,0,.6));transition:transform .16s ease-out}
+.ucard:hover .ucv{transform:translateX(-50%) scale(1.05)}
 .ucard .sn{font-size:9px!important;color:#8b8494!important;letter-spacing:.14em}
 .ucard .un{font-size:12.5px!important;height:26px!important;color:#efe5cc!important;margin-top:2px!important}
 .ucard .ug{font-size:12.5px!important;margin-top:2px!important;font-weight:600}
@@ -2747,6 +2750,39 @@ body.lite #skinveil i{animation:none !important}
 @media(min-width:1500px){.ucard{height:140px!important;min-height:140px!important}}
 @media(min-width:1800px){.ucard{height:152px!important;min-height:152px!important}}
 @media(max-height:800px){.ucard{height:104px!important;min-height:104px!important}}
+
+/* ==================== v1.47.6 画面与 HUD 打磨 ==================== */
+/* 全图档做「宽银幕」：上下遮罩变薄、边缘压深，黑边不再是一块空洞 */
+.arena.vm-full{background:
+  radial-gradient(120% 150% at 50% 46%,#0e0b1a 0%,#080611 52%,#040309 100%);
+  background-image:
+  radial-gradient(76% 44% at 50% 50%,rgba(82,63,128,.30),rgba(0,0,0,0) 70%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.016) 0 2px,rgba(0,0,0,0) 2px 5px),
+  radial-gradient(120% 150% at 50% 46%,#0e0b1a 0%,#080611 52%,#040309 100%)}
+.arena.vm-full>.film-top{height:54px;background:linear-gradient(180deg,rgba(4,3,9,.99) 0%,rgba(4,3,9,.66) 52%,rgba(4,3,9,0) 100%)}
+.arena.vm-full>.film-bot{height:54px;background:linear-gradient(0deg,rgba(4,3,9,.99) 0%,rgba(4,3,9,.66) 52%,rgba(4,3,9,0) 100%)}
+.arena.vm-full>.film-top::after,.arena.vm-full>.film-bot::after{opacity:.72}
+/* 战道 / 指令 分组标签改横排，不再被左边缘裁掉半截 */
+.lane-box .grp,.orders .grp{
+  writing-mode:horizontal-tb!important;text-orientation:mixed!important;
+  font-size:9.5px!important;letter-spacing:.3em!important;color:#7b7389!important;
+  padding:0 0 11px 8px!important;align-self:flex-end!important;line-height:1.1!important;
+  border-left:1px solid rgba(201,168,106,.26)!important;
+  white-space:nowrap!important;flex:0 0 auto!important;
+  font-size:10px!important;letter-spacing:.1em!important;color:#8d84a0!important}
+/* 战线条：往上让 6px，别贴着底栏边线 */
+.arena>.warstrip{bottom:17px}
+/* 大厅未解锁序列：保留立绘、价格可读，不再整格糊黑 */
+.ladder .lad.lk{background:
+  repeating-linear-gradient(135deg,rgba(255,255,255,.020) 0 6px,transparent 6px 12px),
+  linear-gradient(180deg,rgba(26,23,38,.96),rgba(12,11,19,.98))!important}
+.ladder .lad.lk img{filter:grayscale(.68) brightness(.66) contrast(1.05)!important;opacity:.94!important}
+.ladder .lad.lk .ln{color:#a49ab2!important}
+.ladder .lad.lk .lp{color:#b5924e!important}
+.ladder .lad.lk:hover{border-color:rgba(201,168,106,.34)!important}
+/* 底栏序列徽标：描边 + 阴影，序号在任何底色上都认得出 */
+.ucard .hk{border:1px solid rgba(255,255,255,.12)!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important}
+.ucard .un{letter-spacing:.02em}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -5503,8 +5539,8 @@ class Battle {
     this.hitStop = 0;
     this.camX = 0;
     this.camY = 0;
-    this.zoom = 1.22;     // 平移模式下的缩放（玩家可用滚轮自调 1 ~ 2.2）
-    this.viewMode = 'full'; // v1.40.1：'full' 一览全图（开场默认）/ 'slide' 平移滑动
+    this.zoom = 1.6;      // 平移模式下的缩放（玩家可用滚轮自调 1.0 ~ 2.4）
+    this.viewMode = 'slide'; // v1.47.6：开场直接进平移视角，画面更近；V 键随时切全图宽银幕
     this._slideCam = null;  // 进全图前记住平移模式的镜头，切回来时还原
     this._tw = null;        // v1.47.4 视角过渡动画 {t,dur,z0,z1,x0,x1,y0,y1}
     this._twGoal = null;    // 动画目标模式，防连点重复启动
@@ -9474,7 +9510,21 @@ function camUI(){
     vm.textContent = b.viewMode === 'full' ? '全图' : '平移 ' + (b.zoom || 1).toFixed(1) + '×';
   }
   const arena = document.querySelector('.arena');
-  if(arena) arena.classList.toggle('vm-slide', b.viewMode !== 'full');
+  if(arena){
+    const isFull = b.viewMode === 'full';
+    arena.classList.toggle('vm-slide', !isFull);
+    arena.classList.toggle('vm-full', isFull);
+    /* v1.47.6 宽银幕：遮罩高度精确贴合画幅黑边（画面按宽度铺满后的上下留边 + 一段过渡） */
+    const ft = arena.querySelector(':scope > .film-top'), fb = arena.querySelector(':scope > .film-bot');
+    if(ft && fb){
+      if(isFull && state.cw && state.ch){
+        const picH = state.cw * H / W;
+        const band = Math.max(0, (state.ch - picH) / 2);
+        const hh = Math.round(band + 26);
+        ft.style.height = hh + 'px'; fb.style.height = hh + 'px';
+      } else { ft.style.height = ''; fb.style.height = ''; }
+    }
+  }
   const zi = document.querySelector('.camtools [data-act="uiZoomIn"]');
   const zo = document.querySelector('.camtools [data-act="uiZoomOut"]');
   if(zi) zi.style.opacity = b.zoom >= 2.2 ? '.38' : '';
@@ -14672,7 +14722,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.5';
+const APP_VER = '1.47.6';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
