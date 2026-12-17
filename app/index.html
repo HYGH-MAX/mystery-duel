@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.45.0</title>
+<title>诡秘对抗赛 v1.45.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -8344,7 +8344,9 @@ function paintCodex(){
   const cvs = document.querySelectorAll('#app canvas.cprev');
   for(const cv of cvs){
     const pid = cv.dataset.p, seq = +cv.dataset.s;
-    if(!unitSprite(pid, seq)){ sprPoke(); continue; }   // 立绘没解码：留空等重画，别把替身画死
+    const _sp = unitSprite(pid, seq);
+    if(_sp === null){ sprPoke(); continue; }            // 解码中：留空等重画，别把替身画死
+    if(!_sp || !_sp.width){ continue; }                 // 加载失败：放弃这张，不进入死循环
     const st = unitStats(pid, seq);
     const u = {pathId:pid, seq:seq, side:'left', x:0, y:0, st:st, color:PATH_BY_ID[pid].color,
       bob:0, hp:1, maxHp:1, shield:0, stealth:false, noRing:true, noBadge:true,
@@ -9116,7 +9118,8 @@ function dockFitBox(path, seq){
   /* v1.45：立绘没解码完就量包围盒，会把"程序化替身"当成人物缓存下来，卡片从此永远显示残缺替身。
      这里先确认位图就绪，没就绪就留空并挂 sprPoke，解码完成后重画。 */
   const probe = unitSprite(path, seq);
-  if(!probe || !probe.width){ sprPoke(); return null; }
+  if(probe === null){ sprPoke(); return null; }        // 正在解码：等 sprPoke 重画
+  if(!probe || !probe.width) return null;             // 已经加载失败：直接放弃，不再反复重试
   const st = unitStats(path, seq);
   const OW = 300, OH = 420, GY = 350, S0 = 44;
   const off = document.createElement('canvas');
@@ -13926,7 +13929,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.45.0';
+const APP_VER = '1.45.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
