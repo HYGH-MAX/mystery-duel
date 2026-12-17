@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.6</title>
+<title>诡秘对抗赛 v1.47.7</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3550,6 +3550,132 @@ function drawWeapon(ctx, u, s){
 }
 
 /* 单位底层特效：地面法阵 / 外辉 /  summons 光柱，全部画在立绘之下 */
+/* =======================================================================
+   v1.47.7 状态可视化
+   问题：加减益只有头顶几个 2px 色点，实战里根本看不出谁被强化、谁在挨烧。
+   做法：地面一层"状态地效"（受增益金环 / 减速蓝涟漪 / 点燃火舌 / 诅咒紫雾 / 标记红环），
+        头顶一排带描边的图标徽章（燃 毒 晕 惧 咒 缓 标 + 受增益箭头）。
+   ======================================================================= */
+function drawStatusGround(ctx, u, s, t){
+  const burn = (u.burnT||0) > 0;
+  const slow = (u.slowT||0) > 0;
+  const curse = (u.curseT||0) > 0;
+  const mark = (u.markT||0) > 0;
+  const buffed = !!(u.boA || u.boS || u.boD);
+  if(!burn && !slow && !curse && !mark && !buffed) return;
+  ctx.save();
+  ctx.translate(0, s*0.32);
+  const ry = 0.34;
+  if(curse){
+    const g = ctx.createRadialGradient(0,0,0,0,0,s*1.32);
+    g.addColorStop(0,'rgba(150,64,148,.34)'); g.addColorStop(.6,'rgba(96,26,100,.17)'); g.addColorStop(1,'rgba(60,10,60,0)');
+    ctx.save(); ctx.scale(1, ry*1.7); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0,0,s*1.32,0,6.29); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(176,92,168,' + (.22 + .08*Math.sin(t*1.7)).toFixed(3) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0,0,s*1.10,s*1.10*ry,0,0,6.29); ctx.stroke();
+  }
+  if(slow){
+    ctx.strokeStyle = 'rgba(122,180,236,' + (.20 + .07*Math.sin(t*2.6)).toFixed(3) + ')';
+    ctx.lineWidth = 1.4;
+    for(let k=0;k<2;k++){
+      const r = s*(1.00 + k*0.14) + Math.sin(t*1.9 + k*1.3)*2;
+      ctx.beginPath(); ctx.ellipse(0,0,r,r*ry,0,0,6.29); ctx.stroke();
+    }
+  }
+  if(mark){
+    ctx.strokeStyle = 'rgba(224,96,90,' + (.26 + .10*Math.sin(t*4.2)).toFixed(3) + ')';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(0,0,s*1.16,s*1.16*ry,0,0,6.29); ctx.stroke();
+    const rot = t*0.9, R = s*1.16, R2 = s*1.30;
+    for(let k=0;k<4;k++){
+      const a = rot + k*1.5708;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*R, Math.sin(a)*R*ry);
+      ctx.lineTo(Math.cos(a)*R2, Math.sin(a)*R2*ry);
+      ctx.stroke();
+    }
+  }
+  if(buffed){
+    ctx.strokeStyle = 'rgba(240,215,154,' + (.26 + .10*Math.sin(t*3.1)).toFixed(3) + ')';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(0,0,s*1.26,s*1.26*ry,0,0,6.29); ctx.stroke();
+    const rot = t*0.55;
+    for(let k=0;k<4;k++){
+      const a = rot + k*1.5708;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*s*1.19, Math.sin(a)*s*1.19*ry);
+      ctx.lineTo(Math.cos(a)*s*1.34, Math.sin(a)*s*1.34*ry);
+      ctx.stroke();
+    }
+  }
+  if(burn){
+    const g2 = ctx.createRadialGradient(0,0,0,0,0,s*1.05);
+    g2.addColorStop(0,'rgba(255,142,52,' + (.22 + .10*Math.sin(t*7)).toFixed(3) + ')');
+    g2.addColorStop(1,'rgba(255,80,20,0)');
+    ctx.save(); ctx.scale(1, ry*1.5); ctx.fillStyle = g2;
+    ctx.beginPath(); ctx.arc(0,0,s*1.05,0,6.29); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,150,60,.55)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for(let k=0;k<3;k++){
+      const ph = t*6 + k*2.1, bx = (k-1)*s*0.42;
+      ctx.beginPath();
+      ctx.moveTo(bx, -s*0.10);
+      ctx.quadraticCurveTo(bx + Math.sin(ph)*s*0.20, -s*0.55, bx + Math.sin(ph+1)*s*0.10, -s*(0.92 + Math.sin(ph*0.7)*0.12));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawStatusBadges(ctx, u, s, t, y){
+  const list = [];
+  if(u.burnT>0) list.push(['燃','#e8873a']);
+  if(u.poiT>0)  list.push(['毒','#7fbd8f']);
+  if(u.stunT>0) list.push(['晕','#e8d3a0']);
+  if(u.fearT>0) list.push(['惧','#9a7ae0']);
+  if(u.curseT>0) list.push(['咒','#c07ab0']);
+  if(u.slowT>0) list.push(['缓','#6fb0e0']);
+  if(u.markT>0) list.push(['标','#e0605a']);
+  const buffed = !!(u.boA || u.boS || u.boD);
+  const n = Math.min(5, list.length + (buffed ? 1 : 0));
+  if(n === 0) return;
+  const r = Math.max(6.0, s*0.215);
+  const gap = r*2.30;
+  ctx.save();
+  /* 右侧单位在 drawUnit 里被整体镜像过，这里再翻一次，徽章文字才是正的 */
+  if(u.side === 'right'){ ctx.scale(-1,1); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const items = [];
+  if(buffed) items.push(['__buff', '#f0d79a']);
+  for(const it of list) items.push(it);
+  const show = items.slice(0, n);
+  for(let i=0;i<show.length;i++){
+    const key = show[i][0], c = show[i][1];
+    const bx = -(show.length-1)*gap/2 + i*gap;
+    const by = y - Math.sin(t*2.2 + i*0.7)*0.7;
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.29);
+    ctx.fillStyle = 'rgba(9,7,16,.90)'; ctx.fill();
+    ctx.globalAlpha = .9; ctx.strokeStyle = c; ctx.lineWidth = 1.1; ctx.stroke(); ctx.globalAlpha = 1;
+    if(key === '__buff'){
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(bx, by-r*0.54);
+      ctx.lineTo(bx+r*0.46, by+r*0.16);
+      ctx.lineTo(bx+r*0.17, by+r*0.16);
+      ctx.lineTo(bx+r*0.17, by+r*0.50);
+      ctx.lineTo(bx-r*0.17, by+r*0.50);
+      ctx.lineTo(bx-r*0.17, by+r*0.16);
+      ctx.lineTo(bx-r*0.46, by+r*0.16);
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = c;
+      ctx.font = '600 ' + Math.round(r*1.42) + 'px "Noto Serif SC",serif';
+      ctx.fillText(key, bx, by+0.4);
+    }
+  }
+  ctx.restore();
+}
+
 function drawSeqFxUnder(ctx, u, s, t){
   if(!fxLvl() || u.noRing) return;
   const tier = seqFx(u.seq);
@@ -3743,6 +3869,7 @@ function drawUnitNew(ctx, u, t){
 
   // —— 序列法阵 / 外辉 / 光柱（压在立绘下面）——
   drawSeqFxUnder(ctx, u, s, t);
+  drawStatusGround(ctx, u, s, t);
 
   // —— 身体 ——
   ctx.save();
@@ -3938,18 +4065,8 @@ function drawUnitNew(ctx, u, t){
   else ctx.fillText(String(u.seq), 0, by+0.4);
   }
 
-  // 状态点
-  const sy = sprTopY - s*0.62;
-  const dots = [];
-  if(u.burnT>0) dots.push('#e08a3a');
-  if(u.poiT>0) dots.push('#7fbd8f');
-  if(u.stunT>0) dots.push('#e8d3a0');
-  if(u.fearT>0) dots.push('#9a7ae0');
-  if(u.curseT>0) dots.push('#a05a8a');
-  if(u.slowT>0) dots.push('#6fa8dc');
-  dots.slice(0,4).forEach((c,i)=>{
-    ctx.fillStyle=c; ctx.beginPath(); ctx.arc(-s+3+i*6, sy, 2.1, 0, 6.29); ctx.fill();
-  });
+  // 状态徽章（v1.47.7：原来的 2px 色点换成带底、带描边的图标徽章）
+  drawStatusBadges(ctx, u, s, t, sprTopY - s*0.33 - s*0.32);
 
   // 血条（v1.35：斜切端 + 掉血残影 + 低血脉冲）
   if(u.hp < u.maxHp*0.999 || u.shield>0){
@@ -4785,10 +4902,10 @@ P('diviner','占卜家','愚者','#8f7ae0','源堡','以占卜窥探命运，以
  ['无面人','assassin',[['stealth'],['first',2.2]],'伪装潜入，首击造成 220% 伤害'],
  ['秘偶大师','ranged',[['summon',6,1],['ls',.15]],'操纵秘偶，定期唤起傀儡作战'],
  ['诡法师','mage',[['splash',62,.6],['blink',5]],'诡术位移，范围秘法爆发'],
- ['古代学者','support',[['auraA',.2,170],['mark',.15,3]],'古代知识，标记弱点并增幅友军'],
- ['奇迹师','support',[['revive',1],['heal',90,4]],'创造奇迹，复活一名阵亡友军'],
- ['诡秘侍者','support',[['auraD',.2,210],['auraS',.15,210]],'侍奉诡秘，全队减伤并加速'],
- ['愚者','mage',[['revive',1],['boom',280,120],['trueD',.3]],'愚弄命运，陨落时引爆诡秘之力']]);
+ ['古代学者','support',[['auraA',.26,200],['mark',.22,4],['crit',.15,1.8]],'古代知识，标记弱点并大幅增幅友军'],
+ ['奇迹师','support',[['revive',2],['heal',150,3],['auraD',.12,180]],'创造奇迹，两度自死中归来，并持续治愈同伴'],
+ ['诡秘侍者','support',[['auraD',.26,230],['auraS',.2,230],['curse',.2,3]],'侍奉诡秘，全队减伤加速，并诅咒敌人'],
+ ['愚者','mage',[['revive',2],['boom',460,150],['trueD',.45],['chain',4,.8]],'愚弄命运，陨落时引爆诡秘之力，并连锁扭曲现实']]);
 
 /* 2 学徒 */
 P('apprentice','学徒','门','#6fa8dc','源堡','行走于灵界与现实的缝隙，以空间为兵刃。',
@@ -5973,6 +6090,8 @@ class Battle {
 
   computeAuras(){
     this.aura = {left:{atk:0,spd:0,def:0}, right:{atk:0,spd:0,def:0}};
+    /* v1.47.7 状态可视化：先清掉上一帧的受增益标记，再按实际覆盖重新打标 */
+    for(const s of this.units){ s.boA = false; s.boS = false; s.boD = false; }
     for(const s of this.units){
       if(s.dead) continue;
       const pickBuf = [s.auraA, s.auraS, s.auraD];
@@ -5980,9 +6099,9 @@ class Battle {
       for(const t of this.units){
         if(t.dead || t.side!==s.side) continue;
         if(Math.abs(t.x-s.x) > 240 || Math.abs(t.y-s.y) > 160) continue;
-        if(s.auraA) this.aura[s.side].atk = Math.max(this.aura[s.side].atk, s.auraA[1]);
-        if(s.auraS) this.aura[s.side].spd = Math.max(this.aura[s.side].spd, s.auraS[1]);
-        if(s.auraD) this.aura[s.side].def = Math.max(this.aura[s.side].def, s.auraD[1]);
+        if(s.auraA){ this.aura[s.side].atk = Math.max(this.aura[s.side].atk, s.auraA[1]); if(t!==s) t.boA = true; }
+        if(s.auraS){ this.aura[s.side].spd = Math.max(this.aura[s.side].spd, s.auraS[1]); if(t!==s) t.boS = true; }
+        if(s.auraD){ this.aura[s.side].def = Math.max(this.aura[s.side].def, s.auraD[1]); if(t!==s) t.boD = true; }
       }
     }
   }
@@ -14722,7 +14841,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.6';
+const APP_VER = '1.47.7';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
