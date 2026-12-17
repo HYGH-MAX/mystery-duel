@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.2</title>
+<title>诡秘对抗赛 v1.47.3</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -5624,6 +5624,14 @@ class Battle {
       SFX.spawn();
       return true;
     }
+    /* v1.47.3 对局锁卡：人类席位只能出本阵容该格那一张，堵死借别途径塞第二个同序列 */
+    if(side === this.mySide && this.cfg && this.cfg.mode !== 'online'){
+      const _fix = this.slotPath(seq);
+      if(pathId !== _fix){
+        toast('本局阵容锁定：序列 ' + seq + ' 只能出' + unitStats(_fix, seq).name);
+        return false;
+      }
+    }
     if(!this.canBuild(side, pathId, seq)){
       if(side==='left') toast('该序列未解锁，去「兵种」页花 ' + fmt(unlockCost(seq)) + ' 金币解锁');
       return false;
@@ -8890,7 +8898,7 @@ function renderLineup(){
   const mixN = lineupCount(s);
 
   openModal(`<h2 style="font-size:21px;color:${ownP.color}">阵容编排</h2>
-    <div class="sub">把右侧已解锁的兵种拖进左侧同序列的格子 · 只能同序列互换 · 主途径 ${ownP.name}${mixN ? ' · 已混编 ' + mixN + ' 格' : ''}</div>
+    <div class="sub">每格锁死自己的序列：序列 9 只能换序列 9、序列 8 只能换序列 8，两条梯子的同序列不能并用 · 主途径 ${ownP.name}${mixN ? ' · 已混编 ' + mixN + ' 格' : ''}</div>
     <div class="lu">
       <div class="lu-left">
         <div class="lu-h">本途径十序列<em>拖入目标</em></div>
@@ -8941,6 +8949,7 @@ function markLuSel(){
   document.querySelectorAll('#mask .lu-card').forEach(c => {
     const on = !!LIU_SEL && c.dataset.path === LIU_SEL.path && +c.dataset.seq === LIU_SEL.seq;
     c.classList.toggle('sel', on);
+    c.classList.toggle('dim', !!LIU_SEL && +c.dataset.seq !== LIU_SEL.seq);
   });
   document.querySelectorAll('#mask .lu-slot').forEach(sl => {
     sl.classList.toggle('ready', !!LIU_SEL && +sl.dataset.seq === LIU_SEL.seq);
@@ -9245,7 +9254,7 @@ function battleHtml(cfg){
       <span id="dockTabs"></span>
       <span class="sp"></span>
       <span class="dock-lu" data-act="lineup" title="把某序列换成其它已解锁途径的同序列兵种">阵容编排</span>
-      <span class="mini-tip">点击造兵 · 仅限已解锁序列 · 悬停查看详情</span>
+      <span class="mini-tip">点击造兵 · 阵容本局锁定 · 悬停查看详情</span>
     </div>
     <div class="ucards" id="ucards"></div>
   </div>`;
@@ -9676,19 +9685,15 @@ window.addEventListener('resize', function(){
   }, 120);
 });
 function renderDock(b){
-  const paths = b.availPath.left;
-  let tabs = '';
-  if(paths.length>1){
-    tabs = paths.map(id=>{
-      const p = PATH_BY_ID[id];
-      const on = id===b.dockPath;
-      return `<span data-act="dockPath" data-id="${id}" style="cursor:pointer;padding:2px 8px;margin-right:4px;font-size:11px;
-        border:1px solid ${on?p.color:'rgba(255,255,255,.12)'};color:${on?p.color:'#7d7590'};${on?'background:'+p.color+'14':''}">${p.name}</span>`;
-    }).join('');
-  } else {
-    const p = PATH_BY_ID[b.dockPath];
-    tabs = `<span style="color:${p.color};letter-spacing:.1em">${p.name}途径</span>`;
-  }
+  /* v1.47.3 对局锁卡：底栏固定本途径十格，不再提供途径切换；
+     混编只体现在「某一格换成同序列的别的途径」，不能两条梯子并用。 */
+  b.dockPath = b.cfg.pathId;
+  const _ownP = PATH_BY_ID[b.dockPath] || {name:'未知', color:'#c9a86a'};
+  let _mix = 0;
+  for(let _q=9; _q>=0; _q--){ if(b.slotPath(_q) !== b.dockPath) _mix++; }
+  const tabs = `<span style="color:${_ownP.color};letter-spacing:.1em">${_ownP.name}途径 · 固定 10 卡</span>`
+    + `<span style="color:#6d6678;letter-spacing:.04em;margin-left:8px">`
+    + (_mix ? ('其中 ' + _mix + ' 格为同序列替换') : '本局不可切换途径') + `</span>`;
   $('#dockTabs').innerHTML = tabs;
 
   const wrap = $('#ucards');
@@ -14523,11 +14528,6 @@ function onAct(ev){
     if(!b) return;
     b.build(b.mySide || 'left', t.dataset.path, +t.dataset.seq);
   }
-  else if(act==='dockPath'){
-    if(!b) return;
-    b.dockPath = t.dataset.id;
-    renderDock(b);
-  }
   else if(act==='quit'){
     openModal(`<h2 style="font-size:20px">退出战斗</h2>
       <div class="sub">本局进度不会保存</div>
@@ -14544,7 +14544,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.2';
+const APP_VER = '1.47.3';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
