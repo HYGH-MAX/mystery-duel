@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.43.0</title>
+<title>诡秘对抗赛 v1.44.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2474,15 +2474,124 @@ body[data-skin="pale"] .hud .goldline .grow span{color:#e8f2f8!important}
   .hub2-right{gap:7px}
   .hub2-right .rl{padding-top:8px;padding-bottom:8px}
 }
+/* ---------- v1.44 联机 v2：大厅卡片 / 连接浮条 / 观战角标 ---------- */
+.netgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 10px}
+@media (max-width:760px){ .netgrid{grid-template-columns:1fr} }
+.netcard{border:1px solid #2c2740;border-radius:10px;padding:11px 12px;background:#16121f}
+.nct{font-size:12px;color:#cfc6b4;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.nct em{font-style:normal;font-size:10.5px;color:#7f7891;border:1px solid #332c46;border-radius:999px;padding:1px 6px}
+.ncrow{display:flex;gap:6px;margin-top:8px}
+.ncrow .btn{flex:1;padding:7px 4px;font-size:12px}
+#netbar{position:fixed;left:50%;top:66px;transform:translate(-50%,-14px);z-index:9000;display:flex;align-items:center;gap:9px;
+  padding:8px 14px 8px 11px;border-radius:11px;border:1px solid rgba(201,168,106,.35);background:rgba(20,16,28,.94);
+  box-shadow:0 10px 30px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#netbar.on{opacity:1;transform:translate(-50%,0)}
+#netbar .nbdot{width:9px;height:9px;border-radius:50%;background:#c9a86a;box-shadow:0 0 10px currentColor;animation:nbpulse 1.3s infinite}
+#netbar.warn{border-color:rgba(214,120,96,.5)} #netbar.warn .nbdot{background:#d6785f}
+#netbar.ok .nbdot{background:#6fbd8f} #netbar.spec .nbdot{background:#8fa6d6}
+#netbar .nbtx{display:flex;flex-direction:column;line-height:1.35}
+#netbar .nbtx b{font-size:12.5px;color:#e6dcc6;font-weight:600}
+#netbar .nbtx em{font-style:normal;font-size:11px;color:#8f889c}
+@keyframes nbpulse{0%,100%{opacity:1}50%{opacity:.35}}
+.specbadge{position:absolute;left:50%;top:78px;transform:translateX(-50%);z-index:40;pointer-events:none;
+  font-size:11.5px;letter-spacing:.08em;color:#cdd8f0;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(143,166,214,.4);background:rgba(18,20,32,.82)}
+/* ---------- v1.44 主题包覆盖大厅与主菜单（不只是战斗里换色） ---------- */
+#skinveil{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#skinveil i{position:absolute;left:-12%;right:-12%;top:-22%;bottom:-22%;display:block;pointer-events:none}
+body[data-skin]{--sk:#c9a86a;--sk2:#8f7ae0}
+body[data-skin="grey"]{--sk:#cfd2e2;--sk2:#8e93b4}
+body[data-skin="abyss"]{--sk:#8fd6ff;--sk2:#3f86c0}
+body[data-skin="blood"]{--sk:#ff9ab6;--sk2:#a8324a}
+body[data-skin="pale"]{--sk:#e8f4fb;--sk2:#9fb8c8}
+
+/* 愚者·灰雾：贴地雾带 + 两层缓慢横移的雾团 */
+body[data-skin="grey"] #skinveil{background:radial-gradient(130% 90% at 50% 106%,rgba(198,202,224,.17),transparent 62%)}
+body[data-skin="grey"] #skinveil .v1{background:radial-gradient(38% 26% at 28% 74%,rgba(214,217,236,.16),transparent 72%);filter:blur(16px);animation:skMistA 34s ease-in-out infinite alternate}
+body[data-skin="grey"] #skinveil .v2{background:radial-gradient(46% 30% at 72% 84%,rgba(198,202,226,.13),transparent 74%);filter:blur(22px);animation:skMistB 46s ease-in-out infinite alternate}
+body[data-skin="grey"] #skinveil .v3{background:linear-gradient(180deg,rgba(206,208,228,.05),transparent 40%)}
+
+/* 暴君·深蓝：斜雨 + 顶部冷压 + 间歇落雷 */
+body[data-skin="abyss"] #skinveil{background:linear-gradient(180deg,rgba(20,54,86,.20),rgba(10,22,38,.06) 55%,rgba(12,30,52,.18))}
+body[data-skin="abyss"] #skinveil .v1{background-image:repeating-linear-gradient(76deg,rgba(154,208,246,.17) 0 1px,rgba(154,208,246,0) 1px 11px);opacity:.55;animation:skRain .85s linear infinite}
+body[data-skin="abyss"] #skinveil .v2{background-image:repeating-linear-gradient(76deg,rgba(198,232,255,.10) 0 1px,rgba(198,232,255,0) 1px 23px);opacity:.5;animation:skRain 1.6s linear infinite}
+body[data-skin="abyss"] #skinveil .v3{background:rgba(206,232,255,.16);opacity:0;animation:skFlash 9s linear infinite}
+
+/* 魔女·血月：右上血月 + 上升火星 + 暗角 */
+body[data-skin="blood"] #skinveil{background:radial-gradient(70% 55% at 74% 16%,rgba(206,58,66,.22),transparent 70%),radial-gradient(120% 90% at 50% 108%,rgba(120,18,34,.24),transparent 66%)}
+body[data-skin="blood"] #skinveil .v1{background-image:radial-gradient(circle,rgba(255,140,96,.55) 0 1.2px,transparent 1.7px),radial-gradient(circle,rgba(255,96,74,.34) 0 1px,transparent 1.5px);background-size:150px 220px,232px 306px;opacity:.55;animation:skEmber 17s linear infinite}
+body[data-skin="blood"] #skinveil .v2{background:radial-gradient(120% 80% at 50% 50%,transparent 45%,rgba(52,6,16,.34) 100%)}
+body[data-skin="blood"] #skinveil .v3{background:linear-gradient(180deg,rgba(150,26,36,.10),transparent 45%)}
+
+/* 死神·苍白：雪粒 + 地平线冷雾 + 结霜暗角 */
+body[data-skin="pale"] #skinveil{background:linear-gradient(180deg,rgba(214,232,244,.10),rgba(196,216,230,.05) 50%,rgba(222,238,248,.16))}
+body[data-skin="pale"] #skinveil .v1{background-image:radial-gradient(circle,rgba(244,252,255,.62) 0 1.3px,transparent 1.9px),radial-gradient(circle,rgba(228,244,252,.40) 0 1px,transparent 1.6px);background-size:130px 190px,208px 286px;opacity:.6;animation:skSnow 21s linear infinite}
+body[data-skin="pale"] #skinveil .v2{background:linear-gradient(180deg,transparent 46%,rgba(212,230,242,.20))}
+body[data-skin="pale"] #skinveil .v3{background:radial-gradient(120% 95% at 50% 50%,transparent 52%,rgba(228,242,250,.20) 100%)}
+
+@keyframes skMistA{from{transform:translateX(-3%)}to{transform:translateX(5%)}}
+@keyframes skMistB{from{transform:translateX(4%)}to{transform:translateX(-4%)}}
+@keyframes skRain{from{transform:translateY(-26px)}to{transform:translateY(26px)}}
+@keyframes skFlash{0%,93%,96%,99%{opacity:0}94%{opacity:.13}95%{opacity:.02}97%{opacity:.09}98%{opacity:0}}
+@keyframes skEmber{from{background-position:0 100%,60px 130%}to{background-position:0 -70%,60px -90%}}
+@keyframes skSnow{from{background-position:0 -60%,40px -110%}to{background-position:0 120%,40px 130%}}
+
+/* 强调色跟着主题走：卡片描边 / 悬停 / 栏目字 */
+body[data-skin]:not([data-skin="grey"]) .hub2-card,
+body[data-skin]:not([data-skin="grey"]) .hero,
+body[data-skin]:not([data-skin="grey"]) .tcard,
+body[data-skin]:not([data-skin="grey"]) .rl{border-color:color-mix(in srgb,var(--sk) 30%,transparent)}
+body[data-skin]:not([data-skin="grey"]) .rl:hover{border-color:color-mix(in srgb,var(--sk) 58%,transparent)}
+body[data-skin]:not([data-skin="grey"]) .h2t{color:color-mix(in srgb,var(--sk) 58%,#9c9078)}
+body[data-skin]:not([data-skin="grey"]) .btn:hover{border-color:color-mix(in srgb,var(--sk) 52%,transparent)}
+@media (prefers-reduced-motion: reduce){#skinveil i{animation:none!important}}
+
+/* ---- v1.44 主题色调层：盖在 UI 之上做整体调色（soft-light） ---- */
+#skintone{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;mix-blend-mode:soft-light;transition:opacity .35s ease}
+body[data-skin="abyss"] #skintone{opacity:1;background:linear-gradient(158deg,rgba(58,132,206,.92),rgba(26,72,122,.62) 46%,rgba(10,30,56,.95))}
+body[data-skin="blood"] #skintone{opacity:1;background:linear-gradient(202deg,rgba(196,44,64,.90),rgba(122,22,46,.60) 48%,rgba(52,8,22,.95))}
+body[data-skin="pale"] #skintone{opacity:1;background:linear-gradient(178deg,rgba(178,204,216,.90),rgba(112,140,158,.58) 50%,rgba(44,64,80,.95))}
+body[data-skin="grey"] #skintone{opacity:0}
+body[data-scr="battle"] #skintone{opacity:0 !important}
+@media (prefers-reduced-motion:reduce){#skintone{transition:none}}
+
+/* ---- v1.44 主题天气层（UI 之上，仅粒子，不压色） ---- */
+#skinfall{position:fixed;inset:-12%;z-index:5;pointer-events:none;display:none;background-repeat:repeat;will-change:background-position}
+body[data-skin="abyss"] #skinfall{display:block;opacity:.55;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMzAwIj48bGluZSB4MT0iMTUuMCIgeTE9Ijk4LjkiIHgyPSI4LjciIHkyPSI3MC4yIiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC4zOSkiIHN0cm9rZS13aWR0aD0iMS4wIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iNS44IiB5MT0iOTYuNyIgeDI9Ii0wLjUiIHkyPSI2OC4wIiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC41MykiIHN0cm9rZS13aWR0aD0iMS4xIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iODguNyIgeTE9IjE1MS41IiB4Mj0iODQuOCIgeTI9IjEzMy45IiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC41NCkiIHN0cm9rZS13aWR0aD0iMS4zIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iMjAuMyIgeTE9IjI5OC4wIiB4Mj0iMTUuOCIgeTI9IjI3Ny4zIiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC4zOCkiIHN0cm9rZS13aWR0aD0iMS4wIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iMzMuMyIgeTE9IjE3MS42IiB4Mj0iMjcuMCIgeTI9IjE0Mi44IiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC4zMykiIHN0cm9rZS13aWR0aD0iMS4wIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iMTkuMyIgeTE9IjIxMC44IiB4Mj0iMTUuNSIgeTI9IjE5My43IiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC41MykiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iMTIxLjkiIHkxPSIyNzEuMCIgeDI9IjExNy41IiB5Mj0iMjUxLjEiIHN0cm9rZT0icmdiYSgxODgsMjI0LDI1NSwwLjQ1KSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxsaW5lIHgxPSIxMzMuMSIgeTE9IjE2OC44IiB4Mj0iMTI3LjUiIHkyPSIxNDMuMyIgc3Ryb2tlPSJyZ2JhKDE4OCwyMjQsMjU1LDAuNDApIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGxpbmUgeDE9IjEyNC4xIiB5MT0iMTUzLjciIHgyPSIxMTkuNyIgeTI9IjEzMy41IiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC40NSkiIHN0cm9rZS13aWR0aD0iMS4zIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48bGluZSB4MT0iMTYyLjkiIHkxPSIyMzguMyIgeDI9IjE1Ny44IiB5Mj0iMjE1LjIiIHN0cm9rZT0icmdiYSgxODgsMjI0LDI1NSwwLjQ0KSIgc3Ryb2tlLXdpZHRoPSIxLjEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxsaW5lIHgxPSI2Ny4xIiB5MT0iNzcuNCIgeDI9IjYxLjYiIHkyPSI1Mi42IiBzdHJva2U9InJnYmEoMTg4LDIyNCwyNTUsMC4zOCkiIHN0cm9rZS13aWR0aD0iMS4xIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=");background-size:180px 300px;animation:skFallA 1.15s linear infinite}
+body[data-skin="blood"] #skinfall{display:block;opacity:.60;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjMwIj48Y2lyY2xlIGN4PSI3NC43IiBjeT0iMTI3LjAiIHI9IjEuMCIgZmlsbD0icmdiYSgyNTUsMTY3LDEyMiwwLjc2KSIvPjxjaXJjbGUgY3g9IjE0LjYiIGN5PSIyMDMuNiIgcj0iMS43IiBmaWxsPSJyZ2JhKDI1NSwxOTgsMTA4LDAuNTUpIi8+PGNpcmNsZSBjeD0iOTMuNiIgY3k9IjMuMyIgcj0iMS4wIiBmaWxsPSJyZ2JhKDI1NSwxNTIsMTE3LDAuOTIpIi8+PGNpcmNsZSBjeD0iMTA2LjYiIGN5PSI5Mi40IiByPSIxLjIiIGZpbGw9InJnYmEoMjU1LDE5MSwxMDUsMC41NCkiLz48Y2lyY2xlIGN4PSIxMzIuMyIgY3k9IjEzMS42IiByPSIxLjEiIGZpbGw9InJnYmEoMjU1LDE2OSw4NywwLjY5KSIvPjxjaXJjbGUgY3g9IjcxLjUiIGN5PSIyMDMuOSIgcj0iMS4xIiBmaWxsPSJyZ2JhKDI1NSwxODYsOTgsMC44OSkiLz48Y2lyY2xlIGN4PSIxMDcuNSIgY3k9IjQwLjQiIHI9IjEuMCIgZmlsbD0icmdiYSgyNTUsMTY5LDg2LDAuNzUpIi8+PGNpcmNsZSBjeD0iNzcuMiIgY3k9IjQzLjEiIHI9IjEuNCIgZmlsbD0icmdiYSgyNTUsMTU0LDEyNCwwLjkzKSIvPjxjaXJjbGUgY3g9IjExLjgiIGN5PSIyMTYuMSIgcj0iMS4zIiBmaWxsPSJyZ2JhKDI1NSwxOTEsODUsMC43MikiLz48L3N2Zz4=");background-size:150px 230px;animation:skFallB 10s linear infinite}
+body[data-skin="pale"] #skinfall{display:block;opacity:.72;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMjUwIj48Y2lyY2xlIGN4PSI0MS41IiBjeT0iMTcxLjQiIHI9IjEuOSIgZmlsbD0icmdiYSgyNDYsMjUyLDI1NSwwLjUxKSIvPjxjaXJjbGUgY3g9IjUwLjIiIGN5PSIxNzkuOCIgcj0iMS41IiBmaWxsPSJyZ2JhKDI0NiwyNTIsMjU1LDAuNjYpIi8+PGNpcmNsZSBjeD0iMjIuOCIgY3k9IjE1MS45IiByPSIxLjQiIGZpbGw9InJnYmEoMjQ2LDI1MiwyNTUsMC42MSkiLz48Y2lyY2xlIGN4PSIyOC41IiBjeT0iNzguMCIgcj0iMS42IiBmaWxsPSJyZ2JhKDI0NiwyNTIsMjU1LDAuNDgpIi8+PGNpcmNsZSBjeD0iMjYuNSIgY3k9IjE5Ni4xIiByPSIxLjUiIGZpbGw9InJnYmEoMjQ2LDI1MiwyNTUsMC41MSkiLz48Y2lyY2xlIGN4PSI5NS42IiBjeT0iNTQuMCIgcj0iMS41IiBmaWxsPSJyZ2JhKDI0NiwyNTIsMjU1LDAuNTYpIi8+PGNpcmNsZSBjeD0iMi45IiBjeT0iMjI1LjMiIHI9IjEuNyIgZmlsbD0icmdiYSgyNDYsMjUyLDI1NSwwLjc4KSIvPjxjaXJjbGUgY3g9Ijg0LjEiIGN5PSIxMy4wIiByPSIxLjEiIGZpbGw9InJnYmEoMjQ2LDI1MiwyNTUsMC44NykiLz48Y2lyY2xlIGN4PSI1MC41IiBjeT0iMjE0LjQiIHI9IjEuMiIgZmlsbD0icmdiYSgyNDYsMjUyLDI1NSwwLjUzKSIvPjxjaXJjbGUgY3g9IjQ3LjgiIGN5PSIzMS43IiByPSIxLjQiIGZpbGw9InJnYmEoMjQ2LDI1MiwyNTUsMC41NCkiLz48Y2lyY2xlIGN4PSIxMjUuMCIgY3k9IjY4LjciIHI9IjIuMCIgZmlsbD0icmdiYSgyNDYsMjUyLDI1NSwwLjg3KSIvPjxjaXJjbGUgY3g9Ijc2LjQiIGN5PSIyNDUuOSIgcj0iMS40IiBmaWxsPSJyZ2JhKDI0NiwyNTIsMjU1LDAuNTgpIi8+PC9zdmc+");background-size:160px 250px;animation:skFallC 15s linear infinite}
+body[data-skin="grey"] #skinfall{display:block;opacity:.20;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNzAiIGhlaWdodD0iMjQwIj48Y2lyY2xlIGN4PSIzOC4zIiBjeT0iMjAwLjMiIHI9IjEuMSIgZmlsbD0icmdiYSgyMjgsMjMxLDI0NiwwLjM4KSIvPjxjaXJjbGUgY3g9IjkuOSIgY3k9IjY0LjQiIHI9IjEuNSIgZmlsbD0icmdiYSgyMjgsMjMxLDI0NiwwLjQzKSIvPjxjaXJjbGUgY3g9IjEyMC4yIiBjeT0iMjA1LjAiIHI9IjEuNCIgZmlsbD0icmdiYSgyMjgsMjMxLDI0NiwwLjUwKSIvPjxjaXJjbGUgY3g9IjEwMS4xIiBjeT0iMTU1LjYiIHI9IjEuMyIgZmlsbD0icmdiYSgyMjgsMjMxLDI0NiwwLjUwKSIvPjxjaXJjbGUgY3g9IjEyNC45IiBjeT0iOS43IiByPSIxLjQiIGZpbGw9InJnYmEoMjI4LDIzMSwyNDYsMC41NCkiLz48Y2lyY2xlIGN4PSI1My4xIiBjeT0iMTIxLjkiIHI9IjEuNiIgZmlsbD0icmdiYSgyMjgsMjMxLDI0NiwwLjQ1KSIvPjxjaXJjbGUgY3g9IjEuOCIgY3k9IjU3LjAiIHI9IjEuNCIgZmlsbD0icmdiYSgyMjgsMjMxLDI0NiwwLjUyKSIvPjxjaXJjbGUgY3g9IjIxLjkiIGN5PSIxMTkuNSIgcj0iMS4wIiBmaWxsPSJyZ2JhKDIyOCwyMzEsMjQ2LDAuMzcpIi8+PC9zdmc+");background-size:170px 240px;animation:skFallD 19s linear infinite}
+body[data-scr="battle"] #skinfall{display:none !important}
+@keyframes skFallA{from{background-position:0 0}to{background-position:-66px 300px}}
+@keyframes skFallB{from{background-position:0 230px}to{background-position:0 -230px}}
+@keyframes skFallC{from{background-position:0 250px}to{background-position:0 -250px}}
+@keyframes skFallD{from{background-position:0 240px}to{background-position:0 -240px}}
+@media (prefers-reduced-motion:reduce){#skinfall{animation:none !important}}
+
+/* v1.44 联机弹窗按钮排版 */
+.netgrid{gap:14px}
+.netcard{padding:13px 13px 14px}
+.ncrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ncrow.ncfull{grid-template-columns:1fr;margin-top:9px}
+.ncrow .btn{white-space:nowrap;font-size:12.5px;padding:9px 4px;letter-spacing:.02em}
+
+/* v1.44 低配/省电降级 */
+body.lite #skinfall{display:none !important}
+body.lite #skintone{opacity:.55}
+body.lite #skinveil i{animation:none !important}
 </style></head>
 <body>
 <div class="bg"></div>
+<div id="skinveil"><i class="v1"></i><i class="v2"></i><i class="v3"></i></div>
+<div id="skintone"></div>
+<div id="skinfall"></div>
 <div class="sigil"></div>
 <div class="sigil b"></div>
 <div id="app"></div>
 <div id="battle"></div>
 <div class="mask" id="mask"></div>
 <div id="toast"></div>
+<div id="netbar"><i class="nbdot"></i><div class="nbtx"><b id="netbarT"></b><em id="netbarS"></em></div></div>
 
 <script>
 'use strict';
@@ -5227,6 +5336,7 @@ class Battle {
     this.pm = perkMods([]);
     this.byUnit = {};
     try{ document.body.dataset.skin = this.skin.id; }catch(e){}
+    try{ document.body.dataset.scr = 'battle'; }catch(e){}
     this.wave = 1;
     this.waveT = 0;
     this.waveHold = false;             // 无尽模式：推平一波后停下等玩家选择
@@ -5326,6 +5436,7 @@ class Battle {
   build(side, pathId, seq){
     if(this.over) return false;
     if(this.replayMode) return false;
+    if(this.netRole === 'spec') return false;
     // 客机：不在本地模拟，只把指令发给主机
     if(this.netRole === 'client'){
       if(!this.canBuild(this.mySide, this.cfg.pathId, seq)){ toast('该序列未解锁'); return false; }
@@ -5864,7 +5975,7 @@ class Battle {
       return;
     }
     this.t += dt;
-    if(this.netRole === 'client'){
+    if(this.netRole === 'client' || this.netRole === 'spec'){
       this.updateCam(dt);
       this.interpTick(dt);
       this.camShake *= 0.88;
@@ -6116,11 +6227,6 @@ class Battle {
       } else if(this.hp.left<=0) this.finish(false);
     }
 
-    // 联机：主机以 10Hz 推送快照
-    if(this.netRole === 'host' && !this.over){
-      this.snapT += dt;
-      if(this.snapT >= 0.1){ this.snapT = 0; this.sendSnap(); }
-    }
     // 回放录制：10Hz，最多 9000 帧（约 15 分钟），训练场不录
     if(this.cfg.record !== 0 && this.cfg.mode !== 'train' && !this.over && this.rec.length < 9000){
       this.recT += dt;
@@ -7052,6 +7158,9 @@ function go(v, silent){
    ======================================================================= */
 function render(){
   if(state.view==='battle') return;
+  try{ document.body.dataset.skin = (curSave() && curSave().skin) || 'grey'; }catch(e){}
+  try{ document.body.dataset.scr = state.battle ? 'battle' : 'ui'; }catch(e){}
+  try{ document.body.classList.toggle('lite', !!OPTS.lite); }catch(e){}
   if(state.view !== 'menu'){ try{ menuFxStop(); }catch(e){} }
   $('#app').style.display='block';
   const app = $('#app');
@@ -10762,6 +10871,103 @@ function scnAmbience(ctx, t, sc){
    ======================================================================= */
 function _skHash(i){ const x = Math.sin(i*127.1 + 311.7)*43758.5453; return x - Math.floor(x); }
 
+/* 主题天气的体积感：先攒三张「云团」贴图（多团径向渐变 + 随机挖孔打碎边缘），
+   再按主题比例缓慢漂移；最后压一层极淡的颗粒，去掉纯色块的塑料感。 */
+let _SK_CLOUDS = {}, _SK_GRAIN = null;
+function _skNoise(x, y, seed){
+  const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 37.719) * 43758.5453;
+  return n - Math.floor(n);
+}
+function _skinCloudSet(rgb){
+  const key = rgb.join(',');
+  if(_SK_CLOUDS[key]) return _SK_CLOUDS[key];
+  const out = [];
+  try{
+    for(let v=0; v<3; v++){
+      const W2 = 320, H2 = 180;
+      const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2;
+      const c = cv.getContext('2d');
+      for(let i=0;i<28;i++){
+        const n1 = _skNoise(i, v, 1), n2 = _skNoise(i, v, 2), n3 = _skNoise(i, v, 3);
+        const cx = W2*0.5 + (n1-0.5)*W2*0.74;
+        const cy = H2*0.60 + (n2-0.5)*H2*0.52;
+        const r  = 24 + n3*58;
+        const g = c.createRadialGradient(cx, cy, 1, cx, cy, r);
+        g.addColorStop(0,   'rgba(' + rgb.join(',') + ',.34)');
+        g.addColorStop(.52, 'rgba(' + rgb.join(',') + ',.13)');
+        g.addColorStop(1,   'rgba(' + rgb.join(',') + ',0)');
+        c.fillStyle = g;
+        c.beginPath(); c.ellipse(cx, cy, r, r*0.60, n1*3, 0, 6.283); c.fill();
+      }
+      c.globalCompositeOperation = 'destination-out';
+      for(let i=0;i<110;i++){
+        const n1 = _skNoise(i, v, 4), n2 = _skNoise(i, v, 5), n3 = _skNoise(i, v, 6);
+        c.fillStyle = 'rgba(0,0,0,' + (0.08 + n1*0.30).toFixed(3) + ')';
+        c.beginPath(); c.arc(W2*n1, H2*n2, 3 + n3*14, 0, 6.283); c.fill();
+      }
+      c.globalCompositeOperation = 'source-over';
+      out.push(cv);
+    }
+  }catch(e){}
+  _SK_CLOUDS[key] = out;
+  return out;
+}
+function _skinGrainTile(){
+  if(_SK_GRAIN) return _SK_GRAIN;
+  try{
+    const N = 96, cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const c = cv.getContext('2d');
+    const img = c.createImageData(N, N);
+    for(let i=0;i<N*N;i++){
+      const v = 126 + (_skNoise(i % N, (i / N) | 0, 9) - 0.5) * 96;
+      img.data[i*4] = img.data[i*4+1] = img.data[i*4+2] = v;
+      img.data[i*4+3] = 22;
+    }
+    c.putImageData(img, 0, 0);
+    _SK_GRAIN = cv;
+  }catch(e){}
+  return _SK_GRAIN;
+}
+const SKIN_CLOUD_CFG = {
+  mist:  { rgb:[214,218,232], y0:0.30, spread:0.34, size:1.55, a:0.34, n:5 },
+  rain:  { rgb:[132,168,204], y0:0.22, spread:0.34, size:1.80, a:0.30, n:5 },
+  ember: { rgb:[176,62,64],   y0:0.16, spread:0.30, size:1.70, a:0.30, n:5 },
+  snow:  { rgb:[202,216,230], y0:0.20, spread:0.34, size:1.65, a:0.30, n:5 }
+};
+function skinClouds(ctx, skin, t, w, h, lite){
+  const cfg = SKIN_CLOUD_CFG[skin.weather] || SKIN_CLOUD_CFG.mist;
+  const spr = _skinCloudSet(cfg.rgb);
+  if(!spr.length) return;
+  const n = lite ? Math.min(3, cfg.n) : cfg.n;
+  for(let k=0;k<n;k++){
+    const s1 = _skHash(k + 301), s2 = _skHash(k + 57);
+    const span = w + 900;
+    let x = ((t * (4 + s2 * 6) + s1 * span) % span) - 450;
+    const y = h * (cfg.y0 + s2 * cfg.spread);
+    const sc = cfg.size * (0.62 + s1 * 0.78);
+    const cv = spr[k % spr.length];
+    ctx.save();
+    ctx.globalAlpha = cfg.a * (0.66 + s1 * 0.62);
+    ctx.drawImage(cv, x, y - 90 * sc, 320 * sc, 180 * sc);
+    ctx.restore();
+  }
+}
+function skinGrain(ctx, w, h){
+  const tile = _skinGrainTile();
+  if(!tile) return;
+  try{
+    if(!ctx._skPat) ctx._skPat = ctx.createPattern(tile, 'repeat');
+    if(!ctx._skPat) return;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.fillStyle = ctx._skPat;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }catch(e){}
+}
+
 function skinWeatherDraw(ctx, skin, t, w, h, lite){
   if(!skin) return;
   const id = skin.weather;
@@ -10769,6 +10975,8 @@ function skinWeatherDraw(ctx, skin, t, w, h, lite){
   ctx.save();
   // 整幅色罩：先把场地的色温统一，再叠天气
   if(skin.tint){ ctx.fillStyle = skin.tint; ctx.fillRect(0, 0, w, h); }
+  // v1.44：体积云层（比纯渐变多一层厚度）
+  try{ skinClouds(ctx, skin, t, w, h, lite); }catch(e){}
   if(id === 'mist'){
     for(let k=0;k<3;k++){
       const yy = h*(0.46 + k*0.17);
@@ -10895,6 +11103,8 @@ function skinWeatherDraw(ctx, skin, t, w, h, lite){
     vg.addColorStop(1,'rgba(226,238,246,.14)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   }
+  // v1.44：颗粒压一层，去掉色块的塑料感
+  try{ if(!lite) skinGrain(ctx, w, h); }catch(e){}
   ctx.restore();
 }
 
@@ -12565,16 +12775,78 @@ function startDaily(){
   offerBuffs(c);
 }
 
-/* ---------------- 局域网联机（实验）：主机权威 + 快照同步 ---------------- */
-const NET = { role:null, timer:null, peer:false, room:'' };
-function netSend(msg){
-  try{ if(window.duel && window.duel.lanSend) window.duel.lanSend(msg); }catch(e){}
+/* ---------------- 联机 v2：主机权威 + 快照同步 + 断线重连 + 观战 ----------------
+ * 三条角色：
+ *   host  主机，跑战场运算，10Hz 向对手与观战席各推一份快照
+ *   client 客机，只渲染快照，自己的造兵指令回传给主机
+ *   spec   观战，只收快照，不能造兵
+ * 两条通道（主进程 lan.js 负责）：
+ *   peer 对手，双向；cast 观战席，只下发。
+ * 断线：主机保留战场 60 秒并重新挂房间，客机每 2.5 秒重连一次、最长 90 秒；
+ *       重连成功由主机下发 full 全量状态，客机直接对齐。
+ */
+const NET = {
+  role:null,        // host / client / spec
+  mode:'',          // lan / relay
+  room:'', relay:'', port:41337, addr:null,
+  sid:'', peerSid:'', hostSid:'',
+  peer:false, cast:false,
+  timer:null, snapT:0,
+  lost:false, lostLeft:0, tryCount:0, retryT:null, countT:null,
+  rehosting:false, castBusy:false, castArmed:false
+};
+function netSid(){
+  if(!NET.sid) NET.sid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).toUpperCase();
+  return NET.sid;
+}
+function netSend(msg, ch){
+  try{ if(window.duel && window.duel.lanSend) window.duel.lanSend(msg, ch || 'peer'); }catch(e){}
+}
+function netBar(kind, title, sub){
+  const el = document.getElementById('netbar');
+  if(!el) return;
+  if(!kind){ el.classList.remove('on'); el.className = ''; return; }
+  el.className = 'on ' + kind;
+  const a = document.getElementById('netbarT'), b = document.getElementById('netbarS');
+  if(a) a.textContent = title || '';
+  if(b) b.textContent = sub || '';
 }
 function netStop(silent){
   if(NET.timer){ clearInterval(NET.timer); NET.timer = null; }
-  NET.role = null; NET.peer = false;
-  try{ if(window.duel && window.duel.lanClose) window.duel.lanClose(); }catch(e){}
+  if(NET.retryT){ clearTimeout(NET.retryT); NET.retryT = null; }
+  if(NET.countT){ clearInterval(NET.countT); NET.countT = null; }
+  NET.role = null; NET.peer = false; NET.cast = false;
+  NET.lost = false; NET.lostLeft = 0; NET.tryCount = 0;
+  NET.rehosting = false; NET.castBusy = false; NET.castArmed = false;
+  netBar(null);
+  try{ if(window.duel && window.duel.lanClose) window.duel.lanClose(''); }catch(e){}
   if(!silent) toast('联机已断开');
+}
+function netStartTick(){
+  if(NET.timer) clearInterval(NET.timer);
+  NET.timer = setInterval(netTick, 80);
+}
+function netTick(){
+  if(!window.duel || !window.duel.lanPoll) return;
+  window.duel.lanPoll().then(function(p){
+    if(!p) return;
+    NET.peer = !!p.peer; NET.cast = !!p.cast;
+    for(const m of (p.msgs || [])){
+      try{ netOnMsg(m); }catch(e){ duelLog('net', 'onMsg ' + (e && e.message)); }
+    }
+    if(NET.role === 'host') netPump();
+  }).catch(function(){});
+}
+/* 主机 10Hz 推快照：peer 与 cast 各一份（暂停/掉线期间照推，观战席能看到冻住的战场） */
+function netPump(){
+  const b = state.battle;
+  if(!b || b.over) return;
+  NET.snapT += 0.08;
+  if(NET.snapT < 0.1) return;
+  NET.snapT = 0;
+  const s = b.snapData(); s.t = 'snap';
+  netSend(s, 'peer');
+  netSend(s, 'cast');
 }
 function relayDefaults(){
   let v = '';
@@ -12588,17 +12860,39 @@ function parseRelayAddr(raw){
   return { host: m[1], port: +m[2], text: m[1] + ':' + m[2] };
 }
 function onlineLobby(){
+  const relay = relayDefaults();
   openModal(`<h2 style="font-size:21px;color:#8f7ae0">联机对战</h2>
-    <div class="sub">同一路由器下，一台开房，另一台填房间地址加入</div>
-    <div style="border:1px solid #2c2740;border-radius:10px;padding:11px 12px;margin:12px 0 10px;background:#16121f">
-      <div style="font-size:12px;color:#8b8494;margin-bottom:3px"><b>局域网直连</b> · 两台机器在同一个 Wi-Fi 下</div>
-      <div style="display:flex;gap:8px;margin-top:9px">
-        <input id="netAddr" class="txtinp" style="flex:1;font-size:12.5px;padding:8px 10px" placeholder="房间地址 192.168.1.5:41337">
-        <button class="btn ghost" style="flex:0 0 auto;padding:8px 14px" data-act="netJoin">加入</button>
+    <div class="sub">局域网直连，或经公网中继跨网络对战；另设观战席，掉线可自动重连</div>
+    <div class="netgrid">
+      <div class="netcard">
+        <div class="nct">局域网直连 <em>同一 Wi-Fi</em></div>
+        <input id="netAddr" class="txtinp" style="width:100%;font-size:12.5px;padding:8px 10px" placeholder="房间地址 192.168.1.5:41337">
+        <div class="ncrow ncfull">
+          <button class="btn ghost" data-act="netHost">创建房间</button>
+        </div>
+        <div class="ncrow">
+          <button class="btn ghost" data-act="netJoin">加入房间</button>
+          <button class="btn ghost" data-act="netSpecLan">进入观战</button>
+        </div>
       </div>
-      <button class="btn ghost" style="width:100%;margin-top:8px;padding:8px" data-act="netHost">创建局域网房间</button>
+      <div class="netcard">
+        <div class="nct">公网中继 <em>跨网络</em></div>
+        <input id="relayAddr" class="txtinp" value="${relay}" style="width:100%;font-size:12.5px;padding:8px 10px" placeholder="中继 47.95.150.236:41337">
+        <input id="relayRoom" class="txtinp" style="width:100%;margin-top:7px;font-size:12.5px;padding:8px 10px;letter-spacing:.18em;text-transform:uppercase" maxlength="6" placeholder="6 位房间码">
+        <div class="ncrow ncfull">
+          <button class="btn ghost" data-act="relayHost">开 房</button>
+        </div>
+        <div class="ncrow">
+          <button class="btn ghost" data-act="relayJoin">加入房间</button>
+          <button class="btn ghost" data-act="netSpecRelay">进入观战</button>
+        </div>
+      </div>
     </div>
-    <div style="font-size:11px;color:#6d6678;text-align:center;line-height:1.8">主机负责战场运算，客机同步画面与指令<br><span style="color:#5f586d">跨网络联机在开发中</span></div>
+    <div style="font-size:11px;color:#6d6678;text-align:center;line-height:1.85;margin-top:2px">
+      主机负责战场运算，客机同步画面与指令；观战只收画面，不能造兵<br>
+      掉线后主机会保留战场 60 秒，客机自动重连（最长 90 秒）<br>
+      公网中继需要一台公网服务器跑 <b style="color:#8f7ae0">node relay.js</b>，地址栏可改成自己的中继
+    </div>
     <div class="acts"><button class="btn ghost" data-act="closeModal">取 消</button></div>`);
   NET.role = null;
 }
@@ -12612,14 +12906,15 @@ async function netRelayHostStart(){
   toast('正在向中继开房…');
   const r = await window.duel.lanRelayHost({ relay: a.host, port: a.port, room: code });
   if(!r || !r.ok){ toast('创建房间失败：' + ((r && r.error) || '中继不可达')); return; }
-  NET.role = 'host'; NET.room = code; NET.relay = a.text; NET.peer = false;
-  if(NET.timer) clearInterval(NET.timer);
-  NET.timer = setInterval(netTick, 80);
+  NET.role = 'host'; NET.mode = 'relay'; NET.room = code; NET.relay = a.host; NET.port = a.port;
+  NET.peer = false; NET.cast = false; netSid();
+  netStartTick();
+  netCastSeat();
   openModal(`<h2 style="font-size:20px;color:#7fbd8f">房间已创建</h2>
     <div class="sub">把房间码发给朋友，他在「加入」里输入即可</div>
     <div class="roomcode" data-act="copyRoom" title="点击复制">${code}</div>
     <div style="font-size:11.5px;color:#8b8494;line-height:1.9;text-align:center">
-      中继：${a.text}<br><span style="color:#6d6678">等待对手加入…</span></div>
+      中继：${a.text}<br><span style="color:#6d6678">等待对手加入… · 观战席已就绪</span></div>
     <div class="acts"><button class="btn ghost" data-act="netCancel">取 消 房 间</button></div>`);
 }
 async function netRelayJoinStart(){
@@ -12638,9 +12933,9 @@ async function netRelayJoinStart(){
     toast('加入失败：' + (err === 'no room' ? '房间不存在或已过期' : err));
     return;
   }
-  NET.role = 'client'; NET.peer = true; NET.room = code; NET.relay = a.text;
-  if(NET.timer) clearInterval(NET.timer);
-  NET.timer = setInterval(netTick, 80);
+  NET.role = 'client'; NET.mode = 'relay'; NET.room = code; NET.relay = a.host; NET.port = a.port;
+  NET.peer = true; netSid();
+  netStartTick();
   openModal(`<h2 style="font-size:20px;color:#7fbd8f">已连接</h2>
     <div class="sub">房间码 ${code} · 中继 ${a.text}</div>
     <div style="font-size:12px;color:#8b8494;text-align:center;padding:14px 0">等待主机开始对战…</div>
@@ -12650,10 +12945,11 @@ async function netHostStart(){
   if(!window.duel || !window.duel.lanHost){ toast('联机需要在桌面客户端里使用'); return; }
   const r = await window.duel.lanHost(41337);
   if(!r || !r.ok){ toast('创建房间失败：' + ((r && r.error) || '端口被占用')); return; }
-  NET.role = 'host'; NET.room = r.code;
-  NET.timer = setInterval(netTick, 80);
+  NET.role = 'host'; NET.mode = 'lan'; NET.room = r.code; NET.addr = { host: r.ip, port: r.port };
+  NET.peer = false; NET.cast = false; netSid();
+  netStartTick();
   openModal(`<h2 style="font-size:20px;color:#7fbd8f">房间已创建</h2>
-    <div class="sub">把下面这行地址发给同一局域网的朋友</div>
+    <div class="sub">把下面这行地址发给同一局域网的朋友；观战填同一个地址</div>
     <div class="roomcode" data-act="copyRoom" title="点击复制">${r.code}</div>
     <div style="font-size:11px;color:#6d6678;text-align:center">若连不上，请检查防火墙是否放行了本程序</div>
     <div class="acts"><button class="btn ghost" data-act="netCancel">取 消 房 间</button></div>`);
@@ -12667,34 +12963,231 @@ async function netJoinStart(){
   toast('正在连接…');
   const r = await window.duel.lanJoin(m[1], +m[2]);
   if(!r || !r.ok){ toast('连接失败：' + ((r && r.error) || '对方未开房')); return; }
-  NET.role = 'client'; NET.peer = true;
-  NET.timer = setInterval(netTick, 80);
+  NET.role = 'client'; NET.mode = 'lan'; NET.addr = { host: m[1], port: +m[2] };
+  NET.peer = true; netSid();
+  netStartTick();
   openModal(`<h2 style="font-size:20px;color:#7fbd8f">已连接</h2>
     <div class="sub">等待主机开始对战</div>
     <div style="font-size:12px;color:#8b8494;text-align:center;padding:14px 0">同步战场中…</div>
     <div class="acts"><button class="btn ghost" data-act="netCancel">离 开</button></div>`);
 }
-function netTick(){
-  if(!window.duel || !window.duel.lanPoll) return;
-  window.duel.lanPoll().then(function(p){
-    if(!p) return;
-    if(p.peer === false && NET.peer && state.view==='battle'){ toast('对手已断开'); netStop(true); }
-    for(const m of (p.msgs || [])) netOnMsg(m);
-  }).catch(function(){});
+/* 观战：只挂 cast 通道，拿到主机推的快照就一直看 */
+async function netSpecStart(){
+  if(!window.duel || !window.duel.lanRelayJoin){ toast('联机需要在桌面客户端里使用'); return; }
+  const relayEl = document.getElementById('relayAddr');
+  const roomEl = document.getElementById('relayRoom');
+  const addrEl = document.getElementById('netAddr');
+  const wantsLan = addrEl && String(addrEl.value || '').trim();
+  let r = null;
+  if(wantsLan){
+    const m = String(addrEl.value).trim().match(/^([\d.]+):(\d{2,5})$/);
+    if(!m){ toast('观战地址格式应为 主机IP:端口'); return; }
+    toast('正在连入观战席…');
+    r = await window.duel.lanJoin(m[1], +m[2], 'cast');
+    if(r && r.ok){ NET.mode = 'lan'; NET.addr = { host: m[1], port: +m[2] }; }
+  } else {
+    const a = parseRelayAddr(relayEl ? relayEl.value : '');
+    const code = (roomEl ? String(roomEl.value || '') : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if(!a){ toast('中继地址格式应为 IP:端口'); return; }
+    if(code.length < 4){ toast('请输入 6 位房间码'); return; }
+    try{ localStorage.setItem('duel.relay', a.text); }catch(e){}
+    toast('正在连入观战席…');
+    r = await window.duel.lanRelayJoin({ relay: a.host, port: a.port, room: code, ch: 'cast' });
+    if(r && r.ok){ NET.mode = 'relay'; NET.relay = a.host; NET.port = a.port; NET.room = code; }
+  }
+  if(!r || !r.ok){ toast('观战连不上：' + ((r && r.error) || '房间未开观战席')); return; }
+  NET.role = 'spec'; NET.cast = true; netSid();
+  netStartTick();
+  netSend({ t: 'spec', sid: netSid() }, 'cast');
+  openModal(`<h2 style="font-size:20px;color:#8fa6d6">已进入观战席</h2>
+    <div class="sub">等主机推送战场画面…</div>
+    <div style="font-size:12px;color:#8b8494;text-align:center;padding:14px 0">连上后会直接进战场，可拖动与缩放</div>
+    <div class="acts"><button class="btn ghost" data-act="netCancel">离 开</button></div>`);
 }
-function netOnMsg(m){
-  if(!m || !m.t) return;
-  if(m.t === 'neterr'){ toast('联机异常：' + (m.msg || '连接中断')); return; }
+/* 主机维持一个观战席：中继是 1:1，所以观战单独占「房间码 + S」 */
+function netCastSeat(){
+  if(NET.role !== 'host' || NET.mode !== 'relay') return;
+  if(NET.cast || NET.castBusy || !NET.room) return;
+  NET.castBusy = true;
+  window.duel.lanRelayHost({ relay: NET.relay, port: NET.port, room: NET.room, ch: 'cast' }).then(function(r){
+    NET.castBusy = false;
+    NET.castArmed = !!(r && r.ok);
+    if(!NET.castArmed && NET.role === 'host') setTimeout(netCastSeat, 2500);
+  }).catch(function(){ NET.castBusy = false; if(NET.role === 'host') setTimeout(netCastSeat, 2500); });
+}
+function netCastInit(){
   const b = state.battle;
-  if(m.t === 'peer'){
-    NET.peer = !!m.on;
-    if(m.on && NET.role === 'host' && !b){
-      startOnlineHost();
+  if(!b || NET.role !== 'host') return;
+  const c = b.cfg || {};
+  netSend({ t:'castInit', sid:netSid(), title:c.title || '联机对战', pathId:c.pathId,
+    enemyPath:c.enemyPath, tier:c.enemyTier, baseHp:c.baseHp,
+    skin:(b.skin && b.skin.id) || 'grey' }, 'cast');
+}
+function netOnLink(ch, on){
+  try{ if(window.duel && window.duel.log) window.duel.log('LINK ' + ch + ' ' + (on ? 1 : 0) + ' role=' + NET.role + ' mode=' + NET.mode); }catch(e){}
+  if(ch === 'cast'){
+    if(on){
+      if(NET.role === 'host') netCastInit();
+    } else {
+      if(NET.role === 'host') setTimeout(netCastSeat, 1200);
+      else if(NET.role === 'spec'){
+        netBar('warn', '主机已断开', '观战结束');
+        setTimeout(()=>{ if(NET.role === 'spec') netBail('观战结束'); }, 2600);
+      }
     }
     return;
   }
-  if(m.t === 'init' && NET.role === 'client'){
-    startOnlineClient(m);
+  const b = state.battle;
+  if(on){
+    if(NET.role === 'host'){
+      if(!b){ startOnlineHost(); }
+      else netHostBack();
+    } else if(NET.role === 'client'){
+      if(NET.lost || (b && !b.over)) netClientResume();
+    }
+  } else {
+    if(NET.role === 'host'){
+      if(b && !b.over) netHostLost();
+    } else if(NET.role === 'client'){
+      if(b && !b.over) netClientLost();
+      else if(!b) toast('与主机的连接已断开');
+    }
+  }
+}
+function netHostLost(){
+  const b = state.battle;
+  if(!b || b.over || NET.lost) return;
+  NET.lost = true; NET.lostLeft = 60;
+  b.paused = true;
+  netBar('warn', '对手连接中断', '保留战场 60 秒，正在等待重连…');
+  if(NET.countT) clearInterval(NET.countT);
+  NET.countT = setInterval(function(){
+    NET.lostLeft--;
+    if(NET.lostLeft <= 0){
+      clearInterval(NET.countT); NET.countT = null;
+      netHostGiveUp();
+      return;
+    }
+    netBar('warn', '对手连接中断', '保留战场 ' + NET.lostLeft + ' 秒，正在等待重连…');
+  }, 1000);
+  netRehost();
+}
+function netRehost(){
+  if(NET.role !== 'host' || NET.mode !== 'relay' || NET.rehosting) return;
+  NET.rehosting = true;
+  window.duel.lanRelayHost({ relay: NET.relay, port: NET.port, room: NET.room }).then(function(r){
+    NET.rehosting = false;
+    if(!(r && r.ok) && NET.lost && NET.lostLeft > 0) setTimeout(netRehost, 2200);
+  }).catch(function(){
+    NET.rehosting = false;
+    if(NET.lost && NET.lostLeft > 0) setTimeout(netRehost, 2200);
+  });
+}
+function netHostBack(){
+  const b = state.battle;
+  NET.lost = false;
+  if(NET.countT){ clearInterval(NET.countT); NET.countT = null; }
+  if(b && !b.over){
+    b.paused = false;
+    const s = b.snapData(); s.t = 'full';
+    const cfg = b.cfg || {};
+    s.title = cfg.title || '联机对战';
+    s.skin = (b.skin && b.skin.id) || 'grey';
+    s.pathId = cfg.pathId; s.enemyPath = cfg.enemyPath;
+    s.tier = cfg.enemyTier; s.baseHp = cfg.baseHp;
+    netSend(s, 'peer');
+    netCastInit();
+  }
+  netBar('ok', '对手已重连', '战场继续');
+  setTimeout(function(){ if(!NET.lost) netBar(null); }, 1800);
+  toast('对手已重连，战场继续');
+}
+function netHostGiveUp(){
+  const b = state.battle;
+  if(!b || b.over) return;
+  netBar('warn', '对手未重连', '本局按掉线处理');
+  netSend({ t:'end', win:false, drop:true }, 'peer');
+  netSend({ t:'end', win:false, drop:true }, 'cast');
+  b.finish(true);
+  NET.lost = false;
+  setTimeout(function(){ netStop(true); netBar(null); }, 1200);
+}
+function netClientLost(){
+  const b = state.battle;
+  if(!b || b.over || NET.lost) return;
+  NET.lost = true; NET.lostLeft = 90; NET.tryCount = 0;
+  b.paused = true;
+  netBar('warn', '连接中断', '正在重连…');
+  if(NET.countT) clearInterval(NET.countT);
+  NET.countT = setInterval(function(){
+    NET.lostLeft--;
+    if(NET.lostLeft <= 0){
+      clearInterval(NET.countT); NET.countT = null;
+      netBail('重连超时，已退出战场');
+      return;
+    }
+    netBar('warn', '连接中断', '第 ' + NET.tryCount + ' 次重连，剩余 ' + NET.lostLeft + ' 秒');
+  }, 1000);
+  netRetry();
+}
+function netRetry(){
+  if(!NET.lost) return;
+  NET.tryCount++;
+  const again = function(){ if(NET.lost && NET.role === 'client') NET.retryT = setTimeout(netRetry, 2500); };
+  if(NET.mode === 'relay'){
+    window.duel.lanRelayJoin({ relay: NET.relay, port: NET.port, room: NET.room }).then(function(r){
+      if(!r || !r.ok) again();
+    }).catch(again);
+  } else if(NET.addr){
+    window.duel.lanJoin(NET.addr.host, NET.addr.port).then(function(r){
+      if(!r || !r.ok) again();
+    }).catch(again);
+  } else again();
+}
+function netClientResume(){
+  const b = state.battle;
+  netSend({ t:'resume', sid: netSid() }, 'peer');
+  netBar('ok', '已连上主机', '正在同步战场…');
+  if(b && NET.lost) b.paused = true;
+}
+function netApplyFull(m){
+  const b = state.battle;
+  if(!b || !m) return;
+  try{ b.applySnapshot(m); }catch(e){}
+  b.paused = false;
+  NET.lost = false; NET.lostLeft = 0;
+  if(NET.countT){ clearInterval(NET.countT); NET.countT = null; }
+  if(NET.retryT){ clearTimeout(NET.retryT); NET.retryT = null; }
+  netBar(null);
+  toast('已重连，战场已同步');
+}
+function netBail(msg){
+  netStop(true);
+  closeModal(true);
+  try{ endBattle(); }catch(e){}
+  go('hub');
+  if(msg) toast(msg);
+}
+function netOnMsg(m){
+  if(!m || !m.t) return;
+  const ch = m.ch || 'peer';
+  if(m.t === 'link'){ netOnLink(ch, !!m.on); return; }
+  if(m.t === 'neterr'){
+    if(NET.role === 'spec') return;
+    return;
+  }
+  const b = state.battle;
+  if(m.t === 'castInit' && NET.role === 'spec'){ startSpectate(m); return; }
+  if(m.t === 'init' && NET.role === 'client'){ NET.hostSid = m.sid || ''; startOnlineClient(m); return; }
+  if(m.t === 'full' && NET.role === 'client'){
+    if(!state.battle){ startOnlineClient(m); }
+    netApplyFull(m);
+    return;
+  }
+  if(m.t === 'spec' && NET.role === 'host'){ netCastInit(); return; }
+  if(m.t === 'resume' && NET.role === 'host'){
+    NET.peerSid = m.sid || '';
+    netHostBack();
     return;
   }
   if(!b) return;
@@ -12702,15 +13195,20 @@ function netOnMsg(m){
     b.build('right', b.cfg.enemyPath, m.seq | 0);
     return;
   }
-  if(m.t === 'snap' && NET.role === 'client'){
+  if(m.t === 'snap' && (NET.role === 'client' || NET.role === 'spec')){
     b.applySnapshot(m);
     return;
   }
-  if(m.t === 'end' && NET.role === 'client'){
-    if(!b.over){ b.over = true; b.win = !!m.win; window.onBattleEnd(!!m.win, b); }
+  if(m.t === 'end' && (NET.role === 'client' || NET.role === 'spec')){
+    if(!b.over){
+      b.over = true; b.win = !!m.win;
+      if(NET.role === 'spec'){ toast(m.drop ? '主机掉线，观战结束' : '对局结束'); netBar(null); }
+      else window.onBattleEnd(!!m.win, b);
+    }
     return;
   }
 }
+
 function netBaseCfg(){
   const s = curSave();
   const p = PATH_BY_ID[s.pathId];
@@ -12724,8 +13222,10 @@ function startOnlineHost(){
   c.netRole = 'host';
   c.title = '联机对战 · 主机';
   c.aiSmart = 0; c.aiPace = 999;
-  netSend({ t:'init', pathId:c.pathId, tier:c.enemyTier, baseHp:c.baseHp, title:c.title });
   startBattle(c);
+  netSend({ t:'init', sid:netSid(), pathId:c.pathId, tier:c.enemyTier, baseHp:c.baseHp,
+    title:c.title, skin:(c.skin || 'grey') });
+  netCastInit();
   toast('对手已加入，开始对战');
 }
 function startOnlineClient(m){
@@ -12738,8 +13238,36 @@ function startOnlineClient(m){
   c.enemyIncome = 0;
   c.title = '联机对战 · 客机';
   c.aiSmart = 0; c.aiPace = 999;
+  if(m.skin) c.skin = m.skin;
   startBattle(c);
+  NET.lost = false; NET.lostLeft = 0;
+  netBar(null);
   toast('已进入战场');
+}
+/* 观战：只收快照的战场，底栏与教程全部收起，画面仍可拖动缩放 */
+function startSpectate(m){
+  closeModal();
+  const s = curSave();
+  const c = netBaseCfg();
+  c.netRole = 'spec';
+  c.pathId = m.pathId || s.pathId;
+  c.enemyPath = m.enemyPath || c.pathId;
+  c.baseHp = m.baseHp || 3600;
+  c.enemyIncome = 0;
+  c.title = '观战 · ' + (m.title || '联机对战');
+  c.aiSmart = 0; c.aiPace = 999;
+  if(m.skin) c.skin = m.skin;
+  startBattle(c);
+  const dock = document.querySelector('#battle .dock'); if(dock) dock.style.display = 'none';
+  const ord = document.querySelector('#battle .orders'); if(ord) ord.style.display = 'none';
+  const tut = document.querySelector('#battle .tut'); if(tut) tut.style.display = 'none';
+  const badge = document.createElement('div');
+  badge.className = 'specbadge';
+  badge.textContent = '观 战 中 · 可拖动画面 / V 切镜头';
+  const host = document.getElementById('battle');
+  if(host) host.appendChild(badge);
+  netBar('spec', '观战中', '主机画面 10Hz 同步 · 不能造兵');
+  toast('已进入观战');
 }
 
 /* ---------------- 训练场 ---------------- */
@@ -13298,8 +13826,9 @@ function onAct(ev){
   }
   else if(act==='netHost'){ SFX.click(); netHostStart(); }
   else if(act==='netJoin'){ SFX.click(); netJoinStart(); }
-  else if(act==='netRelayHost'){ SFX.click(); netRelayHostStart(); }
-  else if(act==='netRelayJoin'){ SFX.click(); netRelayJoinStart(); }
+  else if(act==='relayHost'){ SFX.click(); netRelayHostStart(); }
+  else if(act==='relayJoin'){ SFX.click(); netRelayJoinStart(); }
+  else if(act==='netSpecLan' || act==='netSpecRelay'){ SFX.click(); netSpecStart(); }
   else if(act==='netCancel'){ netStop(true); closeModal(); toast('已退出联机'); }
   else if(act==='copyRoom'){
     const code = NET.room || '';
@@ -13350,7 +13879,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.43.0';
+const APP_VER = '1.44.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{

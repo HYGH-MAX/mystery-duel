@@ -607,7 +607,7 @@ function createWindow() {
           menu: "state.view='menu'; render(); return 'menu';",
           hub: "go('hub'); return 'hub';",
           growth: "go('growth'); return 'growth';",
-          battle: "startTrain(); var b = state.battle; if(!b) return 'noB'; var p = (curSave()||{}).pathId || 'diviner'; for(var i=0;i<6;i++){ b.spawn('left',p,9-i); b.spawn('right',p,9-i); } for(var k=0;k<110;k++){ try{ b.update(1/60); }catch(e){} } return 'n=' + b.units.length + ' t=' + Math.round(b.t*10)/10;"
+          battle: "startTrain(); var b = state.battle; if(!b) return 'noB'; var p = (curSave()||{}).pathId || 'diviner'; for(var i=0;i<6;i++){ b.spawn('left',p,9-i); b.spawn('right',p,9-i); } for(var k=0;k<110;k++){ try{ b.update(1/60); }catch(e){} } return 'n=' + b.units.length + ' t=' + Math.round(b.t*10)/10;",
         };
         // --scene=N：把战斗切换到第 N 套战场（0..9），用于逐张验收场景底图
         const sceneArg = (process.argv.find((a) => a.startsWith('--scene=')) || '').split('=')[1];
@@ -833,22 +833,28 @@ function registerIpc() {
   /* 局域网联机：TCP 直连，房间码即 IP:端口 */
   const lan = require('./lan');
   ipcMain.handle('duel:lan-host', async (_e, port) => lan.host(Number(port) || 41337));
-  ipcMain.handle('duel:lan-join', async (_e, opt) => lan.join({ host: String(opt && opt.host), port: Number(opt && opt.port) || 41337 }));
+  ipcMain.handle('duel:lan-join', async (_e, opt) => lan.join({ host: String(opt && opt.host), port: Number(opt && opt.port) || 41337, ch: String((opt && opt.ch) || 'peer') }));
   /* 公网中继：双方都连中继，按房间码配对 */
   ipcMain.handle('duel:lan-relay-host', async (_e, opt) => lan.relayHost({
     relay: String((opt && opt.relay) || ''),
     port: Number(opt && opt.port) || 41337,
-    room: String((opt && opt.room) || '')
+    room: String((opt && opt.room) || ''),
+    ch: String((opt && opt.ch) || 'peer')
   }));
   ipcMain.handle('duel:lan-relay-join', async (_e, opt) => lan.relayJoin({
     relay: String((opt && opt.relay) || ''),
     port: Number(opt && opt.port) || 41337,
-    room: String((opt && opt.room) || '')
+    room: String((opt && opt.room) || ''),
+    ch: String((opt && opt.ch) || 'peer')
   }));
   ipcMain.handle('duel:lan-code', async () => lan.newRoomCode(6));
-  ipcMain.handle('duel:lan-send', async (_e, msg) => lan.send(msg));
+  ipcMain.handle('duel:lan-send', async (_e, payload) => lan.send(payload && payload.msg, String((payload && payload.ch) || 'peer')));
   ipcMain.handle('duel:lan-poll', async () => lan.poll());
-  ipcMain.handle('duel:lan-close', async () => { lan.close(); return true; });
+  ipcMain.handle('duel:lan-close', async (_e, ch) => {
+    if (ch) { lan.closeChan(String(ch)); return true; }
+    lan.close();
+    return true;
+  });
   ipcMain.handle('duel:lan-ip', async () => lan.lanIp());
 
   /* 自动更新检查：向 GitHub 取最新 tag，与当前版本比较 */
