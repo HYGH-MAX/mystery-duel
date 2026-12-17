@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.44.0</title>
+<title>诡秘对抗赛 v1.45.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2579,6 +2579,9 @@ body[data-scr="battle"] #skinfall{display:none !important}
 body.lite #skinfall{display:none !important}
 body.lite #skintone{opacity:.55}
 body.lite #skinveil i{animation:none !important}
+
+/* v1.45 卡面立绘放大到撑满卡片上部（完整不裁切，靠 paintDock 等比适配） */
+.dock .ucard canvas.ucv{width:76px!important;height:74px!important}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -2997,6 +3000,7 @@ function sprPoke(){
   SPR_POKE = true;
   setTimeout(function(){
     SPR_POKE = false;
+    try{ _DOCK_FIT.clear(); }catch(e){}   // 立绘到位后旧包围盒作废
     try{ if(document.querySelector('#ucards .ucard')) paintDock(); }catch(e){}
     try{ if(document.querySelectorAll('#app canvas.cprev').length) paintCodex(); }catch(e){}
   }, 80);
@@ -8340,6 +8344,7 @@ function paintCodex(){
   const cvs = document.querySelectorAll('#app canvas.cprev');
   for(const cv of cvs){
     const pid = cv.dataset.p, seq = +cv.dataset.s;
+    if(!unitSprite(pid, seq)){ sprPoke(); continue; }   // 立绘没解码：留空等重画，别把替身画死
     const st = unitStats(pid, seq);
     const u = {pathId:pid, seq:seq, side:'left', x:0, y:0, st:st, color:PATH_BY_ID[pid].color,
       bob:0, hp:1, maxHp:1, shield:0, stealth:false, noRing:true, noBadge:true,
@@ -9103,6 +9108,46 @@ function bindDockTips(b){
   wrap.addEventListener('mouseleave', ()=>{ if(TIP_EL) TIP_EL.classList.remove('on'); });
 }
 
+const _DOCK_FIT = new Map(); // path|seq -> 立绘在参考画布里的包围盒
+function dockFitBox(path, seq){
+  const key = path + '|' + seq;
+  const hit = _DOCK_FIT.get(key);
+  if(hit) return hit;
+  /* v1.45：立绘没解码完就量包围盒，会把"程序化替身"当成人物缓存下来，卡片从此永远显示残缺替身。
+     这里先确认位图就绪，没就绪就留空并挂 sprPoke，解码完成后重画。 */
+  const probe = unitSprite(path, seq);
+  if(!probe || !probe.width){ sprPoke(); return null; }
+  const st = unitStats(path, seq);
+  const OW = 300, OH = 420, GY = 350, S0 = 44;
+  const off = document.createElement('canvas');
+  off.width = OW; off.height = OH;
+  const octx = off.getContext('2d');
+  const fake = { st:{size:S0/1.12}, pathId:path, seq, color:st.color, side:'left',
+    bob:0, mv:0, hp:1, maxHp:1, noRing:true, noBadge:true, stealth:false, shield:0, x:0, y:0 };
+  octx.save();
+  octx.translate(OW/2, GY);
+  drawUnitNew(octx, fake, 0.7);
+  octx.restore();
+  let x0 = OW, y0 = OH, x1 = 0, y1 = 0;
+  try{
+    const d = octx.getImageData(0, 0, OW, OH).data;
+    for(let y=0;y<OH;y++){
+      const row = y*OW*4;
+      for(let x=0;x<OW;x++){
+        if(d[row + x*4 + 3] > 46){
+          if(x < x0) x0 = x;
+          if(x > x1) x1 = x;
+          if(y < y0) y0 = y;
+          if(y > y1) y1 = y;
+        }
+      }
+    }
+  }catch(e){}
+  if(x1 <= x0 || y1 <= y0){ x0 = 60; x1 = 240; y0 = 40; y1 = 380; }
+  const box = { off, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  _DOCK_FIT.set(key, box);
+  return box;
+}
 function paintDock(){
   const cards = document.querySelectorAll('#ucards .ucard');
   for(const card of cards){
@@ -9110,20 +9155,22 @@ function paintDock(){
     if(!cv) continue;
     const path = card.dataset.path, seq = +card.dataset.seq;
     if(!path || isNaN(seq)) continue;
-    const st = unitStats(path, seq);
+    const box = dockFitBox(path, seq);
+    if(!box) continue;
     const ctx = cv.getContext('2d');
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,cv.width,cv.height);
-    const s = 34;
-    const fake = { st:{size:s/1.12}, pathId:path, seq, color:st.color, side:'left',
-      bob:0, hp:1, maxHp:1, noRing:true, noBadge:true, stealth:false, shield:0 };
-    ctx.save();
-    ctx.translate(cv.width/2, cv.height*0.68);
-    drawUnitNew(ctx, fake, 0.7);
-    ctx.restore();
+    /* v1.45：按立绘实际包围盒等比塞进卡面，任何途径/序列都完整露出来，不再被卡片上沿切掉半截 */
+    const padX = 4, padTop = 3, padBot = 4;
+    const availW = cv.width - padX*2, availH = cv.height - padTop - padBot;
+    const k = Math.min(availW / box.w, availH / box.h);
+    const dw = box.w * k, dh = box.h * k;
+    const dx = (cv.width - dw) / 2;
+    const dy = cv.height - padBot - dh;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(box.off, box.x0, box.y0, box.w, box.h, dx, dy, dw, dh);
   }
 }
-
 function renderDock(b){
   const paths = b.availPath.left;
   let tabs = '';
@@ -13879,7 +13926,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.44.0';
+const APP_VER = '1.45.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
