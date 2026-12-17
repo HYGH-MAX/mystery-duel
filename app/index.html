@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.42.0</title>
+<title>诡秘对抗赛 v1.43.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2390,8 +2390,91 @@ mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),
   .mm2-mini .mm2-card{height:44px!important}
   .mm2{margin-top:20px!important;gap:10px!important}
 }
-</style>
-</head>
+
+
+/* =======================================================================
+   v1.43 外观主题包 / 无尽增益 / 结算贡献
+   ======================================================================= */
+.skingrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:62vh;overflow-y:auto;padding:2px 4px 2px 2px}
+.skinc{border:1px solid rgba(201,168,106,.16);border-radius:14px;padding:11px 12px 12px;background:linear-gradient(180deg,rgba(18,16,30,.88),rgba(10,9,18,.92))}
+.skinc.on{border-color:rgba(201,168,106,.5);box-shadow:inset 0 0 0 1px rgba(201,168,106,.18),0 10px 26px rgba(0,0,0,.45)}
+.skc{width:100%;height:auto;display:block;border-radius:9px;margin-bottom:9px;border:1px solid rgba(255,255,255,.05)}
+.skh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.skh b{white-space:nowrap}
+.skinc .modal .skc{image-rendering:auto}
+#mask .modal.wide{width:min(900px,94vw)}
+.skh b{font-size:15px;letter-spacing:.04em}
+.skh em{font-size:11px;color:#7d7688;font-style:normal}
+.skh .skon{margin-left:auto;font-size:10px;color:#f0d79a;border:1px solid rgba(201,168,106,.45);border-radius:20px;padding:1px 8px;font-style:normal}
+.skd{font-size:11.5px;line-height:1.75;color:#948da0;margin:7px 0 8px;min-height:58px}
+.skt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.skt span{font-size:10px;color:#8f8899;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:2px 8px}
+.ska{display:flex;justify-content:flex-end}
+@media (max-width:900px){.skingrid{grid-template-columns:1fr}.skd{min-height:0}}
+.pkrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+.pkc{border:1px solid rgba(201,168,106,.2);border-radius:12px;padding:10px 11px;cursor:pointer;
+     background:linear-gradient(180deg,rgba(22,19,36,.9),rgba(10,9,18,.94));transition:transform .1s,border-color .15s}
+.pkc:hover{transform:translateY(-2px);border-color:rgba(201,168,106,.55)}
+.pkc .pkt{display:flex;justify-content:space-between;font-size:10px;color:#7d7688;letter-spacing:.08em}
+.pkc .pkn{font-size:16px;margin:6px 0 5px;letter-spacing:.03em}
+.pkc .pkd{font-size:11.5px;line-height:1.7;color:#9b93a8;min-height:56px}
+.pkc .pks{font-size:10px;color:#5f586d;margin-top:6px}
+.pkc.r2{box-shadow:inset 0 0 0 1px rgba(169,139,224,.14)}
+.pkc.r3{box-shadow:inset 0 0 0 1px rgba(224,176,96,.22)}
+.pkgot{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 0}
+.pkgot span{font-size:10.5px;border:1px solid;border-radius:20px;padding:2px 9px}
+.wstats{display:flex;justify-content:center;gap:18px;font-size:11.5px;color:#8b8494;margin:10px 0 2px;flex-wrap:wrap}
+.wstats b{color:#e8d3a0;font-weight:600}
+@media (max-width:820px){.pkrow{grid-template-columns:1fr}}
+.contrib{margin-top:12px;border-top:1px solid rgba(201,168,106,.14);padding-top:10px}
+.contrib .ch{font-size:10.5px;color:#7d7688;letter-spacing:.14em;margin-bottom:7px}
+.contrib .cr{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px}
+.contrib .cn{width:112px;color:#cfc8d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contrib .cb{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden}
+.contrib .cb i{display:block;height:100%;border-radius:3px}
+.contrib .cu{width:126px;text-align:right;color:#8b8494}
+.lupre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 4px}
+.lup{border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:8px 10px;background:rgba(12,11,22,.5)}
+.lup.has{border-color:rgba(201,168,106,.28)}
+.lup b{font-size:11.5px;color:#cfc8d8;letter-spacing:.08em;display:block}
+.lup em{font-size:10px;color:#6f6879;font-style:normal;display:block;margin-top:3px;min-height:14px}
+.lup .lupa{display:flex;gap:6px;margin-top:7px}
+.lup .lupa .btn{flex:1;padding:3px 0;font-size:10.5px;letter-spacing:0}
+@media (max-width:820px){.lupre{grid-template-columns:1fr}}
+.bsec{margin:12px 0 4px}
+.bh{font-size:10.5px;letter-spacing:.14em;color:#7d7688;margin-bottom:8px}
+.brow{display:flex;align-items:center;gap:10px;font-size:11.5px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.022);margin-bottom:5px}
+.bp{width:22px;text-align:center;color:#c9a86a;font-weight:600}
+.bw{width:74px;color:#e8d3a0}
+.bk{width:74px;color:#8b8494}
+.bd{width:54px;color:#6f6879}
+.bp2{margin-left:auto;color:#7d7688}
+.bempty{font-size:11.5px;color:#5f586d;padding:6px 0}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;font-size:11.5px;color:#8b8494}
+.bgrid b{color:#e8d3a0;margin-left:6px}
+.bday{display:flex;gap:6px;flex-wrap:wrap}
+.bday i{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px}
+.bday i.ok{background:rgba(127,189,143,.16);color:#8fd3a5;border:1px solid rgba(127,189,143,.35)}
+.bday i.no{background:rgba(192,80,77,.14);color:#d98b88;border:1px solid rgba(192,80,77,.32)}
+
+/* 主题包：HUD 强调色（血条 / 计时 / 金币） */
+body[data-skin="grey"] .hud .hpfill.hi{background:linear-gradient(90deg,#6d6a86,#d8dae6)!important}
+body[data-skin="grey"] .hud .clock{color:#e2e4f0!important}
+body[data-skin="grey"] .hud .goldline .grow span{color:#dcdff0!important}
+body[data-skin="abyss"] .hud .hpfill.hi{background:linear-gradient(90deg,#245a86,#7fd0ff)!important}
+body[data-skin="abyss"] .hud .clock{color:#a9dcff!important}
+body[data-skin="abyss"] .hud .goldline .grow span{color:#9fd8ff!important}
+body[data-skin="blood"] .hud .hpfill.hi{background:linear-gradient(90deg,#8d1030,#ff86b4)!important}
+body[data-skin="blood"] .hud .clock{color:#ffb0ae!important}
+body[data-skin="blood"] .hud .goldline .grow span{color:#ffb3ab!important}
+body[data-skin="pale"] .hud .hpfill.hi{background:linear-gradient(90deg,#7f8f99,#eef6fb)!important}
+body[data-skin="pale"] .hud .clock{color:#eef6fb!important}
+body[data-skin="pale"] .hud .goldline .grow span{color:#e8f2f8!important}
+@media (max-height:920px){
+  .hub2-right{gap:7px}
+  .hub2-right .rl{padding-top:8px;padding-bottom:8px}
+}
+</style></head>
 <body>
 <div class="bg"></div>
 <div class="sigil"></div>
@@ -4770,9 +4853,91 @@ function dailySpec(){
 /* =======================================================================
    存档
    ======================================================================= */
+/* =======================================================================
+   v1.43 外观主题包（皮肤）
+   -----------------------------------------------------------------------
+   不是单纯换色：每套各有自己的天气层、单位脚下光环、战场光雾与 HUD 强调色。
+   素材全部用 canvas 现场绘制，不额外加载图片。
+   ======================================================================= */
+const SKINS = [
+  { id:'grey', name:'愚者·灰雾', seqName:'源堡的雾', price:0, free:true,
+    accent:'#cfd0e0', accent2:'#8f8ba8', glow:'#e6e6f2',
+    tint:'rgba(176,178,198,0.15)', weather:'mist', ring:'haze', hud:'silver',
+    desc:'低空灰雾贴着战道流动，尘埃从地面浮起，灯火只剩一圈冷白。单位脚下是一层散开的雾环。',
+    tags:['灰雾天气','雾环底光','银灰 HUD'] },
+  { id:'abyss', name:'暴君·深蓝', seqName:'怒海的雨', price:1800,
+    accent:'#5aa8e0', accent2:'#1f4f7a', glow:'#8fd8ff',
+    tint:'rgba(38,96,150,0.20)', weather:'rain', ring:'wave', hud:'abyss',
+    desc:'斜雨压场，湿石反光偏蓝，间歇落雷照亮整个战场。单位脚下是双圈水波，命中溅起蓝色碎光。',
+    tags:['斜雨 + 落雷','水波双环','深蓝 HUD'] },
+  { id:'blood', name:'魔女·血月', seqName:'血月的灰', price:2400,
+    accent:'#d4515a', accent2:'#7a1f28', glow:'#ff7070',
+    tint:'rgba(150,28,38,0.19)', weather:'ember', ring:'rune', hud:'blood',
+    desc:'血色月晕罩住整场，灰烬与火星自地面升腾。单位脚下是缓慢转动的血纹阵，死亡处泛起暗红。',
+    tags:['血月晕光','火星上升','血红 HUD'] },
+  { id:'pale', name:'死神·苍白', seqName:'白骨的风', price:3000,
+    accent:'#dfe6ea', accent2:'#7c8a93', glow:'#f2f7fa',
+    tint:'rgba(214,226,236,0.16)', weather:'snow', ring:'bone', hud:'pale',
+    desc:'雪粒横飞，冷白逆光压住地平线，雾气压得更低。单位脚下是骨白细环，死亡处只留一圈灰白的霜。',
+    tags:['雪粒 + 冷雾','骨白细环','苍白 HUD'] }
+];
+const SKIN_BY_ID = {}; for(const k of SKINS) SKIN_BY_ID[k.id] = k;
+function SKIN_OF(id){ return SKIN_BY_ID[id] || SKINS[0]; }
+
+/* ---------- 无尽 Roguelike：每过一波三选一 ---------- */
+const PERK_TAGS = { eco:'经济', unit:'兵种', trait:'特性', base:'基地', weaken:'压制', risk:'冒险' };
+const PERK_COL = { 1:'#9fb0c6', 2:'#a98be0', 3:'#e0b060' };
+const PERKS = [
+  /* 经济 */
+  { id:'inc1', n:'源质涌流', d:'金币产出 +25%', tag:'eco', r:2, max:4, ap:m=>{ m.inc += 0.25; } },
+  { id:'inc2', n:'金河改道', d:'金币产出 +55%，但基座生命上限 −10%', tag:'eco', r:3, max:2, ap:m=>{ m.inc += 0.55; m.baseHp -= 0.10; } },
+  { id:'bounty', n:'赏金猎手', d:'击杀赏金 +45%', tag:'eco', r:2, max:3, ap:m=>{ m.bounty += 0.45; } },
+  { id:'supply', n:'战地补给', d:'立刻获得 500 金币，之后每波补给 +120', tag:'eco', r:1, max:2, ap:m=>{ m.waveGold += 120; }, inst:b=>{ b.gold.left = Math.min(9999, b.gold.left + 500); } },
+  { id:'cheap', n:'精算', d:'造兵造价 −16%', tag:'eco', r:2, max:3, ap:m=>{ m.cost *= 0.84; } },
+  /* 兵种 */
+  { id:'atk', n:'锋锐', d:'我军攻击 +18%', tag:'unit', r:2, max:5, ap:m=>{ m.atk *= 1.18; } },
+  { id:'hp', n:'坚壁', d:'我军生命 +22%', tag:'unit', r:2, max:5, ap:m=>{ m.hp *= 1.22; } },
+  { id:'spd', n:'疾行', d:'我军移速 +15%', tag:'unit', r:1, max:3, ap:m=>{ m.spd *= 1.15; } },
+  { id:'rate', n:'迅捷', d:'我军攻击间隔 −14%（攻速 +16%）', tag:'unit', r:2, max:4, ap:m=>{ m.rate *= 0.86; } },
+  { id:'cd', n:'余烬', d:'兵种冷却 −22%', tag:'unit', r:2, max:3, ap:m=>{ m.cd *= 0.78; } },
+  { id:'cap', n:'扩编', d:'每个兵种同时在场上限 +1', tag:'unit', r:3, max:2, ap:m=>{ m.cap += 1; } },
+  { id:'range', n:'远视', d:'我军射程 +34', tag:'unit', r:1, max:3, ap:m=>{ m.range += 34; } },
+  { id:'elite', n:'序列偏斜', d:'序列 4–6 的兵攻击 +26%、生命 +18%', tag:'unit', r:3, max:2, ap:m=>{ m.midAtk += 0.26; m.midHp += 0.18; } },
+  /* 战斗特性 */
+  { id:'crit', n:'窥秘', d:'暴击率 +13%，暴击伤害 +30%', tag:'trait', r:2, max:4, ap:m=>{ m.critC += 0.13; m.critM += 0.30; } },
+  { id:'ls', n:'汲血', d:'我军造成伤害的 12% 转为治疗', tag:'trait', r:3, max:3, ap:m=>{ m.ls += 0.12; } },
+  { id:'thorn', n:'荆棘', d:'我军受击反弹 22% 伤害', tag:'trait', r:2, max:2, ap:m=>{ m.thorns += 0.22; } },
+  { id:'boom', n:'殉爆', d:'我军单位死亡时爆炸（45 伤害 / 半径 58）', tag:'trait', r:2, max:3, ap:m=>{ m.boomD += 45; } },
+  { id:'revive', n:'不死者', d:'我军各单位首次死亡以 65% 生命复活', tag:'trait', r:3, max:2, ap:m=>{ m.revive += 1; } },
+  { id:'shield', n:'源性护盾', d:'我军出场自带 28% 生命的护盾', tag:'trait', r:3, max:3, ap:m=>{ m.shield += 0.28; } },
+  /* 基地 */
+  { id:'basehp', n:'基座加固', d:'基座生命上限 +26%，并立刻回复等量', tag:'base', r:2, max:3, ap:m=>{ m.baseHp += 0.26; },
+    inst:b=>{ const add = Math.round(b.hpMax.left*0.26); b.hpMax.left += add; b.hp.left = Math.min(b.hpMax.left, b.hp.left + add); } },
+  { id:'armor', n:'壁垒', d:'基座受到的伤害 −22%', tag:'base', r:2, max:3, ap:m=>{ m.armor += 0.22 * (1 - m.armor); } },
+  { id:'regen', n:'源质回响', d:'基座每秒回复 0.45% 生命上限', tag:'base', r:3, max:3, ap:m=>{ m.regen += 0.0045; } },
+  /* 压制敌方 */
+  { id:'ehp', n:'基座脆化', d:'此后每一波敌方基座生命 −14%', tag:'weaken', r:2, max:3, ap:m=>{ m.enemyHp += 0.14; } },
+  { id:'einc', n:'断供', d:'敌方金币产出 −22%', tag:'weaken', r:2, max:3, ap:m=>{ m.einc += 0.22; } },
+  { id:'eslow', n:'迟滞', d:'敌方出兵节奏再慢 16%', tag:'weaken', r:2, max:2, ap:m=>{ m.enemySlow += 0.16; } },
+  /* 冒险 */
+  { id:'gamble', n:'赌徒之约', d:'立刻 +900 金币，此后每波敌方基座 +10%', tag:'risk', r:3, max:2, ap:m=>{ m.enemyHp -= 0.10; }, inst:b=>{ b.gold.left = Math.min(9999, b.gold.left + 900); } },
+  { id:'glass', n:'玻璃大炮', d:'我军攻击 +40%，生命 −18%', tag:'risk', r:3, max:2, ap:m=>{ m.atk *= 1.40; m.hp *= 0.82; } },
+  { id:'tithe', n:'十一税', d:'立刻 −260 金币，之后金币产出 +35%', tag:'risk', r:2, max:2, ap:m=>{ m.inc += 0.35; }, inst:b=>{ b.gold.left = Math.max(0, b.gold.left - 260); } }
+];
+const PERK_BY_ID = {}; for(const k of PERKS) PERK_BY_ID[k.id] = k;
+function perkMods(ids){
+  const m = { inc:0, bounty:0, waveGold:0, cost:1, cd:1, atk:1, hp:1, spd:1, rate:1, cap:0, range:0,
+              midAtk:0, midHp:0, critC:0, critM:0, ls:0, thorns:0, boomD:0, revive:0, shield:0,
+              baseHp:0, armor:0, regen:0, enemyHp:0, einc:0, enemySlow:0 };
+  for(const id of (ids||[])){
+    const p = PERK_BY_ID[id]; if(!p || !p.ap) continue;
+    try{ p.ap(m); }catch(e){}
+  }
+  return m;
+}
 const SAVE_KEY = 'mystery_duel_saves_v2';
 const BK_KEY = 'mystery_duel_backup_v1';
-const SCHEMA_VER = 3;
+const SCHEMA_VER = 4;
 let MEM = {};
 let LOADED_SLOT_IDX = -1;
 let STORE_FAILED = false;
@@ -4875,6 +5040,13 @@ function loadSaves(){
     if(typeof sl.seasonId !== 'number') sl.seasonId = 0;
     try{ normMeta(sl); }catch(e){}
     if(!sl.lineup || typeof sl.lineup !== 'object' || Array.isArray(sl.lineup)) sl.lineup = {};
+    // v1.43：外观主题、阵容预设、每日挑战历史、无尽本地榜
+    if(typeof sl.skin !== 'string' || !SKIN_BY_ID[sl.skin]) sl.skin = 'grey';
+    if(!sl.skins || typeof sl.skins !== 'object' || Array.isArray(sl.skins)) sl.skins = { grey:1 };
+    sl.skins.grey = 1;
+    if(!Array.isArray(sl.presets)) sl.presets = [];
+    if(!Array.isArray(sl.dailyHist)) sl.dailyHist = [];
+    if(!Array.isArray(sl.endlessTop)) sl.endlessTop = [];
   });
   const idx = (typeof o.slotIdx === 'number') ? o.slotIdx : -1;
   LOADED_SLOT_IDX = (idx >= 0 && idx < arr.length) ? idx : -1;
@@ -4894,6 +5066,7 @@ function newSave(pathId){
     pathId, name:'', gold: 600, known: {[pathId]:[9]}, lineup: {}, story: 0, rank: 0, rankPts: 0,
     transitions: 0, wins: 0, losses: 0, created: Date.now(), lastPlay: Date.now(),
     kills: 0, goldEarned: 0, streak: 0, best: 0, stars: {}, ach: [], pin: false,
+    skin: 'grey', skins: { grey:1 }, presets: [], dailyHist: [], endlessTop: [],
     meta: {lv: 1, exp: 0, pts: 0, tal: {spi:0, pow:0, vit:0, rit:0}}
   };
 }
@@ -5047,6 +5220,13 @@ class Battle {
     // v1.12：战场指令 / 单局增益 / 无尽波次 / 连杀
     this.order = null;                 // {type:'focus'|'hold'|'retreat', t:剩余秒}
     this.buff = cfg.buff || null;      // {id,name,desc}
+    // v1.43：外观主题包 / 无尽 Roguelike 增益
+    this.skin = SKIN_OF(cfg.skin);
+    this.perks = [];
+    this.perkOffer = null;
+    this.pm = perkMods([]);
+    this.byUnit = {};
+    try{ document.body.dataset.skin = this.skin.id; }catch(e){}
     this.wave = 1;
     this.waveT = 0;
     this.waveHold = false;             // 无尽模式：推平一波后停下等玩家选择
@@ -5099,18 +5279,40 @@ class Battle {
     try{ un = !!this.cfg.isUnlocked(p, seq); }catch(e){ un = false; }
     return un ? p : o;
   }
+  /* ---------- v1.43 无尽 Roguelike：波间三选一 ---------- */
+  recalcPerks(){ this.pm = perkMods(this.perks); }
+  perkCount(id){ let n = 0; for(const x of this.perks) if(x === id) n++; return n; }
+  perkChoices(n){
+    const pool = PERKS.filter(p => this.perkCount(p.id) < (p.max || 1));
+    for(let i = pool.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, n || 3).map(p => p.id);
+  }
+  takePerk(id){
+    const p = PERK_BY_ID[id];
+    if(!p || this.perkCount(id) >= (p.max || 1)) return false;
+    this.perks.push(id);
+    try{ if(p.inst) p.inst(this); }catch(e){}
+    this.recalcPerks();
+    this.perkOffer = null;
+    return true;
+  }
+
   costOf(side, pathId, seq){
     const st = unitStats(pathId, seq);
     const bf = this.cfg.buff;
     let v = st.cost;
     if(side==='left' && bf && bf.cost) v *= bf.cost;
+    if(side==='left' && this.pm && this.pm.cost) v *= this.pm.cost;
     return Math.round(v);
   }
   cdOf(side, pathId, seq){
     const st = unitStats(pathId, seq);
     const bf = this.cfg.buff;
-    if(side==='left' && bf && bf.cd) return st.cd*bf.cd;
-    return st.cd;
+    if(side==='left' && bf && bf.cd) return st.cd*bf.cd*(this.pm ? this.pm.cd : 1);
+    return st.cd * (side==='left' && this.pm ? this.pm.cd : 1);
   }
   cdLeft(side, pathId, seq){
     return this.cd[side][pathId+'_'+seq] || 0;
@@ -5143,7 +5345,8 @@ class Battle {
     const st = unitStats(pathId, seq);
     if(this.gold[side] < cost){ if(side==='left') toast('金币不足'); return false; }
     if(this.cdLeft(side,pathId,seq) > 0) return false;
-    if(this.aliveCount(side,pathId,seq) >= st.cap){ if(side==='left') toast('已达该序列同时在场上限'); return false; }
+    const capMax = st.cap + (side==='left' && this.pm ? (this.pm.cap|0) : 0);
+    if(this.aliveCount(side,pathId,seq) >= capMax){ if(side==='left') toast('已达该序列同时在场上限'); return false; }
     this.gold[side] -= cost;
     this.cd[side][pathId+'_'+seq] = this.cdOf(side, pathId, seq);
     this.spawn(side, pathId, seq);
@@ -5236,6 +5439,22 @@ class Battle {
       if(bf.first){ u.firstM = (u.firstM||1)*bf.first; }
     }
     if(side==='left' && this.metaB && this.metaB.atk > 1){ u.atk = Math.round(u.atk * this.metaB.atk); }
+    // v1.43 无尽 Roguelike 增益（仅我方）
+    if(side==='left' && this.pm){
+      const pm = this.pm;
+      if(pm.hp !== 1 || pm.midHp){ const k = pm.hp * ((u.seq >= 4 && u.seq <= 6) ? (1 + pm.midHp) : 1); u.maxHp = Math.round(u.maxHp*k); u.hp = u.maxHp; }
+      if(pm.atk !== 1 || pm.midAtk){ u.atk = Math.round(u.atk * pm.atk * ((u.seq >= 4 && u.seq <= 6) ? (1 + pm.midAtk) : 1)); }
+      if(pm.spd !== 1) u.spd = u.spd * pm.spd;
+      if(pm.rate !== 1) u.interval = Math.max(0.12, u.interval * pm.rate);
+      if(pm.range) u.range = u.range + pm.range;
+      if(pm.critC) u.critC = (u.critC || 0) + pm.critC;
+      if(pm.critM) u.critM = (u.critM || 1) + pm.critM;
+      if(pm.ls) u.ls = (u.ls || 0) + pm.ls;
+      if(pm.thorns) u.thorns = (u.thorns || 0) + pm.thorns;
+      if(pm.boomD){ u.boomD = (u.boomD || 0) + pm.boomD; u.boomR = Math.max(u.boomR || 0, 58); }
+      if(pm.revive && !isMinion) u.revives = Math.max(u.revives || 0, pm.revive);
+      if(pm.shield) u.shield = Math.max(u.shield || 0, Math.round(u.maxHp * pm.shield));
+    }
     this.units.push(u);
     u.spawnT = (isMinion ? 0 : 0.55);
     u.trail = [];
@@ -5364,6 +5583,11 @@ class Battle {
     }
     if(!opt.dot) this.hitStopFor(src, dmg, tgt, opt);
     this.dealt[src.side] += dmg;
+    if(src.side === 'left' && src.pathId && !src.minion){
+      const bk = src.pathId + '_' + src.seq;
+      const bg = this.byUnit[bk] || (this.byUnit[bk] = { d:0, k:0 });
+      bg.d += dmg;
+    }
     // 吸血
     if(src.ls && !opt.noLifesteal){
       const heal = dmg*src.ls;
@@ -5422,9 +5646,15 @@ class Battle {
     }
     // 击杀奖励
     let bounty = u.boss ? u.bounty : Math.round(u.st.cost*0.35 * ((this.cfg.buff && this.cfg.buff.bounty && killerSide==='left') ? this.cfg.buff.bounty : 1) * (this.cfg.bountyMul || 1));
+    if(killerSide === 'left' && this.pm && this.pm.bounty) bounty = Math.round(bounty * (1 + this.pm.bounty));
     this.gold[killerSide] = Math.min(9999, this.gold[killerSide] + bounty);
     if(killer && killer.loot) this.gold[killer.side] = Math.min(9999, this.gold[killer.side]+killer.loot);
     this.kills[killerSide]++;
+    if(killerSide === 'left' && killer && killer.pathId && !killer.minion){
+      const kk = killer.pathId + '_' + killer.seq;
+      const kg = this.byUnit[kk] || (this.byUnit[kk] = { d:0, k:0 });
+      kg.k++;
+    }
     if(u.boss && killerSide==='left') this.bossKilled = (this.bossKilled||0) + 1;
     // 连杀播报（我方连续击杀，4 秒内中断则重置）
     if(killerSide === 'left'){
@@ -5649,10 +5879,12 @@ class Battle {
     if(this.killBanner){ this.killBanner.t -= dt; if(this.killBanner.t<=0) this.killBanner = null; }
     // 金币
     const gm = (this.buff && this.buff.gold ? this.buff.gold : 1) * (this.cfg.incomeMul || 1);
-    let incL = (11 + Math.min(15, this.t*0.025)) * gm * ((this.metaB && this.metaB.inc) || 1);
-    const incR = (this.cfg.enemyIncome + Math.min(12, this.t*0.015)) * (this.cfg.mode==='endless' ? (1 + (this.wave-1)*0.14) : 1);
+    let incL = (11 + Math.min(15, this.t*0.025)) * gm * ((this.metaB && this.metaB.inc) || 1) * (1 + ((this.pm && this.pm.inc) || 0));
+    const incR = (this.cfg.enemyIncome + Math.min(12, this.t*0.015)) * (this.cfg.mode==='endless' ? (1 + (this.wave-1)*0.14) : 1) * (1 - ((this.pm && this.pm.einc) || 0));
     this.gold.left = Math.min(9999, this.gold.left + (this.cfg.mode==='train' ? 999*dt : incL*dt));
     this.gold.right = Math.min(9999, this.gold.right + incR*dt);
+    // v1.43 增益：基座缓慢自愈（只在无尽等长局里意义大）
+    if(this.pm && this.pm.regen) this.hp.left = Math.min(this.hpMax.left, this.hp.left + this.hpMax.left*this.pm.regen*dt);
     // 序列联动：同方场上凑齐 3 / 6 个不同序列，全体攻击 +4% / +8%
     const seenSeq = { left:{}, right:{} };
     let nL = 0, nR = 0;
@@ -5803,7 +6035,8 @@ class Battle {
             let crit=false;
             if(u.critC>0 && Math.random()<u.critC){ mult*=u.critM; crit=true; }
             const dmg = u.atk*mult;
-            this.hp[side] = Math.max(0, this.hp[side]-dmg);
+            const realDmg = (side==='left' && this.pm && this.pm.armor) ? dmg*(1 - this.pm.armor) : dmg;
+            this.hp[side] = Math.max(0, this.hp[side]-realDmg);
             this.camShake = Math.max(this.camShake, crit?4:1.5);
             this.fx.push({t:'dmg', x:bx+rand(-14,14), y:GROUND-rand(40,90), vy:-34, life:.7, max:.7, text:(crit?'✦':'')+Math.round(dmg), color:'#ffb0a0', size: crit?16:12});
             if(u.chainN){} // 对基地不连锁
@@ -5874,6 +6107,7 @@ class Battle {
           if(!this.waveHold){
             this.waveHold = true;
             this.paused = true;
+            if(!this.perkOffer) this.perkOffer = this.perkChoices(3);
             if(window.onWaveHold) window.onWaveHold(this);
             this.armHold();            // 开关开着：10 秒没人动就自动进下一波
           }
@@ -5979,17 +6213,17 @@ class Battle {
   /* 无尽模式：推平一波后敌方基地重建，强度与解锁序列继续上探 */
   nextWave(){
     this.wave++;
-    this.hpMax.right = Math.round(this.hpMax.right*1.24);
+    this.hpMax.right = Math.round(this.hpMax.right * 1.24 * (1 - ((this.pm && this.pm.enemyHp) || 0)));
     this.hp.right = this.hpMax.right;
     // 每波重开：双方清场、冷却归零，重新开始召唤
     for(const u of this.units){ if(!u.dead) u.dead = true; }
     this.cd = {left:{}, right:{}};
     this.projs.length = 0;
     // 补给：玩家固定 +220；敌方按当前收入补一波启动资金
-    this.gold.left = Math.min(9999, this.gold.left + 220);
+    this.gold.left = Math.min(9999, this.gold.left + 220 + ((this.pm && this.pm.waveGold) || 0));
     this.gold.right = Math.max(this.gold.right, Math.round((this.cfg.enemyIncome||9) * 7));
     // 敌方强度递增：出兵更快、决策更准（收入本身已按 14%/波 递增）
-    this.cfg.aiPace = Math.max(0.42, (this.cfg.aiPace||1) * 0.93);
+    this.cfg.aiPace = Math.max(0.42, (this.cfg.aiPace||1) * 0.93 * (1 + ((this.pm && this.pm.enemySlow) || 0)));
     this.cfg.aiSmart = Math.min(0.95, (this.cfg.aiSmart||0.6) + 0.05);
     this.aiTimer = 0.6;
     const _np = this.aiRoster[(this.wave - 1) % this.aiRoster.length];
@@ -6035,6 +6269,10 @@ class Battle {
   }
   holdExpire(){
     if(!this.waveHold || this.over) { this.clearHold(); return; }
+    if(this.perkOffer && this.perkOffer.length){
+      const auto = this.perkOffer[0];
+      if(this.takePerk(auto)) toast('自动选定增益：' + (PERK_BY_ID[auto] ? PERK_BY_ID[auto].n : ''));
+    }
     this.clearHold();
     try{ closeModal(true); }catch(e){}
     this.waveHold = true;
@@ -6353,6 +6591,7 @@ class Battle {
     this.drawBase(ctx, 'left');
     this.drawBase(ctx, 'right');
 
+    skinUnitRings(ctx, this);
     const arr = this.units.filter(u=>!u.dead).slice().sort((a,b)=>a.y-b.y);
     for(const u of arr) this.drawUnit(ctx, u);
 
@@ -6375,6 +6614,8 @@ class Battle {
 
     // 前景层（v1.26）：底部暗雾 + 顶空薄纱 + 两端色温
     scnForeground(ctx, this.t, this.scene, this);
+    // v1.43 主题天气层
+    try{ skinWeatherDraw(ctx, this.skin, this.t, W, H, !!(typeof OPTS !== 'undefined' && OPTS && OPTS.lite)); }catch(e){}
 
     ctx.restore();
 
@@ -7497,10 +7738,99 @@ function pathwayHtml(){
   </section>`;
 }
 
+/* =======================================================================
+   v1.43 外观：主题包购买 / 装备
+   ======================================================================= */
+/* v1.43 本地榜单：无尽波次 / 段位最佳 / 每日挑战 */
+function openBoard(){
+  const s = curSave(); if(!s) return;
+  const top = (s.endlessTop || []).slice().sort(function(a, c){ return c.w - a.w; }).slice(0, 8);
+  const rankRows = top.length ? top.map(function(r, i){
+    const med = i === 0 ? '金' : (i === 1 ? '银' : (i === 2 ? '铜' : (i + 1)));
+    return `<div class="brow"><b class="bp">${med}</b><span class="bw">${r.w} 波</span>
+      <span class="bk">击杀 ${r.k || 0}</span><span class="bd">${r.d || ''}</span>
+      <span class="bp2">${r.p || ''}</span></div>`;
+  }).join('') : '<div class="bempty">还没有无尽记录，去打一局</div>';
+  const hist = (s.dailyHist || []).slice(-14);
+  const cells = hist.length ? hist.map(function(h){
+    return `<i class="${h.ok ? 'ok' : 'no'}" title="${h.d} · ${h.ok ? '通过' : '未通过'}">${h.ok ? '✓' : '✗'}</i>`;
+  }).join('') : '<span class="bempty">还没有每日挑战记录</span>';
+  const rk = RANKS[rankIndexOf(s)] || RANKS[0];
+  const rkb = RANKS[Math.max(0, Math.min(RANKS.length - 1, s.rankBest || 0))] || rk;
+  openModal(`<h2 style="font-size:21px;color:#e8d3a0">本地榜单</h2>
+    <div class="sub">只记在本机存档里 · 不走网络</div>
+    <div class="bsec"><div class="bh">无尽试炼 · 最好 8 局</div>${rankRows}</div>
+    <div class="bsec"><div class="bh">人机段位</div>
+      <div class="bgrid">
+        <span>当前段位 <b>${rk.title}</b></span>
+        <span>段位最佳 <b>${rkb.title}</b></span>
+        <span>赛季积分 <b>${s.seasonPts || 0}</b></span>
+        <span>累计场次 <b>${(s.wins || 0) + (s.losses || 0)}</b></span>
+      </div></div>
+    <div class="bsec"><div class="bh">每日挑战 · 近 ${hist.length || 0} 次</div><div class="bday">${cells}</div></div>
+    <div class="acts"><button class="btn ghost" data-act="closeModal">关 闭</button></div>`);
+}
+
+function openSkin(){
+  const s = curSave(); if(!s) return;
+  const owned = s.skins || { grey:1 };
+  const cards = SKINS.map(function(k){
+    const has = !!owned[k.id];
+    const on = (s.skin || 'grey') === k.id;
+    return `<div class="skinc ${on ? 'on' : ''}" data-id="${k.id}">
+      <canvas class="skc" width="330" height="178" data-skinprev="${k.id}"></canvas>
+      <div class="skh"><b style="color:${k.accent}">${k.name}</b><em>${k.seqName}</em>${on ? '<i class="skon">已装备</i>' : ''}</div>
+      <div class="skd">${k.desc}</div>
+      <div class="skt">${k.tags.map(function(t){ return '<span>' + t + '</span>'; }).join('')}</div>
+      <div class="ska">${on
+        ? '<button class="btn small ghost" disabled>使用中</button>'
+        : (has ? '<button class="btn small" data-act="skinEquip" data-id="' + k.id + '">装 备</button>'
+               : '<button class="btn small ' + (s.gold >= k.price ? '' : 'ghost') + '" data-act="skinBuy" data-id="' + k.id + '">' + fmt(k.price) + ' 金币</button>')}
+      </div>
+    </div>`;
+  }).join('');
+  openModal(`<h2 style="font-size:21px;color:#e8d3a0">外观 · 主题包</h2>
+    <div class="sub">每套都换掉战场天气、单位脚下光环与整体色调，不是单纯染色 · 当前金币 ${fmt(s.gold)}</div>
+    <div class="skingrid">${cards}</div>
+    <div class="acts"><button class="btn ghost" data-act="closeModal">关 闭</button></div>`);
+  try{ const md = document.querySelector('#mask .modal'); if(md) md.classList.add('wide'); }catch(e){}
+  setTimeout(function(){
+    const list = document.querySelectorAll('[data-skinprev]');
+    for(let i=0;i<list.length;i++){
+      try{ paintSkinPreview(list[i], list[i].dataset.skinprev); }catch(e){}
+    }
+  }, 24);
+}
+function equipSkin(id){
+  const s = curSave(); if(!s || !SKIN_BY_ID[id]) return;
+  if(!(s.skins && s.skins[id])){ toast('还没拥有这套主题'); return; }
+  s.skin = id; saveAll(state.slots);
+  try{ document.body.dataset.skin = id; }catch(e){}
+  SFX.click(); openSkin(); toast('已装备「' + SKIN_BY_ID[id].name + '」');
+  if(state.view === 'hub'){ try{ render(); }catch(e){} }
+}
+function buySkin(id){
+  const s = curSave(); if(!s || !SKIN_BY_ID[id]) return;
+  const k = SKIN_BY_ID[id];
+  if(s.skins && s.skins[id]){ equipSkin(id); return; }
+  if(s.gold < k.price){ toast('金币不足，还需要 ' + fmt(k.price - s.gold)); return; }
+  s.gold -= k.price;
+  s.skins = s.skins || { grey:1 };
+  s.skins[id] = 1;
+  s.skin = id;
+  saveAll(state.slots);
+  try{ document.body.dataset.skin = id; }catch(e){}
+  SFX.win ? SFX.win() : SFX.click();
+  openSkin(); toast('已购入并装备「' + k.name + '」');
+  if(state.view === 'hub'){ try{ render(); }catch(e){} }
+}
+
 function hubHtml(){
+
   const s = curSave();
   if(!s) return savesHtml();
   const p = PATH_BY_ID[s.pathId];
+  try{ document.body.dataset.skin = s.skin || 'grey'; }catch(e){}
   try{ if(typeof checkAch === 'function') checkAch(s); }catch(e){}
   const known = s.known[s.pathId] || [9];
   const total = Object.keys(s.known||{}).reduce((a,k)=>a+((s.known[k]||[]).length),0);
@@ -7609,6 +7939,9 @@ function hubHtml(){
               <div class="hmr" data-act="lineup">
                 <i>阵</i><u><b>阵 容 编 排</b><em>${lineupCount(s) ? lineupCount(s) + ' 格混编' : '自由混编'}</em></u><span class="a">›</span>
               </div>
+              <div class="hmr" data-act="skins">
+                <i>貌</i><u><b>外 观</b><em>${(SKIN_BY_ID[s.skin] || SKINS[0]).name} · ${Object.keys(s.skins || {grey:1}).length}/4 已拥有</em></u><span class="a">›</span>
+              </div>
               <div class="hmr" data-act="toAch">
                 <i>成</i><u><b>成 就</b><em>${achN} / ${achAll}</em></u><span class="a">›</span>
               </div>
@@ -7675,6 +8008,7 @@ function hubHtml(){
           ${row('toGrowth','升','非凡成长', '跨局永久：开场金币、攻击、基座', 'Lv.' + m.lv, '#c9a86a')}
           ${row('toTroops','兵','兵种解锁', `全途径已解锁 ${total} / ${knownN*10}`, `本途径 ${known.length}/10`, '#7fbd8f')}
           ${row('toCodex','典','途径图鉴', '22 条途径 × 10 个序列立绘', '22 途径', '#d9a35b')}
+          ${row('toBoard','榜','本地榜单', '无尽波次 · 段位最佳 · 每日挑战', (s.endlessTop && s.endlessTop.length ? 'TOP ' + s.endlessTop.length : '空'), '#c9a86a')}
         </aside>
 
       </div>
@@ -8096,6 +8430,19 @@ function renderLineup(){
         <div class="lu-pool">${pool}</div>
       </div>
     </div>
+    <div class="lupre">${[0,1,2].map(function(i){
+      const pr = (s.presets || [])[i];
+      const pn = pr ? ((PATH_BY_ID[pr.own] || {}).name || '') : '';
+      const mix = pr && pr.lineup && pr.lineup[pr.own] ? Object.keys(pr.lineup[pr.own]).length : 0;
+      return `<div class="lup ${pr ? 'has' : ''}">
+        <b>预设 ${i + 1}</b>
+        <em>${pr ? pn + ' · ' + mix + ' 格混编' : '空'}</em>
+        <div class="lupa">
+          <button class="btn small ghost" data-act="preSave" data-i="${i}">存当前</button>
+          <button class="btn small" data-act="preLoad" data-i="${i}" ${pr ? '' : 'disabled'}>套 用</button>
+        </div>
+      </div>`;
+    }).join('')}</div>
     <div class="acts">
       <button class="btn ghost" data-act="luReset">还原本途径</button>
       <button class="btn" data-act="luDone">完 成</button>
@@ -10407,6 +10754,293 @@ function scnAmbience(ctx, t, sc){
 }
 
 /* 前景层：压在地面下的暗雾 + 顶空薄纱 + 两端色温，让中景"亮起来" */
+/* =======================================================================
+   v1.43 外观主题包：天气层 / 单位光环 / 预览图
+   -----------------------------------------------------------------------
+   每套主题都有自己的场地语言：灰雾是贴地雾带 + 浮尘，深蓝是斜雨 + 落雷 +
+   湿石反光，血月是月晕 + 上升火星，苍白是雪粒 + 冷雾。全部 canvas 现画。
+   ======================================================================= */
+function _skHash(i){ const x = Math.sin(i*127.1 + 311.7)*43758.5453; return x - Math.floor(x); }
+
+function skinWeatherDraw(ctx, skin, t, w, h, lite){
+  if(!skin) return;
+  const id = skin.weather;
+  const q = lite ? 0.5 : 1;
+  ctx.save();
+  // 整幅色罩：先把场地的色温统一，再叠天气
+  if(skin.tint){ ctx.fillStyle = skin.tint; ctx.fillRect(0, 0, w, h); }
+  if(id === 'mist'){
+    for(let k=0;k<3;k++){
+      const yy = h*(0.46 + k*0.17);
+      const g = ctx.createLinearGradient(0, yy - h*0.11, 0, yy + h*0.11);
+      g.addColorStop(0,'rgba(208,210,226,0)');
+      g.addColorStop(.5,'rgba(212,214,230,'+(0.085 + k*0.022)+')');
+      g.addColorStop(1,'rgba(208,210,226,0)');
+      ctx.fillStyle = g;
+      const dx = Math.sin(t*0.16 + k*1.7)*w*0.02;
+      ctx.fillRect(-40 + dx, yy - h*0.11, w + 80, h*0.22);
+    }
+    // 缓慢横移的絮团
+    for(let k=0;k<7;k++){
+      const s1 = _skHash(k+201), s2 = _skHash(k+9);
+      const x = ((s1*(w+300) + t*(9 + s2*10)) % (w+300)) - 150;
+      const y = h*(0.44 + s2*0.46);
+      const rg = ctx.createRadialGradient(x, y, 1, x, y, 90 + s1*80);
+      rg.addColorStop(0,'rgba(222,224,238,.10)');
+      rg.addColorStop(1,'rgba(222,224,238,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.ellipse(x, y, 90 + s1*80, 26 + s2*20, 0, 0, 6.283); ctx.fill();
+    }
+    const cnt = Math.round(72*q);
+    for(let i=0;i<cnt;i++){
+      const s1 = _skHash(i), s2 = _skHash(i+77);
+      const x = ((s1*w + t*(4 + s2*7)) % (w+60)) - 30;
+      const y = h*(0.34 + s2*0.60) - ((t*(3 + s1*6) + i*19) % (h*0.55));
+      ctx.globalAlpha = 0.16 + 0.22*Math.abs(Math.sin(t*1.1 + i));
+      ctx.fillStyle = '#f2f2fa';
+      ctx.beginPath(); ctx.arc(x, y, 1.0 + s1*1.6, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if(id === 'rain'){
+    // 湿石反光：贴地横向亮条
+    for(let k=0;k<7;k++){
+      const y = h*(0.80 + k*0.026);
+      ctx.fillStyle = 'rgba(112,178,232,'+(0.05 + k*0.012)+')';
+      ctx.fillRect(0, y, w, 1.4);
+    }
+    // 贴地湿光
+    const wg = ctx.createLinearGradient(0, h*0.74, 0, h);
+    wg.addColorStop(0,'rgba(112,178,232,.16)');
+    wg.addColorStop(1,'rgba(112,178,232,0)');
+    ctx.fillStyle = wg; ctx.fillRect(0, h*0.74, w, h*0.26);
+    const cnt = Math.round(136*q);
+    ctx.strokeStyle = 'rgba(168,222,255,.42)'; ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    for(let i=0;i<cnt;i++){
+      const s1 = _skHash(i+13), s2 = _skHash(i+91);
+      const x = ((s1*(w+180) - t*(300 + s2*260)) % (w+180)) + 90;
+      const y = ((s2*h + t*(520 + s1*300)) % (h + 120)) - 40;
+      ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 20 + s1*10);
+    }
+    ctx.stroke();
+    // 落雷
+    const ph = t % 8.4;
+    if(ph < 0.20){
+      const a = 1 - ph/0.20;
+      ctx.fillStyle = 'rgba(168,214,255,'+(0.30*a)+')';
+      ctx.fillRect(0, 0, w, h);
+      // 折线闪电
+      ctx.strokeStyle = 'rgba(226,246,255,'+(0.85*a)+')'; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      let bx = w*(0.62 + 0.06*Math.sin(t*3)), by = 0;
+      ctx.moveTo(bx, by);
+      for(let k=1;k<=7;k++){
+        bx += (_skHash(k+Math.floor(t))-0.5)*90;
+        by = h*(k/7)*0.66;
+        ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+    }
+  } else if(id === 'ember'){
+    // 血色月晕
+    const mx = w*0.72, my = h*0.14;
+    const g = ctx.createRadialGradient(mx, my, 1, mx, my, w*0.30);
+    g.addColorStop(0,'rgba(214,64,70,.22)');
+    g.addColorStop(.45,'rgba(168,34,44,.10)');
+    g.addColorStop(1,'rgba(140,20,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, w*0.30, 0, 6.283); ctx.fill();
+    // 月亮实体
+    const mg = ctx.createRadialGradient(mx, my, 1, mx, my, 62);
+    mg.addColorStop(0,'rgba(255,196,186,.55)');
+    mg.addColorStop(.62,'rgba(226,108,102,.34)');
+    mg.addColorStop(1,'rgba(180,52,56,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 62, 0, 6.283); ctx.fill();
+    // 地面脉冲
+    const pl = (Math.sin(t*0.7)*0.5 + 0.5);
+    ctx.strokeStyle = 'rgba(230,90,90,'+(0.06 + pl*0.10).toFixed(3)+')';
+    ctx.lineWidth = 2;
+    for(let k=0;k<5;k++){
+      const y = h*(0.76 + k*0.05);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    const cnt = Math.round(96*q);
+    for(let i=0;i<cnt;i++){
+      const s1 = _skHash(i+31), s2 = _skHash(i+7);
+      const x = (s1*w + Math.sin(t*0.7 + i)*10) % w;
+      const y = h - ((t*(16 + s2*38) + i*23) % (h*0.9));
+      const a = 0.34 + 0.50*Math.abs(Math.sin(t*2.2 + i*1.3));
+      const r = 1.5 + s1*2.4;
+      ctx.fillStyle = 'rgba(255,'+Math.round(110 + s2*70)+',70,'+a.toFixed(3)+')';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    }
+  } else if(id === 'snow'){
+    const cnt = Math.round(112*q);
+    for(let i=0;i<cnt;i++){
+      const s1 = _skHash(i+41), s2 = _skHash(i+3);
+      const x = ((s1*w + t*(18 + s2*20) + Math.sin(t*0.9 + i)*8) % (w+40)) - 20;
+      const y = ((s2*h + t*(22 + s1*26)) % (h+40)) - 20;
+      ctx.globalAlpha = 0.26 + 0.34*Math.abs(Math.sin(t*0.8 + i*0.7));
+      ctx.fillStyle = '#f4faff';
+      ctx.beginPath(); ctx.arc(x, y, 1.1 + s1*1.9, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // 冷雾压在地平线上
+    const g = ctx.createLinearGradient(0, h*0.50, 0, h);
+    g.addColorStop(0,'rgba(206,220,232,0)');
+    g.addColorStop(1,'rgba(206,220,232,.17)');
+    ctx.fillStyle = g; ctx.fillRect(0, h*0.50, w, h*0.50);
+    // 四周结霜
+    const vg = ctx.createRadialGradient(w*0.5, h*0.55, h*0.30, w*0.5, h*0.55, h*0.92);
+    vg.addColorStop(0,'rgba(226,238,246,0)');
+    vg.addColorStop(1,'rgba(226,238,246,.14)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+  }
+  ctx.restore();
+}
+
+let _HZ = null;
+function _skinHazeSpr(){
+  if(_HZ) return _HZ;
+  try{
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 64;
+    const c = cv.getContext('2d');
+    c.save();
+    c.translate(64, 32); c.scale(1, 0.5);
+    const g = c.createRadialGradient(0, 0, 1, 0, 0, 64);
+    g.addColorStop(0,'rgba(216,218,234,.26)');
+    g.addColorStop(.55,'rgba(202,204,224,.10)');
+    g.addColorStop(1,'rgba(202,204,224,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, 64, 0, 6.283); c.fill();
+    c.restore();
+    _HZ = cv;
+  }catch(e){ _HZ = null; }
+  return _HZ;
+}
+
+/* 单位脚下的主题光环：雾环 / 水波双圈 / 血纹阵 / 骨白细环 */
+function skinUnitRings(ctx, b){
+  const sk = b.skin; if(!sk) return;
+  const t = b.t || 0;
+  const style = sk.ring;
+  for(const u of b.units){
+    if(u.dead || u.minion) continue;
+    const r = (u.st ? u.st.size : 14) * 0.62 * (u.sizeMul || 1);
+    const gy = u.y + 2;
+    ctx.save();
+    if(style === 'haze'){
+      const spr = _skinHazeSpr();
+      if(spr) ctx.drawImage(spr, u.x - r*1.9, gy - r*0.72, r*3.8, r*1.44);
+    } else if(style === 'wave'){
+      for(let k=0;k<2;k++){
+        const ph = ((t*0.55 + k*0.5) % 1);
+        ctx.strokeStyle = 'rgba(104,186,236,'+(0.32*(1 - ph)).toFixed(3)+')';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(u.x, gy, r*(1.05 + ph*0.9), r*(0.40 + ph*0.34), 0, 0, 6.283); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(146,216,255,.28)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(u.x, gy, r*1.02, r*0.38, 0, 0, 6.283); ctx.stroke();
+    } else if(style === 'rune'){
+      ctx.fillStyle = 'rgba(214,74,86,.09)';
+      ctx.beginPath(); ctx.ellipse(u.x, gy, r*1.3, r*0.5, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(220,84,96,.40)'; ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 9]); ctx.lineDashOffset = -(t*22) % 14;
+      ctx.beginPath(); ctx.ellipse(u.x, gy, r*1.3, r*0.5, 0, 0, 6.283); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = 'rgba(228,240,246,.32)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(u.x, gy, r*1.14, r*0.43, 0, 0, 6.283); ctx.stroke();
+      for(let k=0;k<4;k++){
+        const a = k*Math.PI/2 + 0.42;
+        ctx.beginPath();
+        ctx.moveTo(u.x + Math.cos(a)*r*1.14, gy + Math.sin(a)*r*0.43);
+        ctx.lineTo(u.x + Math.cos(a)*r*1.48, gy + Math.sin(a)*r*0.56);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+/* 外观页里的小预览：同一套天气函数直接画到缩略画布上 */
+function paintSkinPreview(cv, skinId){
+  const c = (typeof cv === 'string') ? document.getElementById(cv) : cv;
+  if(!c) return;
+  const sk = SKIN_OF(skinId);
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,w,h);
+  const g = ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#0c0b19'); g.addColorStop(1,'#060510');
+  ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+  // 地面与五条战道
+  ctx.fillStyle = 'rgba(255,255,255,.028)';
+  ctx.fillRect(0, h*0.70, w, h*0.30);
+  for(let i=0;i<5;i++){
+    const y = h*(0.74 + i*0.055);
+    ctx.strokeStyle = 'rgba(201,168,106,.10)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  // 双核心
+  const base = (x, col) => {
+    const gg = ctx.createRadialGradient(x, h*0.74, 1, x, h*0.74, h*0.42);
+    gg.addColorStop(0, hexA(col, .34)); gg.addColorStop(1, hexA(col, 0));
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, h*0.74, h*0.42, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(10,9,18,.92)';
+    ctx.beginPath();
+    ctx.moveTo(x - h*0.07, h*0.74);
+    ctx.lineTo(x - h*0.045, h*0.34);
+    ctx.lineTo(x + h*0.045, h*0.34);
+    ctx.lineTo(x + h*0.07, h*0.74);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = hexA(col, .55); ctx.lineWidth = 1.4; ctx.stroke();
+  };
+  base(w*0.10, '#e2c98f');
+  base(w*0.90, '#c0504d');
+  // 中间两个单位 + 主题光环
+  const fake = [
+    { x: w*0.36, y: h*0.80, size: h*0.16 },
+    { x: w*0.55, y: h*0.86, size: h*0.13 }
+  ];
+  const t = 2.2;
+  for(const f of fake){
+    const r = f.size*0.62;
+    ctx.save();
+    if(sk.ring === 'haze'){
+      const gg = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, r*2.0);
+      gg.addColorStop(0,'rgba(216,218,234,.22)'); gg.addColorStop(1,'rgba(202,204,224,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(f.x, f.y, r*2.0, r*0.8, 0, 0, 6.283); ctx.fill();
+    } else if(sk.ring === 'wave'){
+      ctx.strokeStyle = 'rgba(104,186,236,.42)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, r*1.5, r*0.58, 0, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = 'rgba(146,216,255,.24)';
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, r*2.1, r*0.8, 0, 0, 6.283); ctx.stroke();
+    } else if(sk.ring === 'rune'){
+      ctx.fillStyle = 'rgba(214,74,86,.12)';
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, r*1.6, r*0.62, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(220,84,96,.55)'; ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 8]);
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, r*1.6, r*0.62, 0, 0, 6.283); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = 'rgba(228,240,246,.45)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, r*1.5, r*0.58, 0, 0, 6.283); ctx.stroke();
+    }
+    ctx.restore();
+    // 单位剪影
+    ctx.fillStyle = 'rgba(12,11,20,.95)';
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - f.size*0.62, f.size*0.20, f.size*0.44, 0, 0, 6.283);
+    ctx.fill();
+    ctx.strokeStyle = hexA(sk.accent, .75); ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  skinWeatherDraw(ctx, sk, t, w, h, false);
+  // 主题色调压一层
+  ctx.fillStyle = sk.tint; ctx.fillRect(0, 0, w, h);
+}
+
 function scnForeground(ctx, t, sc, b){
   // 底部近处空气
   const g = ctx.createLinearGradient(0, H - 140, 0, H);
@@ -11804,6 +12438,7 @@ function baseCfg(){
     enemyName: '', enemyPath: s.pathId, enemyTier: 9, enemyIncome: 8,
     baseHp: 3200, reward: 200, aiSmart: .6, aiPace: 1,
     lineup: JSON.parse(JSON.stringify(lineupOf(s))),
+    skin: s.skin || 'grey',
     metaB: metaBonus(s),
     mode:'story', stage:0, title:''
   };
@@ -12127,18 +12762,35 @@ window.onWaveHold = function(b){
   if(!b || b.over) return;
   const w = b.wave || 1;
   const reward = Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28));
+  const off = (b.perkOffer || []).slice();
+  const got = (b.perks || []).map(function(id){ return PERK_BY_ID[id]; }).filter(Boolean);
+  const card = function(id){
+    const p = PERK_BY_ID[id];
+    if(!p) return '';
+    const cur = b.perkCount(id), mx = p.max || 1;
+    return `<div class="pkc r${p.r}" data-act="perkPick" data-id="${id}">
+      <div class="pkt"><span>${p.r === 3 ? '史诗' : (p.r === 2 ? '稀有' : '常见')}</span><em>${PERK_TAGS[p.tag] || ''}</em></div>
+      <div class="pkn" style="color:${PERK_COL[p.r] || '#c9a86a'}">${p.n}</div>
+      <div class="pkd">${p.d}</div>
+      <div class="pks">${cur ? '已持有 ' + cur + ' / ' + mx : (mx > 1 ? '可叠 ' + mx + ' 层' : '单次生效')}</div>
+    </div>`;
+  };
   openModal(`<h2 style="font-size:22px;color:#c9a86a">第 ${w} 波 已通过</h2>
-    <div class="sub">无尽试炼 · 敌方基座已被推平</div>
-    <div class="statline"><span>本局击杀</span><b>${b.kills.left}</b></div>
-    <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
-    <div class="statline"><span>当前金币</span><b>${Math.floor(b.gold.left)}</b></div>
-    <div style="font-size:11.5px;color:#8b8494;text-align:center;line-height:1.9;margin:10px 0 2px">
-      下一波：敌方基座 <b style="color:#c9a86a">+24%</b>，出兵更快、决策更准<br>
-      开场双方清场，各自重新召唤<br>
-      <span style="color:#6d6678">现在收手，按 ${w} 波结算约 ${reward} 金币</span></div>
+    <div class="sub">无尽试炼 · 敌方基座已被推平${off.length ? ' · 选一项增益再进下一波' : ''}</div>
+    <div class="wstats">
+      <span>击杀 <b>${b.kills.left}</b></span>
+      <span>剩余基地 <b>${Math.ceil(b.hp.left)}</b> / ${b.hpMax.left}</span>
+      <span>当前金币 <b>${Math.floor(b.gold.left)}</b></span>
+      <span>已得增益 <b>${got.length}</b></span>
+    </div>
+    ${got.length ? `<div class="pkgot">${got.map(function(p){ const c = PERK_COL[p.r] || '#c9a86a'; return '<span style="border-color:' + c + '55;color:' + c + '">' + p.n + '</span>'; }).join('')}</div>` : ''}
+    ${off.length ? `<div class="pkrow">${off.map(card).join('')}</div>` : ''}
+    <div style="font-size:10.5px;color:#5f586d;text-align:center;line-height:1.8;margin:10px 0 2px">
+      下一波：敌方基座 <b style="color:#c9a86a">+24%</b>，出兵更快、决策更准 · 开场双方清场<br>
+      <span>现在收手，按 ${w} 波结算约 ${reward} 金币</span></div>
     <div class="wavecd ${OPTS.autoWave ? '' : 'off'}" id="waveCd">
       ${OPTS.autoWave
-        ? `<div class="wct"><b id="waveCdNum">${(b.holdLeft || 10).toFixed(1)}</b> 秒后自动进入第 ${w + 1} 波</div>
+        ? `<div class="wct"><b id="waveCdNum">${(b.holdLeft || 10).toFixed(1)}</b> 秒后自动进入第 ${w + 1} 波${off.length ? '（自动取第一项增益）' : ''}</div>
            <div class="wcbar"><i id="waveCdBar" style="width:${Math.round((1 - (b.holdLeft || 10) / 10) * 100)}%"></i></div>`
         : '<div class="wct">自动进波已关闭 · 会一直等你决定</div>'}
     </div>
@@ -12191,6 +12843,12 @@ window.onBattleEnd = function(win, b){
       const w = b.wave || 1;
       if(!s.endlessBest || w > s.endlessBest){ s.endlessBest = w; first = true; }
       s.endlessRuns = (s.endlessRuns||0) + 1;
+      if(!Array.isArray(s.endlessTop)) s.endlessTop = [];
+      const _d = new Date();
+      s.endlessTop.push({ w:w, k:(b.kills.left||0), p:((PATH_BY_ID[s.pathId]||{}).name || ''),
+        d:(_d.getMonth()+1) + '/' + _d.getDate() });
+      s.endlessTop.sort(function(a, c){ return c.w - a.w; });
+      if(s.endlessTop.length > 10) s.endlessTop = s.endlessTop.slice(0, 10);
     }
     if(win){ if(!practice){ s.streak = (s.streak||0) + 1; s.best = Math.max(s.best||0, s.streak); } }
     else { if(!practice) s.streak = 0; }
@@ -12222,11 +12880,17 @@ window.onBattleEnd = function(win, b){
       if(cfg.mode==='rank' && !practice){
         s.rankAllWins = s.rankAllWins || {};
         s.rankAllWins[rankIndexOf(s)] = 1;
+        s.rankBest = Math.max(s.rankBest || 0, s.rank);
         if(Object.keys(s.rankAllWins).length >= 10) s.rankAll = true;
       }
     } else {
       s.losses++;
       if(cfg.mode==='rank' && !practice) s.rankPts = Math.max(0, (s.rankPts||0) - 1);
+    }
+    if(cfg.mode === 'daily' && !cfg.practice){
+      if(!Array.isArray(s.dailyHist)) s.dailyHist = [];
+      s.dailyHist.push({ d: (cfg.daily && cfg.daily.key) || dayKey(), ok: win ? 1 : 0, rw: reward });
+      if(s.dailyHist.length > 40) s.dailyHist = s.dailyHist.slice(-40);
     }
     saveAll(state.slots);
     newAch = checkAch(s);
@@ -12261,6 +12925,23 @@ window.onBattleEnd = function(win, b){
     ${metaLine}
     ${tipMsg}
     ${(b.series && b.series.length>2) ? '<div class="chart"><canvas id="resChart" width="600" height="168"></canvas><div class="chart-lg"><i class="c1">我方战线</i><i class="c2">敌方战线</i><i class="c3">兵力差</i></div></div>' : ''}
+    ${(function(){
+      const rows = Object.keys(b.byUnit || {}).map(function(k){
+        const o = b.byUnit[k]; const pid = k.split('_')[0], sq = +k.split('_')[1];
+        let nm = pid, pc = '#c9a86a';
+        try{ nm = unitStats(pid, sq).name; }catch(e){}
+        try{ pc = (PATH_BY_ID[pid] || {}).color || pc; }catch(e){}
+        return { n:nm + ' · 序列 ' + sq, p:pc, d:o.d || 0, k:o.k || 0 };
+      }).sort(function(x, y){ return y.d - x.d; }).slice(0, 5);
+      if(!rows.length) return '';
+      const mx = rows[0].d || 1;
+      return '<div class="contrib"><div class="ch">单 位 贡 献 · 伤害前五</div>' + rows.map(function(r){
+        const w2 = Math.max(3, Math.round(r.d / mx * 100));
+        return '<div class="cr"><span class="cn" style="color:' + r.p + '">' + r.n + '</span>'
+          + '<span class="cb"><i style="width:' + w2 + '%;background:linear-gradient(90deg,' + r.p + '55,' + r.p + ')"></i></span>'
+          + '<span class="cu">' + fmt(Math.round(r.d)) + ' 伤 · ' + r.k + ' 杀</span></div>';
+      }).join('') + '</div>';
+    })()}
     ${(newAch && newAch.length) ? '<div class="ach-get">成就达成 · '+newAch.map(function(a){return a.n;}).join(' · ')+'</div>' : ''}
     <div class="acts">
       <button class="btn ghost" data-act="toHub">返 回</button>
@@ -12499,11 +13180,48 @@ function onAct(ev){
   else if(act==='codexPick'){ state.codexPath = t.dataset.id; SFX.click(); render(); }
   else if(act==='toTroops'){ SFX.click(); openTroops(); }
   else if(act==='lineup'){ SFX.click(); openLineup(); }
+  else if(act==='skins'){ SFX.click(); openSkin(); }
+  else if(act==='skinEquip'){ equipSkin(t.dataset.id); }
+  else if(act==='skinBuy'){ buySkin(t.dataset.id); }
+  else if(act==='toBoard'){ SFX.click(); openBoard(); }
+  else if(act==='perkPick'){
+    const wb = state.battle;
+    const id = t.dataset.id;
+    if(!wb || wb.over || !id) return;
+    const ok = wb.takePerk(id);
+    const pp = PERK_BY_ID[id];
+    if(ok){
+      SFX.click();
+      try{ if(wb.skin && wb.skin.id) 0; }catch(e){}
+      toast('获得增益 · ' + (pp ? pp.n : id));
+    } else {
+      toast('已达可叠上限');
+    }
+    if(window.onWaveHold) window.onWaveHold(wb);
+  }
   else if(act==='luClear'){
     const s2 = curSave();
     setSlotPath(s2, s2.pathId, +t.dataset.seq, s2.pathId);
     const bb = state.battle; if(bb && !bb.over) renderDock(bb);
     renderLineup(); SFX.click();
+  }
+  else if(act==='preSave'){
+    const s2 = curSave(); if(!s2) return;
+    const i = +t.dataset.i;
+    if(!Array.isArray(s2.presets)) s2.presets = [];
+    s2.presets[i] = { own: s2.pathId, lineup: JSON.parse(JSON.stringify(lineupOf(s2))), at: Date.now() };
+    saveAll(state.slots);
+    SFX.click(); renderLineup(); toast('已存为预设 ' + (i + 1));
+  }
+  else if(act==='preLoad'){
+    const s2 = curSave(); if(!s2) return;
+    const i = +t.dataset.i;
+    const pr = (s2.presets || [])[i];
+    if(!pr){ toast('这个预设还是空的'); return; }
+    s2.lineup = JSON.parse(JSON.stringify(pr.lineup || {}));
+    saveAll(state.slots);
+    SFX.click(); renderLineup();
+    toast('已套用预设 ' + (i + 1) + (pr.own !== s2.pathId ? '（该预设属于其他主途径）' : ''));
   }
   else if(act==='luDone'){
     SFX.click(); closeModal();
@@ -12632,7 +13350,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.42.0';
+const APP_VER = '1.43.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
