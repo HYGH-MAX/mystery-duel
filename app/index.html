@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.45.1</title>
+<title>诡秘对抗赛 v1.46.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2580,8 +2580,8 @@ body.lite #skinfall{display:none !important}
 body.lite #skintone{opacity:.55}
 body.lite #skinveil i{animation:none !important}
 
-/* v1.45 卡面立绘放大到撑满卡片上部（完整不裁切，靠 paintDock 等比适配） */
-.dock .ucard canvas.ucv{width:76px!important;height:74px!important}
+/* v1.46 卡面立绘尺寸不再写死：paintDock 按卡片实际高度算（见 paintDock） */
+.ucard .sn,.ucard .un,.ucard .ug{flex:0 0 auto!important}   /* 文字行不许被立绘挤扁 */
 </style></head>
 <body>
 <div class="bg"></div>
@@ -9110,34 +9110,29 @@ function bindDockTips(b){
   wrap.addEventListener('mouseleave', ()=>{ if(TIP_EL) TIP_EL.classList.remove('on'); });
 }
 
-const _DOCK_FIT = new Map(); // path|seq -> 立绘在参考画布里的包围盒
+const _DOCK_FIT = new Map(); // path|seq -> 立绘原图里的可见范围
+/* v1.46：包围盒直接取自位图本身。以前是「把整个人物画一遍再扫 alpha」，
+   那样会把地面投影、外辉一起量进去 —— 投影随体型变大，立绘就被迫缩得更小，
+   卡片里还会多出一坨黑椭圆。 */
 function dockFitBox(path, seq){
   const key = path + '|' + seq;
   const hit = _DOCK_FIT.get(key);
   if(hit) return hit;
-  /* v1.45：立绘没解码完就量包围盒，会把"程序化替身"当成人物缓存下来，卡片从此永远显示残缺替身。
-     这里先确认位图就绪，没就绪就留空并挂 sprPoke，解码完成后重画。 */
-  const probe = unitSprite(path, seq);
-  if(probe === null){ sprPoke(); return null; }        // 正在解码：等 sprPoke 重画
-  if(!probe || !probe.width) return null;             // 已经加载失败：直接放弃，不再反复重试
-  const st = unitStats(path, seq);
-  const OW = 300, OH = 420, GY = 350, S0 = 44;
-  const off = document.createElement('canvas');
-  off.width = OW; off.height = OH;
-  const octx = off.getContext('2d');
-  const fake = { st:{size:S0/1.12}, pathId:path, seq, color:st.color, side:'left',
-    bob:0, mv:0, hp:1, maxHp:1, noRing:true, noBadge:true, stealth:false, shield:0, x:0, y:0 };
-  octx.save();
-  octx.translate(OW/2, GY);
-  drawUnitNew(octx, fake, 0.7);
-  octx.restore();
-  let x0 = OW, y0 = OH, x1 = 0, y1 = 0;
+  const spr = unitSprite(path, seq);
+  if(spr === null){ sprPoke(); return null; }   // 正在解码：等 sprPoke 重画
+  if(!spr || !spr.width) return null;           // 加载失败：放弃这张，不进入死循环
+  const W = spr.width, H = spr.height;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
   try{
-    const d = octx.getImageData(0, 0, OW, OH).data;
-    for(let y=0;y<OH;y++){
-      const row = y*OW*4;
-      for(let x=0;x<OW;x++){
-        if(d[row + x*4 + 3] > 46){
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    o.drawImage(spr, 0, 0);
+    const d = o.getImageData(0, 0, W, H).data;
+    for(let y = 0; y < H; y++){
+      const row = y * W * 4;
+      for(let x = 0; x < W; x++){
+        if(d[row + x*4 + 3] > 24){
           if(x < x0) x0 = x;
           if(x > x1) x1 = x;
           if(y < y0) y0 = y;
@@ -9146,34 +9141,51 @@ function dockFitBox(path, seq){
       }
     }
   }catch(e){}
-  if(x1 <= x0 || y1 <= y0){ x0 = 60; x1 = 240; y0 = 40; y1 = 380; }
-  const box = { off, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  if(x1 <= x0 || y1 <= y0){ x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  const box = { spr: spr, x0: x0, y0: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
   _DOCK_FIT.set(key, box);
   return box;
 }
 function paintDock(){
   const cards = document.querySelectorAll('#ucards .ucard');
+  const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
   for(const card of cards){
     const cv = card.querySelector('canvas.ucv');
     if(!cv) continue;
     const path = card.dataset.path, seq = +card.dataset.seq;
     if(!path || isNaN(seq)) continue;
+    /* 卡面高度 = 卡片高度 − 两行文字（序列 / 名称 / 造价 共约 40px），夹在 30–84 之间。
+       窗口矮、媒体查询把卡片压到 82px 时立绘跟着缩，不会顶出卡片再被 overflow 切掉。 */
+    const hCss = Math.max(28, Math.min(84, Math.round((card.clientHeight || 112) - 50)));
+    const wCss = Math.round(hCss * 1.02);
+    cv.style.setProperty('width', wCss + 'px', 'important');
+    cv.style.setProperty('height', hCss + 'px', 'important');
+    /* HiDPI：缓冲按屏幕密度开，缩放屏/高分辨率屏上不再发糊（上限 2×，控开销） */
+    const bw = Math.round(wCss * dpr), bh = Math.round(hCss * dpr);
+    if(cv.width !== bw || cv.height !== bh){ cv.width = bw; cv.height = bh; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
     const box = dockFitBox(path, seq);
     if(!box) continue;
-    const ctx = cv.getContext('2d');
-    ctx.setTransform(1,0,0,1,0,0);
-    ctx.clearRect(0,0,cv.width,cv.height);
-    /* v1.45：按立绘实际包围盒等比塞进卡面，任何途径/序列都完整露出来，不再被卡片上沿切掉半截 */
-    const padX = 4, padTop = 3, padBot = 4;
-    const availW = cv.width - padX*2, availH = cv.height - padTop - padBot;
-    const k = Math.min(availW / box.w, availH / box.h);
+    const padX = 2, padTop = 2, padBot = 2;
+    const availW = cv.width - padX * 2, availH = cv.height - padTop - padBot;
+    let k = availH / box.h;                        // 先按高度撑满：同一排人物身高一致
+    if(box.w * k > availW) k = availW / box.w;     // 大盾、长枪这种特别宽的再按宽度收
     const dw = box.w * k, dh = box.h * k;
     const dx = (cv.width - dw) / 2;
     const dy = cv.height - padBot - dh;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(box.off, box.x0, box.y0, box.w, box.h, dx, dy, dw, dh);
+    ctx.drawImage(box.spr, box.x0, box.y0, box.w, box.h, dx, dy, dw, dh);
   }
 }
+let _dockRS = 0;
+window.addEventListener('resize', function(){
+  clearTimeout(_dockRS);
+  _dockRS = setTimeout(function(){
+    try{ if(document.querySelector('#ucards .ucard')) paintDock(); }catch(e){}
+  }, 120);
+});
 function renderDock(b){
   const paths = b.availPath.left;
   let tabs = '';
@@ -13929,7 +13941,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.45.1';
+const APP_VER = '1.46.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
