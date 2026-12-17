@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.9</title>
+<title>诡秘对抗赛 v1.47.10</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2783,6 +2783,18 @@ body.lite #skinveil i{animation:none !important}
 /* 底栏序列徽标：描边 + 阴影，序号在任何底色上都认得出 */
 .ucard .hk{border:1px solid rgba(255,255,255,.12)!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important}
 .ucard .un{letter-spacing:.02em}
+/* ---------- v1.47.10 底栏卡面：造价做成胶囊徽章，数字不再裸奔 ---------- */
+.ucards .ucard .ug{
+  display:inline-block;min-width:38px;line-height:15px;padding:0 8px!important;
+  margin-top:3px!important;border-radius:999px;
+  background:linear-gradient(180deg,rgba(201,168,106,.17),rgba(201,168,106,.05));
+  box-shadow:0 0 0 1px rgba(201,168,106,.22) inset,0 1px 0 rgba(0,0,0,.35);
+  color:#f4dda4!important;text-shadow:none!important;letter-spacing:.06em!important;
+}
+.ucards .ucard.poor .ug{
+  background:linear-gradient(180deg,rgba(160,90,86,.15),rgba(160,90,86,.05));
+  box-shadow:0 0 0 1px rgba(160,90,86,.24) inset;
+}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -3844,6 +3856,17 @@ function drawUnitNew(ctx, u, t){
   ctx.translate(u.x, u.y);
 
   // —— 地面层（不随呼吸起伏）——
+  /* v1.47.10 环境地光：雾面太均匀，人像浮着。先在地上铺一圈己方色的柔光，
+     再用阴影压住，站姿才"落"得下去。 */
+  {
+    const t0 = isL ? '255,228,178' : '255,140,128';
+    const gl = ctx.createRadialGradient(0, baseY, 2, 0, baseY, s*1.75);
+    gl.addColorStop(0, 'rgba('+t0+',.10)');
+    gl.addColorStop(.42, 'rgba('+t0+',.045)');
+    gl.addColorStop(1, 'rgba('+t0+',0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.ellipse(0, baseY, s*1.75, s*0.54, 0, 0, 6.29); ctx.fill();
+  }
   ctx.fillStyle = 'rgba(0,0,0,.58)';
   ctx.beginPath(); ctx.ellipse(0, baseY, s*0.44, s*0.14, 0, 0, 6.29); ctx.fill();
   const sg2 = ctx.createRadialGradient(0, baseY, 1, 0, baseY, s*0.46);
@@ -7528,6 +7551,15 @@ class Battle {
     if(!this._laneGrad) this._laneGrad = {};
     const PLANE = [368,412,456,500,544];
     const t = this.t || 0;
+    /* v1.47.10 道缝：先把地面切成五条道，人才看得出自己站在哪一条上。
+       只压暗缝、不画亮线，免得底栏之外又多一层网格噪音。 */
+    for(let i=0;i<4;i++){
+      const yy = (PLANE[i] + PLANE[i+1]) / 2;
+      ctx.fillStyle = 'rgba(3,3,8,.34)';
+      ctx.fillRect(140, yy-2, W-280, 4);
+      ctx.fillStyle = 'rgba(232,220,190,.065)';
+      ctx.fillRect(140, yy+2, W-280, 1);
+    }
     for(let s=0; s<2; s++){
       const arr = s ? this.stanceR : this.stance;
       if(!arr) continue;
@@ -11841,7 +11873,7 @@ function scnAmbience(ctx, t, sc){
     const py = DECK + 24 + scnHash(seed+1) * (H - DECK - 26);
     const rw = 150 + scnHash(seed+2) * 250;
     const rh = 18 + scnHash(seed+3) * 24;
-    const a = (0.030 + scnHash(seed+4) * 0.032) * fogK;
+    const a = (0.026 + scnHash(seed+4) * 0.028) * fogK;
     const g = ctx.createRadialGradient(px, py, 1, px, py, rw);
     g.addColorStop(0, col + a.toFixed(3) + ')');
     g.addColorStop(1, col + '0)');
@@ -15014,7 +15046,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.9';
+const APP_VER = '1.47.10';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
