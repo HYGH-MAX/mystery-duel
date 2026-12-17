@@ -1,6 +1,6 @@
 {
   "name": "mystery-duel",
-  "version": "1.34.0",
+  "version": "1.35.0",
   "description": "诡秘对抗赛 — 《诡秘之主》同人横版造兵对抗小游戏",
   "author": "HYGH-MAX",
   "license": "MIT",
@@ -19,7 +19,11 @@
     "appId": "com.hyghmax.mysteryduel",
     "productName": "诡秘对抗赛",
     "asar": true,
-    "electronLanguages": ["zh-CN", "zh-TW", "en-US"],
+    "electronLanguages": [
+      "zh-CN",
+      "zh-TW",
+      "en-US"
+    ],
     "directories": {
       "output": "dist"
     },
@@ -33,7 +37,9 @@
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico"
@@ -44,6 +50,3 @@
     }
   }
 }
-
-
-

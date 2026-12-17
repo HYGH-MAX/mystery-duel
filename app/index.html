@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.34.0</title>
+<title>诡秘对抗赛 v1.35.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -202,8 +202,8 @@ body{
 .arena{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(130% 100% at 50% 40%,#0b1020 0%,#07060d 72%);overflow:hidden}
 #cv{display:block;width:100%;height:auto;aspect-ratio:1200/622;object-fit:contain}
-.dock{flex:0 0 auto;padding:8px 12px 10px;background:rgba(8,7,14,.98);border-top:1px solid rgba(201,168,106,.14)}
-.dock-top{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:11px;color:#7d7590;letter-spacing:.06em}
+.dock{flex:0 0 auto;padding:6px 12px 4px;background:rgba(8,7,14,.98);border-top:1px solid rgba(201,168,106,.14)}
+.dock-top{display:flex;align-items:center;gap:10px;margin-bottom:5px;font-size:11px;color:#7d7590;letter-spacing:.06em}
 .dock-top .sp{flex:1}
 .ucards{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;align-items:stretch}
 .ucard{flex:1 0 92px;min-width:92px;position:relative;padding:7px 4px 8px;text-align:center;border:1px solid rgba(255,255,255,.09);
@@ -1575,6 +1575,60 @@ mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),
  border-top:2px solid rgba(214,182,122,.72)}
 .dock::before{left:0;border-left:2px solid rgba(214,182,122,.72)}
 .dock::after{right:0;border-right:2px solid rgba(214,182,122,.72)}
+
+/* ===== v1.35 视觉收尾 ===== */
+/* 顶栏：金属分隔、血条斜切端与刻度、掉血残影、金币辉光 */
+.hud{border-bottom:1px solid rgba(201,168,106,.22);box-shadow:0 1px 0 rgba(255,240,205,.06),0 16px 30px -24px #000}
+.hpbar{height:11px;overflow:hidden;border:1px solid rgba(201,168,106,.22);
+  background:linear-gradient(180deg,rgba(9,8,15,.94),rgba(26,21,36,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 5px 14px rgba(0,0,0,.55);
+  clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.hpbar::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.32) 0 1px,rgba(0,0,0,0) 1px 44px)}
+.hpfill{transition:width .3s cubic-bezier(.25,.9,.3,1)}
+.hpfill::after{content:'';position:absolute;left:0;right:0;top:0;height:44%;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0))}
+.hpghost{position:absolute;top:0;bottom:0;left:0;width:100%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,247,233,.52),rgba(255,247,233,.10));
+  transition:width .8s cubic-bezier(.4,.05,.3,1) .12s}
+.sidebar.r .hpghost{left:auto;right:0}
+.grow{font-size:16px;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(240,215,154,.30)}
+.hptxt{color:#a49cb0;letter-spacing:.02em}
+
+/* 底部卡栏：卡面层次 + 顶部高光 + 悬停外发光 + 未解锁压暗 */
+.ucard{background:linear-gradient(180deg,rgba(38,32,56,.96),rgba(11,10,19,.98));
+  border-color:rgba(201,168,106,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 22px -16px rgba(0,0,0,.95)}
+.ucard::before{content:'';position:absolute;left:6%;right:6%;top:0;height:1px;pointer-events:none;z-index:4;
+  background:linear-gradient(90deg,transparent,rgba(255,242,212,.52),transparent);opacity:.5}
+.ucard:hover{transform:translateY(-2px);border-color:rgba(214,182,122,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 20px -6px rgba(201,168,106,.42),0 16px 26px -14px #000}
+.ucard.locked{opacity:.5;filter:saturate(.35) brightness(.86)}
+.ucard.locked::before{opacity:.16}
+
+/* 大厅模式卡：内描边 + 徽记环光 */
+.mcard{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -24px 40px -28px rgba(0,0,0,.9),0 12px 30px -18px #000}
+.mcard .mi{box-shadow:inset 0 0 18px -6px rgba(201,168,106,.45),0 0 22px -10px rgba(201,168,106,.5)}
+
+/* v1.35 底栏：把卡栏整体压进 1080，卡片不再贴着屏幕下沿 */
+.dock{padding:5px 12px 4px!important}
+.dock-top{margin-bottom:4px!important}
+#ucards .ucard{padding:6px 4px 6px!important}
+#ucards .ucard .un{height:26px!important}
+#ucards .ucard .ug{margin-top:2px!important}
+#ucards .ucard canvas.ucv{height:58px!important;width:60px!important}
+
+/* v1.35 底栏定位修正：卡栏钉在视口底沿，不再随 16:9 战场溢出被切 */
+.dock{z-index:70;transform:translateY(-10px);
+  box-shadow:0 -14px 34px -18px rgba(0,0,0,.9),0 -1px 0 rgba(255,240,205,.05)}
+
+/* v1.35 大厅：阶梯与模式卡间距收紧，页尾留白压到最小 */
+.ladder .lad-h em{opacity:.62}
+
+/* v1.35 未解锁卡：只压色度不压亮度，名字仍然读得清 */
+.ucard.locked{opacity:.62;filter:saturate(.42)}
+.ucard.locked .un{color:#a49bb4}
+.ucard .un{color:#e6dcc4}
 </style>
 </head>
 <body>
@@ -2697,24 +2751,33 @@ function drawUnitNew(ctx, u, t){
   // 环绕光粒（高序列专属）
   drawSeqFxOver(ctx, u, s, t);
 
-  // 序列徽记（带外辉）
+  // 序列徽记（v1.35：缩小成章，加内环与高序列鎏金，不再抢立绘的视线）
   const sprTopY = (spr && spr.width) ? (s*0.32 - s*1.66) : (-s*1.02);
-  const bx = 0, by = sprTopY - s*0.15, br = s*0.17;
+  const bx = 0, by = sprTopY - s*0.12, br = Math.max(5.2, s*0.155);
   if(!u.noBadge){
-  const halo = ctx.createRadialGradient(bx, by, br*0.6, bx, by, br*1.65);
-  halo.addColorStop(0, A.replace(/[\d.]+\)$/, '0.20)'));
+  const goldB = u.seq <= 3;
+  const ringC = goldB ? 'rgba(244,222,166,.96)' : A;
+  const innerC = goldB ? 'rgba(244,222,166,.34)' : A.replace(/[\d.]+\)$/, '0.32)');
+  const halo = ctx.createRadialGradient(bx, by, br*0.7, bx, by, br*1.9);
+  halo.addColorStop(0, goldB ? 'rgba(240,215,154,.20)' : A.replace(/[\d.]+\)$/, '0.13)'));
   halo.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = halo;
-  ctx.beginPath(); ctx.arc(bx, by, br*1.65, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(bx, by, br*1.9, 0, 6.29); ctx.fill();
 
+  // 底盘：深色玻璃上半透高光，像一枚压在肩头的徽章
+  const bgb = ctx.createLinearGradient(bx, by-br, bx, by+br);
+  bgb.addColorStop(0, 'rgba(30,23,44,.94)');
+  bgb.addColorStop(1, 'rgba(5,4,10,.96)');
   ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.29);
-  ctx.fillStyle='rgba(6,4,12,.96)'; ctx.fill();
-  ctx.strokeStyle=A; ctx.lineWidth=1.9; ctx.stroke();
-  ctx.fillStyle='#f7efda';
-  ctx.font='700 '+Math.round(s*0.30)+'px "Noto Serif SC",serif';
+  ctx.fillStyle = bgb; ctx.fill();
+  ctx.strokeStyle = ringC; ctx.lineWidth = Math.max(1, s*0.012); ctx.stroke();
+  ctx.beginPath(); ctx.arc(bx, by, br*0.72, 0, 6.29);
+  ctx.strokeStyle = innerC; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = goldB ? '#fdf3d8' : '#ece2cc';
+  ctx.font = '600 ' + Math.round(br*1.32) + 'px "Noto Serif SC",serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  if(u.side==='right'){ ctx.save(); ctx.scale(-1,1); ctx.fillText(String(u.seq), 0, by); ctx.restore(); }
-  else ctx.fillText(String(u.seq), 0, by);
+  if(u.side==='right'){ ctx.save(); ctx.scale(-1,1); ctx.fillText(String(u.seq), 0, by+0.4); ctx.restore(); }
+  else ctx.fillText(String(u.seq), 0, by+0.4);
   }
 
   // 状态点
@@ -2730,28 +2793,54 @@ function drawUnitNew(ctx, u, t){
     ctx.fillStyle=c; ctx.beginPath(); ctx.arc(-s+3+i*6, sy, 2.1, 0, 6.29); ctx.fill();
   });
 
-  // 血条
+  // 血条（v1.35：斜切端 + 掉血残影 + 低血脉冲）
   if(u.hp < u.maxHp*0.999 || u.shield>0){
-    const w = s*1.42, h = 4.2, hy = sprTopY - s*0.34;
-    ctx.fillStyle = 'rgba(4,3,10,.80)';
-    rrPath(ctx, -w/2-1.2, hy-1.2, w+2.4, h+2.4, (h+2.4)/2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.09)';
-    rrPath(ctx, -w/2, hy, w, h, h/2); ctx.fill();
-    const ratio = Math.max(0, Math.min(1, u.hp/u.maxHp));
-    if(ratio > 0.001){
-      const ww = Math.max(h, w*ratio);
+    const w = s*1.46, h = 4.6, hy = sprTopY - s*0.33, sk = Math.min(3.4, h*0.78);
+    const ratio0 = Math.max(0, Math.min(1, u.hp/u.maxHp));
+    const barPath = function(ww){
+      ctx.beginPath();
+      ctx.moveTo(-w/2 + sk, hy);
+      ctx.lineTo(-w/2 + ww, hy);
+      ctx.lineTo(-w/2 + ww - sk, hy + h);
+      ctx.lineTo(-w/2, hy + h);
+      ctx.closePath();
+    };
+    ctx.fillStyle = 'rgba(3,2,8,.84)';
+    barPath(w); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.055)';
+    barPath(w-1.6); ctx.fill();
+    // 残影：掉血后留下一截暖白，慢慢缩回去
+    if(u.hpLag == null || u.hpLag < ratio0) u.hpLag = ratio0;
+    else u.hpLag = Math.max(ratio0, u.hpLag - 0.016);
+    const lagW = w * u.hpLag;
+    if(lagW > w*ratio0 + 1.2){
+      ctx.fillStyle = 'rgba(255,238,214,.40)';
+      barPath(lagW); ctx.fill();
+    }
+    if(ratio0 > 0.001){
+      const pulse = ratio0 < 0.30 ? (0.74 + Math.sin(t*9)*0.22) : 1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.32, pulse);
       const g = ctx.createLinearGradient(0, hy, 0, hy+h);
-      if(isL){ g.addColorStop(0,'#b6edbc'); g.addColorStop(.48,'#5fbb72'); g.addColorStop(1,'#2c6f41'); }
-      else { g.addColorStop(0,'#f2b0a8'); g.addColorStop(.48,'#c95a52'); g.addColorStop(1,'#752725'); }
+      if(isL){ g.addColorStop(0,'#cbffd8'); g.addColorStop(.46,'#63c07a'); g.addColorStop(1,'#265f38'); }
+      else { g.addColorStop(0,'#ffc8bf'); g.addColorStop(.46,'#cd5a52'); g.addColorStop(1,'#6d2320'); }
+      const fw = Math.max(h, w*ratio0);
       ctx.fillStyle = g;
-      rrPath(ctx, -w/2, hy, ww, h, h/2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.28)';
-      rrPath(ctx, -w/2+1.4, hy+0.7, Math.max(h*0.5, ww-2.8), h*0.32, h*0.16); ctx.fill();
+      barPath(fw); ctx.fill();
+      ctx.save();
+      barPath(fw); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.22)';
+      ctx.fillRect(-w/2, hy, w, h*0.42);
+      ctx.restore();
+      ctx.restore();
     }
     if(u.shield>0){
       const sw = w*Math.min(1, u.shield/(u.maxHp*0.4));
-      ctx.fillStyle='rgba(159,208,255,.88)';
-      rrPath(ctx, -w/2, hy-2.6, w, 1.6, 0.8); ctx.fillStyle='rgba(159,208,255,.16)'; ctx.fill(); rrPath(ctx, -w/2, hy-2.6, Math.max(2, sw), 1.6, 0.8); ctx.fillStyle='rgba(159,208,255,.88)'; ctx.fill();
+      ctx.fillStyle = 'rgba(159,208,255,.16)';
+      rrPath(ctx, -w/2, hy-3.1, w, 1.7, 0.85); ctx.fill();
+      ctx.fillStyle = 'rgba(159,208,255,.90)';
+      rrPath(ctx, -w/2, hy-3.1, Math.max(2, sw), 1.7, 0.85); ctx.fill();
     }
   }
 
@@ -5491,16 +5580,45 @@ class Battle {
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.globalAlpha = k;
       const cxp = cw/2, cyp = ch*0.26;
-      const g = ctx.createLinearGradient(cxp-260, 0, cxp+260, 0);
-      g.addColorStop(0,'rgba(201,168,106,0)'); g.addColorStop(.5,'rgba(201,168,106,.20)'); g.addColorStop(1,'rgba(201,168,106,0)');
-      ctx.fillStyle = g; ctx.fillRect(cxp-260, cyp-30, 520, 66);
-      ctx.textAlign='center'; ctx.textBaseline='alphabetic';
-      ctx.fillStyle = '#f2e2b8';
-      ctx.font = '600 ' + Math.round(Math.min(38, cw*0.034)) + 'px "Noto Serif SC",serif';
-      ctx.fillText(kb.text, cxp, cyp+6);
-      ctx.fillStyle = 'rgba(216,200,170,.8)';
-      ctx.font = '400 ' + Math.round(Math.min(13, cw*0.012)) + 'px "Noto Sans SC",sans-serif';
-      ctx.fillText(kb.sub || '', cxp, cyp+26);
+      // 暗色衬板：柔边椭圆，只压中心，不留方块边
+      ctx.save();
+      ctx.translate(cxp, cyp + 6); ctx.scale(1, 0.30);
+      const plate = ctx.createRadialGradient(0, 0, 0, 0, 0, 340);
+      plate.addColorStop(0, 'rgba(5,4,11,.74)');
+      plate.addColorStop(.55, 'rgba(5,4,11,.46)');
+      plate.addColorStop(1, 'rgba(5,4,11,0)');
+      ctx.fillStyle = plate;
+      ctx.beginPath(); ctx.arc(0, 0, 340, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      // 上下双线 + 中央菱形，做出"章"的骨架
+      const rw = Math.min(172, cw*0.16);
+      ctx.strokeStyle = 'rgba(214,182,122,.62)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cxp-rw, cyp-21); ctx.lineTo(cxp-13, cyp-21);
+      ctx.moveTo(cxp+13, cyp-21); ctx.lineTo(cxp+rw, cyp-21);
+      ctx.moveTo(cxp-rw*0.72, cyp+31); ctx.lineTo(cxp+rw*0.72, cyp+31);
+      ctx.stroke();
+      const dia = function(x, y, r){ ctx.beginPath(); ctx.moveTo(x, y-r); ctx.lineTo(x+r, y); ctx.lineTo(x, y+r); ctx.lineTo(x-r, y); ctx.closePath(); };
+      ctx.fillStyle = 'rgba(232,203,142,.92)';
+      dia(cxp, cyp-21, 3.4); ctx.fill();
+      // 文字：描边压一层暗底 + 微光，衬线字放大
+      const fs = Math.round(Math.min(40, cw*0.036));
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      try{ ctx.letterSpacing = Math.round(fs*0.12) + 'px'; }catch(e){}
+      ctx.font = '700 ' + fs + 'px "Noto Serif SC",serif';
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 12;
+      ctx.fillStyle = '#f6e8c6';
+      ctx.fillText(kb.text, cxp, cyp+9);
+      ctx.shadowColor = 'rgba(240,215,154,.45)'; ctx.shadowBlur = 22;
+      ctx.globalAlpha = k*0.7;
+      ctx.fillText(kb.text, cxp, cyp+9);
+      ctx.globalAlpha = k;
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+      try{ ctx.letterSpacing = Math.round(fs*0.02) + 'px'; }catch(e){}
+      ctx.fillStyle = 'rgba(226,212,184,.86)';
+      ctx.font = '400 ' + Math.round(Math.min(14, cw*0.0125)) + 'px "Noto Sans SC",sans-serif';
+      ctx.fillText(kb.sub || '', cxp, cyp+45);
+      try{ ctx.letterSpacing = '0px'; }catch(e){}
       ctx.globalAlpha = 1;
     }
   }
@@ -6655,7 +6773,7 @@ function battleHtml(cfg){
         <span class="pname" style="color:${pl.color}">${pl.name}</span>
         <span class="hptxt" id="hptxL"></span>
       </div>
-      <div class="hpbar"><div class="hpfill hi" id="hpL" style="width:100%"></div></div>
+      <div class="hpbar"><div class="hpghost" id="hpGhostL"></div><div class="hpfill hi" id="hpL" style="width:100%"></div></div>
       <div class="goldline">
         <span class="grow" id="goldL"><i></i><span>0</span></span>
         <span class="gl">金币</span>
@@ -6674,7 +6792,7 @@ function battleHtml(cfg){
         ${(function(){ const s = AI_STYLE[cfg.aiStyle]; return s ? `<span class="aistyle" title="${s.d}">${s.n}</span>` : ''; })()}
         <span class="hptxt" id="hptxR"></span>
       </div>
-      <div class="hpbar"><div class="hpfill" id="hpR" style="width:100%"></div></div>
+      <div class="hpbar"><div class="hpghost" id="hpGhostR"></div><div class="hpfill" id="hpR" style="width:100%"></div></div>
       <div class="goldline">
         <span class="grow" id="goldR"><i></i><span>0</span></span>
         <span class="gl">金币</span>
@@ -7112,6 +7230,9 @@ function updateHud(b){
   const tl = $('#hptxL'), tr = $('#hptxR');
   if(tl) tl.textContent = Math.ceil(b.hp[my])+' / '+b.hpMax[my];
   if(tr) tr.textContent = Math.ceil(b.hp[op])+' / '+b.hpMax[op];
+  const ghl = $('#hpGhostL'), ghr = $('#hpGhostR');
+  if(ghl) ghl.style.width = pl+'%';
+  if(ghr) ghr.style.width = pr+'%';
   const gl = $('#goldL'), gr = $('#goldR');
   if(gl) gl.lastElementChild.textContent = Math.floor(b.gold[my]);
   if(gr) gr.lastElementChild.textContent = Math.floor(b.gold[op]);
@@ -9006,8 +9127,18 @@ function drawSigil(ctx, pid, R, col, glow, pulse, t, foe){
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(0, 0, R * 1.5, 0, 6.2832); ctx.fill();
   ctx.restore();
-  const s = R * 2.40;
+  // v1.35：徽记收进托架内圈，先垫一层暗衬再镶贴图，避免大图外溢糊成一团
+  const s = R * 2.10;
+  const vg = ctx.createRadialGradient(0, 0, R * .18, 0, 0, R * 1.30);
+  vg.addColorStop(0, 'rgba(4,3,9,.50)');
+  vg.addColorStop(1, 'rgba(4,3,9,.10)');
+  ctx.fillStyle = vg;
+  ctx.beginPath(); ctx.arc(0, 0, R * 1.30, 0, 6.2832); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, R * 1.28, 0, 6.2832); ctx.clip();
+  ctx.globalAlpha = .96;
   ctx.drawImage(im, -s / 2, -s / 2, s, s);
+  ctx.restore();
 }
 /* 圣徽托架：上下两道弧 + 左右铆钉，让徽记像镶在核上 */
 function sigilMount(ctx, R, col, glow, pulse){
@@ -9729,18 +9860,20 @@ function scnDrawBase(ctx, b, side){
   ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 2.6; ctx.stroke();
   ctx.lineCap = 'butt';
 
-  // 旗
-  const fx = x + (side === 'left' ? 26 : -26);
-  ctx.strokeStyle = 'rgba(180,170,150,.45)'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(fx, topY + 26); ctx.lineTo(fx, topY - 30); ctx.stroke();
-  const wave = Math.sin(b.t * 2 + (side === 'left' ? 0 : 1.7)) * 4;
+  // 旗（v1.35：挪到基座侧下方，不再压在圣徽上）
+  const fx = x + (side === 'left' ? 62 : -62);
+  const fTop = GROUND - 96, fBot = GROUND - 10;
+  ctx.strokeStyle = 'rgba(180,170,150,.42)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(fx, fBot); ctx.lineTo(fx, fTop); ctx.stroke();
+  const wave = Math.sin(b.t * 2 + (side === 'left' ? 0 : 1.7)) * 3.5;
+  const fw = side === 'left' ? 22 : -22;
   ctx.beginPath();
-  ctx.moveTo(fx, topY - 30);
-  ctx.lineTo(fx + (side === 'left' ? 26 : -26), topY - 24 + wave);
-  ctx.lineTo(fx + (side === 'left' ? 4 : -4), topY - 12 + wave * .5);
+  ctx.moveTo(fx, fTop);
+  ctx.lineTo(fx + fw, fTop + 7 + wave);
+  ctx.lineTo(fx + fw * 0.16, fTop + 20 + wave * .5);
   ctx.closePath();
-  ctx.fillStyle = glow + '0.60)'; ctx.fill();
-  ctx.strokeStyle = col; ctx.globalAlpha = .8; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = glow + '0.52)'; ctx.fill();
+  ctx.strokeStyle = col; ctx.globalAlpha = .72; ctx.lineWidth = 1; ctx.stroke();
   ctx.globalAlpha = 1;
 
   // 破损裂纹
@@ -10680,7 +10813,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.34.0';
+const APP_VER = '1.35.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
