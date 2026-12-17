@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.47.0</title>
+<title>诡秘对抗赛 v1.47.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2615,6 +2615,101 @@ body.lite #skinveil i{animation:none !important}
 
 .lane{height:40px}
 .lane s{font-style:normal;text-decoration:none;font-size:8.5px;line-height:1;margin-top:3px;color:#8a8296;letter-spacing:0}
+
+/* ================= v1.47.1 美术与界面统一 ================= */
+/* 1. 战斗画幅：把上下死黑边变成暗场，加金线与暗角 */
+.arena{
+  background:
+    radial-gradient(120% 62% at 50% 46%,rgba(74,52,116,.34),rgba(12,9,22,0) 72%),
+    radial-gradient(90% 40% at 50% 8%,rgba(120,96,168,.16),transparent 70%),
+    linear-gradient(180deg,#0a0816 0%,#0e0b1c 38%,#0b0815 68%,#06050c 100%)!important;
+}
+.arena::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px),
+    radial-gradient(120% 100% at 50% 50%,transparent 52%,rgba(0,0,0,.5) 100%);
+}
+#cv{
+  box-shadow:0 0 0 1px rgba(201,168,106,.16),0 28px 70px -26px rgba(0,0,0,.95),0 0 90px -30px rgba(122,96,180,.35);
+  border-radius:1px;
+}
+/* 2. 底部控制区：战道 / 指令 分组 */
+.lane-box{position:absolute;left:12px;bottom:50px;z-index:9;display:flex;align-items:flex-end;gap:8px}
+.lane-box .grp,.orders .grp{
+  font-family:var(--ui-serif);font-size:9px;letter-spacing:.34em;color:#6c6478;
+  writing-mode:vertical-rl;text-orientation:upright;padding-bottom:3px;opacity:.95;
+}
+.lanes{position:static!important;display:flex;gap:5px}
+.lane{
+  width:58px!important;height:44px!important;border-radius:2px!important;
+  background:linear-gradient(180deg,rgba(26,22,42,.94),rgba(9,8,16,.96))!important;
+  border:1px solid rgba(201,168,106,.22)!important;
+  box-shadow:0 1px 0 rgba(255,236,196,.06) inset,0 6px 14px -10px #000;
+  justify-content:center!important;
+}
+.lane b{font-family:var(--ui-serif);font-size:10px!important;letter-spacing:.08em;color:#bdb094;font-weight:400}
+.lane s{font-size:9px!important;letter-spacing:.06em!important}
+.lane:hover{border-color:rgba(201,168,106,.55)!important;background:linear-gradient(180deg,rgba(40,32,62,.96),rgba(12,10,20,.98))!important}
+.lane.st-hold{border-color:rgba(127,159,181,.55)!important;box-shadow:0 0 0 1px rgba(127,159,181,.2) inset,0 0 14px -6px rgba(127,159,181,.5)}
+.lane.st-push{border-color:rgba(201,112,90,.6)!important;box-shadow:0 0 0 1px rgba(201,112,90,.22) inset,0 0 14px -6px rgba(201,112,90,.5)}
+.orders{bottom:10px!important;gap:6px!important;align-items:flex-end!important}
+.orders .grp{padding-bottom:6px;margin-right:1px}
+.orders .ord{font-size:11px!important;padding:6px 11px 5px!important;letter-spacing:.16em}
+.orders .ord-state{font-size:9.5px!important;color:#7c7488!important}
+/* 3. 操作提示条：更短、更靠上，不再压在战场正中 */
+.camtip{bottom:auto!important;top:16px!important;font-size:10.5px!important;padding:4px 13px!important;
+  color:#b9ad8f!important;background:rgba(8,7,14,.66)!important;animation-duration:6s!important}
+/* 4. 造兵卡：序列徽章光、造价更醒目、悬停抬升 */
+.ucard{transition:transform .16s cubic-bezier(.2,.7,.2,1),box-shadow .16s,border-color .16s!important;
+  border-radius:2px!important}
+.ucard:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,236,196,.16) inset,0 12px 24px -14px #000,0 0 0 1px rgba(201,168,106,.35)!important}
+.ucard .ug{font-variant-numeric:tabular-nums;letter-spacing:.04em!important}
+.ucard .sn{font-size:9px!important;letter-spacing:.1em!important;color:#8f86a0!important}
+.dock-top .dock-lu{border-radius:2px}
+/* 5. 大厅：难度条右对齐说明，功能行与档案行统一微光 */
+.diffchips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.diffchips .dhint{margin-left:auto;font-size:10px;color:#6f6779;letter-spacing:.06em}
+.rl{transition:background .16s,border-color .16s,transform .16s}
+.rl:hover{transform:translateX(-2px);background:rgba(240,215,154,.06)!important;border-color:rgba(240,215,154,.4)!important}
+.rl .rl-i{border-radius:2px!important}
+.hmr{border-radius:2px!important}
+.hmr i{border-radius:2px!important;box-shadow:0 1px 0 rgba(255,236,196,.08) inset}
+/* 6. 榜单：四列网格对齐 */
+.brow{display:grid!important;grid-template-columns:20px minmax(0,1fr) 84px 104px!important;
+  align-items:center!important;gap:8px!important;padding:7px 10px!important}
+.brow .bk{text-align:right;font-variant-numeric:tabular-nums;color:#c9b48a!important;font-size:11px}
+.brow .bd{text-align:right;font-size:10.5px;color:#7c7488}
+.bgrid span{display:flex!important;align-items:baseline!important;justify-content:space-between!important;
+  gap:8px;padding:3px 6px;border-bottom:1px dashed rgba(255,255,255,.05)}
+.bgrid b{margin-left:auto!important}
+.bempty{font-size:11.5px;color:#5f586d;padding:8px 2px;letter-spacing:.04em}
+.bsec .bh{letter-spacing:.14em;color:#a2947c!important;font-size:10.5px!important;
+  border-bottom:1px solid rgba(201,168,106,.14);padding-bottom:4px;margin-bottom:6px}
+/* 7. 图鉴：行悬停与立绘提亮 */
+.crow{transition:background .15s}
+.crow:hover{background:rgba(201,168,106,.045)}
+.crow .cprev{filter:brightness(1.16) saturate(1.08) drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.clist div{border-radius:0 2px 2px 0}
+.clist div.on{background:linear-gradient(90deg,rgba(201,168,106,.14),rgba(201,168,106,.03))!important}
+
+
+/* v1.47.1 战斗画幅：上下留边做成渐隐暗场 + 金线，不再是一刀切的死黑 */
+.arena{z-index:0}
+#cv{position:relative;z-index:0}
+.arena>.film-top,.arena>.film-bot{position:absolute;left:0;right:0;height:172px;z-index:6;pointer-events:none}
+.arena>.film-top{top:0;background:linear-gradient(180deg,rgba(6,5,12,.97) 0%,rgba(6,5,12,.86) 34%,rgba(6,5,12,.34) 72%,rgba(6,5,12,0) 100%)}
+.arena>.film-bot{bottom:0;background:linear-gradient(0deg,rgba(5,4,11,.98) 0%,rgba(5,4,11,.88) 32%,rgba(5,4,11,.32) 74%,rgba(5,4,11,0) 100%)}
+.arena>.film-top::after,.arena>.film-bot::after{
+  content:'';position:absolute;left:6%;right:6%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(201,168,106,.26) 18%,rgba(232,211,160,.42) 50%,rgba(201,168,106,.26) 82%,transparent);
+}
+.arena>.film-top::after{bottom:14px}
+.arena>.film-bot::after{top:14px}
+.lane-box{bottom:56px!important}
+
+/* v1.47.1 数字排版：金币 / 计时等一律等宽数字，跳动时不抖 */
+.hud,.hud b,.hud span,#clockMain,.gold-num,.ucard .ug,.brow .bk{font-variant-numeric:tabular-nums}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -8306,7 +8401,7 @@ function hubHtml(){
                 <span>用时 ≤ <b>${100 + s.story * 10}</b> 秒</span>
               </div>
               <div class="hero-track">${STORY.map((x,i)=>`<i class="${i < s.story ? 'dn' : (i === s.story ? 'now' : '')}" title="${x.n}. ${x.title}"></i>`).join('')}</div>
-              <div class="diffchips">${DIFFS.map(function(dd){ const on = (curDiffId() === dd.id); return `<span class="diffchip${on?' on':''}" data-act="setDiff" data-id="${dd.id}" style="${on ? ('color:'+dd.col+';border-color:'+dd.col) : ''}" title="${dd.d}">${dd.n}</span>`; }).join('')}<span style="font-size:11px;color:#6d6678;margin-left:2px">难度：只影响敌方强度与结算倍数</span></div>
+              <div class="diffchips">${DIFFS.map(function(dd){ const on = (curDiffId() === dd.id); return `<span class="diffchip${on?' on':''}" data-act="setDiff" data-id="${dd.id}" style="${on ? ('color:'+dd.col+';border-color:'+dd.col) : ''}" title="${dd.d}">${dd.n}</span>`; }).join('')}<span class="dhint">难度：只影响敌方强度与结算倍数</span></div>
               <div class="hero-bar"><i style="width:${chP}%"></i><span>${s.story} / ${STORY.length}</span></div>
               <div class="hero-foot">
                 <span class="rw">通关奖励 <b>${fmt(ch.reward)}</b> 金币</span>
@@ -9069,6 +9164,8 @@ function battleHtml(cfg){
   </div>
   <div class="arena">
     <canvas id="cv"></canvas>
+    <div class="film-top"></div>
+    <div class="film-bot"></div>
     <div class="warstrip"><div class="ws-track">
       <span class="ws-base l"></span><span class="ws-base r"></span>
       <b class="ws-me" id="wsMe" style="left:4.62%"></b>
@@ -9081,10 +9178,14 @@ function battleHtml(cfg){
       <div class="ct wide on" data-act="uiCamFollow" title="回到自动跟随（C）">跟随</div>
     </div>
     <div class="camtip" id="camTip">V 全图 / 平移 · 拖动画面平移 · 滚轮缩放 · 双击回中</div>
-    <div class="lanes" id="lanes">
-      ${[0,1,2,3,4].map(function(i){ return `<div class="lane" data-act="laneStance" data-i="${i}" title="${STANCE_DESC[1]}"><b>战道 ${i+1}</b><i></i><s>均势</s></div>`; }).join('')}
+    <div class="lane-box">
+      <span class="grp">战 道</span>
+      <div class="lanes" id="lanes">
+        ${[0,1,2,3,4].map(function(i){ return `<div class="lane" data-act="laneStance" data-i="${i}" title="${STANCE_DESC[1]}"><b>战道 ${i+1}</b><i></i><s>均势</s></div>`; }).join('')}
+      </div>
     </div>
     <div class="orders" id="orders">
+      <span class="grp">指 令</span>
       <div class="ord" data-act="order" data-k="focus" title="全体锁定最近的敌方单位">集 火<em>Q</em></div>
       <div class="ord" data-act="order" data-k="hold" title="原地待命 8 秒，只打进入射程的敌人">坚 守<em>W</em></div>
       <div class="ord" data-act="order" data-k="retreat" title="撤回基座 5 秒，脱离交战">撤 退<em>E</em></div>
@@ -14400,7 +14501,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.47.0';
+const APP_VER = '1.47.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
