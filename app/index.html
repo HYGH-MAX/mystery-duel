@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.9</title>
+<title>诡秘对抗赛 v1.65.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -6694,7 +6694,7 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 
 /* 简易音效（v1.57：总线 + 压缩 + 程序化混响 + 左右声像） */
 const SFX = (()=>{
-  let ctx=null, on=true, master=0.75, bus=null, wet=null;
+  let ctx=null, on=true, master=0.75, masterVol=1, bus=null, wet=null;
   function ac(){
     if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
     if(ctx && !bus){ try{ build(ctx); }catch(e){ bus=null; } }
@@ -6742,7 +6742,7 @@ const SFX = (()=>{
     o.type=type||'sine'; o.frequency.value=freq;
     if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,slide), t0+dur);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,(vol||0.05)*master), t0+0.006);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,(vol||0.05)*master*masterVol), t0+0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
     let out = g;
     if(c.createStereoPanner){
@@ -6757,6 +6757,8 @@ const SFX = (()=>{
     toggle(){ on=!on; return on; },
     setVol(v){ master=Math.max(0,Math.min(1,v)); },
     getVol(){ return master; },
+    setMaster(v){ masterVol=Math.max(0,Math.min(1,v)); },
+    getMaster(){ return masterVol; },
     isOn(){ return on; },
     resume(){ const c=ac(); if(c && c.state==='suspended'){ try{ c.resume(); }catch(e){} } },
     click(){ tone(520,0.05,'triangle',0.035); },
@@ -17471,7 +17473,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.9';
+const APP_VER = '1.65.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -17491,6 +17493,7 @@ try{
   });
 }catch(e){}
 const VOL_KEY = 'mystery_duel_vol_v1';
+const MASTER_KEY = 'mystery_duel_master_v1';
 const TUT_KEY = 'mystery_duel_tut_v1';
 
 function loadVol(){
@@ -17498,6 +17501,14 @@ function loadVol(){
   try{ const raw = localStorage.getItem(VOL_KEY); if(raw!==null) v = Math.max(0, Math.min(1, parseFloat(raw))); }catch(e){}
   if(isNaN(v)) v = 0.72;
   try{ SFX.setVol(v); }catch(e){}
+  return v;
+}
+/* 总音量：压在背景音乐与音效两路之上，单独持久化 */
+function loadMaster(){
+  let v = 0.8;
+  try{ const raw = localStorage.getItem(MASTER_KEY); if(raw!==null) v = Math.max(0, Math.min(1, parseFloat(raw))); }catch(e){}
+  if(isNaN(v)) v = 0.8;
+  try{ BGM.setMaster(v); SFX.setMaster(v); }catch(e){}
   return v;
 }
 function hasSeenTut(){
@@ -17619,29 +17630,24 @@ function openVolPanel(){
   const b = state.battle;
   if(b && !b.over && !b.paused){ b.paused = true; state.volResume = b; }
   const vol = Math.round(loadVol()*100), on = SFX.isOn();
+  const mst = Math.round(loadMaster()*100);
   const bgmVol = Math.round(BGM.getVol()*100), bgmOn = BGM.isOn();
-  const btlVol = Math.round(BGM.getBtlVol()*100), btlOn = BGM.isBtlOn();
   openModal(`<h2 style="font-size:21px">音 量</h2>
     <div class="sub">AUDIO</div>
     <div class="set-row">
-      <label>音效音量</label>
-      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${vol}" data-set="vol"></div>
-      <span class="val" id="volVal">${vol}%</span>
+      <label>总音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${mst}" data-set="master"></div>
+      <span class="val" id="masterVal">${mst}%</span>
     </div>
     <div class="set-row">
-      <label>背景音量</label>
+      <label>背景音乐</label>
       <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
       <span class="val" id="bgmVal">${bgmVol}%</span>
     </div>
     <div class="set-row">
-      <label>战斗音量</label>
-      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${btlVol}" data-set="btl"></div>
-      <span class="val" id="btlVal">${btlVol}%</span>
-    </div>
-    <div class="set-row">
-      <label>音效开关</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭后所有打击与提示音静音</span></div>
-      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiSndSet" id="setSnd">${on?'开 启':'关 闭'}</button>
+      <label>音效音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${vol}" data-set="vol"></div>
+      <span class="val" id="volVal">${vol}%</span>
     </div>
     <div class="set-row">
       <label>背景音乐</label>
@@ -17649,9 +17655,9 @@ function openVolPanel(){
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
-      <label>战斗音</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">战斗时叠一层低音与鼓组，背景曲同时降到 72% 继续放</span></div>
-      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBtlSet" id="setBtl">${btlOn?'开 启':'关 闭'}</button>
+      <label>音效开关</label>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭后所有打击与提示音静音</span></div>
+      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiSndSet" id="setSnd">${on?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>背景曲目</label>
@@ -17702,38 +17708,33 @@ function checkUpdate(silent){
 
 function openSettings(){
   const vol = Math.round(loadVol()*100);
+  const mst = Math.round(loadMaster()*100);
   const on = SFX.isOn();
   const bgmVol = Math.round(BGM.getVol()*100), bgmOn = BGM.isOn();
-  const btlVol = Math.round(BGM.getBtlVol()*100), btlOn = BGM.isBtlOn();
   const curSkin = SKIN_OF((curSave()||{}).skin).name;
   openModal(`<h2 style="font-size:22px">设 置</h2>
     <div class="sub">SETTINGS</div>
     <div class="setwrap">
     <div class="set-grp">音 频</div>
     <div class="set-row">
+      <label>总音量</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${mst}" data-set="master"></div>
+      <span class="val" id="masterVal">${mst}%</span>
+    </div>
+    <div class="set-row">
+      <label>背景音乐</label>
+      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
+      <span class="val" id="bgmVal">${bgmVol}%</span>
+    </div>
+    <div class="set-row">
       <label>音效音量</label>
       <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${vol}" data-set="vol"></div>
       <span class="val" id="volVal">${vol}%</span>
     </div>
     <div class="set-row">
-      <label>背景音量</label>
-      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${bgmVol}" data-set="bgm"></div>
-      <span class="val" id="bgmVal">${bgmVol}%</span>
-    </div>
-    <div class="set-row">
-      <label>战斗音量</label>
-      <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${btlVol}" data-set="btl"></div>
-      <span class="val" id="btlVal">${btlVol}%</span>
-    </div>
-    <div class="set-row">
       <label>背景音乐</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
-    </div>
-    <div class="set-row">
-      <label>战斗音</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">战斗时叠一层低音与鼓组，背景曲同时降到 72% 继续放</span></div>
-      <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBtlSet" id="setBtl">${btlOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
       <label>背景曲目</label>
@@ -18180,15 +18181,15 @@ document.addEventListener('input', ev=>{
   const t = ev.target;
   if(!t.dataset) return;
   const v = Math.max(0, Math.min(100, +t.value))/100;
-  if(t.dataset.set==='vol'){
+  if(t.dataset.set==='master'){
+    try{ BGM.setMaster(v); SFX.setMaster(v); LMUSIC.syncVol(); localStorage.setItem(MASTER_KEY, String(v)); }catch(e){}
+    const lab = $('#masterVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
+  } else if(t.dataset.set==='vol'){
     try{ SFX.setVol(v); localStorage.setItem(VOL_KEY, String(v)); }catch(e){}
     const lab = $('#volVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
   } else if(t.dataset.set==='bgm'){
     try{ BGM.setVol(v); BGM.kick(); LMUSIC.syncVol(); }catch(e){}
     const lab = $('#bgmVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
-  } else if(t.dataset.set==='btl'){
-    try{ BGM.setBtlVol(v); BGM.kick(); }catch(e){}
-    const lab = $('#btlVal'); if(lab) lab.textContent = Math.round(v*100)+'%';
   }
 });
 
@@ -18285,6 +18286,7 @@ document.addEventListener('change', ev=>{
 });
 
 loadVol();
+loadMaster();
 
 function openUnitInfo(pathId, seq){
   const st = unitStats(pathId, seq), p = PATH_BY_ID[pathId];
@@ -18667,7 +18669,7 @@ function helpHtml(){
 /* ---------------- 背景音乐（8 首程序化 + 1 首内嵌原创） ---------------- */
 const BGM_KEY = 'mystery_duel_bgm_v1';
 const BGM = (function(){
-  var c = null, master = null, limit = null, on = true, vol = 0.42, mood = 'menu', timer = null, started = false;
+  var c = null, master = null, limit = null, on = true, vol = 0.42, masterVol = 1, mood = 'menu', timer = null, started = false;
   var nextBeat = 0, beatCount = 0, trackIdx = 0, manual = false, an = null;
   /* 双层混音：bgBus 常驻背景曲（玩家选的那首），btlBus 只在战斗时淡入（低音线 + 鼓组）。
      两条轨各自有增益，互不顶替，战斗中背景曲降到 bgDuck 而不是被切掉。 */
@@ -18761,8 +18763,8 @@ const BGM = (function(){
     if(!c || !master) return;
     var t = c.currentTime;
     var tr = TRACKS[trackIdx] || TRACKS[0];
-    /* 总音量只做开关与总衰减，分层增益放在两条 bus 上 */
-    var g = on ? vol : 0;
+    /* 总音量（masterVol）压在最前级，BGM 通道音量（vol）次之，分层增益放在两条 bus 上 */
+    var g = on ? vol * masterVol : 0;
     try{
       master.gain.cancelScheduledValues(t);
       master.gain.setTargetAtTime(g, t, 0.4);
@@ -19112,6 +19114,8 @@ const BGM = (function(){
     getMood: function(){ return mood; },
     setVol: function(v){ vol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
     getVol: function(){ return vol; },
+    setMaster: function(v){ masterVol = Math.max(0, Math.min(1, v)); applyGain(); },
+    getMaster: function(){ return masterVol; },
     /* 战斗层（低音 + 鼓组）独立音量与开关 */
     setBtlVol: function(v){ btlVol = Math.max(0, Math.min(1, v)); applyGain(); save(); },
     getBtlVol: function(){ return btlVol; },
@@ -19210,7 +19214,7 @@ const LMUSIC = (function(){
     }
     return el;
   }
-  function volNow(){ try{ return Math.max(0, Math.min(1, BGM.getVol())); }catch(e){ return 0.4; } }
+  function volNow(){ try{ return Math.max(0, Math.min(1, BGM.getMaster()*BGM.getVol())); }catch(e){ return 0.4; } }
   function syncVol(){ if(el) el.volume = volNow(); }
 
   function play(i){
