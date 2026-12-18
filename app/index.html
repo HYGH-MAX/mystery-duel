@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.57.0</title>
+<title>诡秘对抗赛 v1.58.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -699,7 +699,7 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
   background:linear-gradient(180deg,rgba(35,30,54,.96),rgba(12,11,20,.98))!important}
 .ucard:after{content:'';position:absolute;left:0;right:0;top:0;height:58%;pointer-events:none;
   background:radial-gradient(ellipse 62% 66% at 50% 22%,rgba(255,255,255,.055),transparent 72%)}
-.ucard .ucv{width:78px!important;height:72px!important;margin:0 auto 0!important;display:block;bottom:25px!important;
+.ucard .ucv{width:78px!important;height:72px!important;margin:0 auto 0!important;display:block;bottom:62px!important;z-index:2;
   filter:drop-shadow(0 3px 7px rgba(0,0,0,.6));transition:transform .16s ease-out}
 .ucard:hover .ucv{transform:translateX(-50%) scale(1.05)}
 .ucard .sn{font-size:9px!important;color:#8b8494!important;letter-spacing:.14em}
@@ -3166,8 +3166,9 @@ body.lite #skinveil i{animation:none !important}
 .h4-deck-h{color:#b3a894;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .h4-deck-h em{color:#8a8098}
 /* v1.49.0 对局底栏卡牌加高：立绘给足高度，整个人站得下 */
-#ucards .ucard{height:150px!important}
-#ucards .ucard::after{height:52px}
+#ucards .ucard{height:178px!important}
+#ucards .ucard::after{height:52px;z-index:1}
+#ucards .ucard canvas.ucv{z-index:2}
 /* ===== v1.50.0 大厅第一页：剧情图收窄，新增档案·战力面板 ===== */
 .hub4>.h4-stage{flex:0 0 32%!important;height:32%!important;min-height:0!important}
 .h4-fig{right:6%;height:96%!important}
@@ -4675,6 +4676,101 @@ function drawSeqFxOver(ctx, u, s, t){
   ctx.restore();
 }
 
+
+/* ==========================================================================
+   v1.58 分带骨骼（sliced skeletal warp）
+   立绘是一张整图，没法拆骨。这里按身体高度把它切成 12 条，用一根"脊柱"
+   驱动每一带的水平位移、垂直位移与宽度系数 —— 蓄力后撤、挥出前压、迈步摆腿、
+   踏步起伏、落地压缩，全是连续变形，带与带之间重叠 1px，不会出现关节断口。
+   骨骼比例按 14 种体型（robe/coat/armor/giant/beast/wraith…）分别标定。
+   ========================================================================== */
+const SKEL_BODY = {
+  robe:   {hip:.55, chest:.36, sh:.31, head:.22, knee:.75},
+  coat:   {hip:.54, chest:.35, sh:.30, head:.21, knee:.74},
+  armor:  {hip:.56, chest:.37, sh:.31, head:.22, knee:.76},
+  ragged: {hip:.55, chest:.36, sh:.31, head:.22, knee:.75},
+  suit:   {hip:.55, chest:.36, sh:.30, head:.21, knee:.75},
+  holy:   {hip:.56, chest:.37, sh:.32, head:.23, knee:.76},
+  monk:   {hip:.55, chest:.36, sh:.31, head:.22, knee:.75},
+  organic:{hip:.54, chest:.35, sh:.30, head:.21, knee:.74},
+  skirt:  {hip:.57, chest:.38, sh:.33, head:.24, knee:.78},
+  giant:  {hip:.57, chest:.38, sh:.32, head:.23, knee:.77},
+  beast:  {hip:.56, chest:.38, sh:.33, head:.24, knee:.77},
+  mech:   {hip:.56, chest:.37, sh:.31, head:.22, knee:.76},
+  wraith: {hip:.58, chest:.40, sh:.35, head:.26, knee:.80},
+  winged: {hip:.55, chest:.36, sh:.31, head:.22, knee:.75}
+};
+const SKEL_FALLBACK = SKEL_BODY.robe;
+/* 体型弹性：布袍随动作大幅弯折，重甲与巨物只做小幅摆动，否则像橡皮 */
+const SKEL_FLEX = {robe:1, coat:1, armor:.55, ragged:.95, suit:.8, holy:.9, monk:.95,
+  organic:.85, skirt:.9, giant:.45, beast:.7, mech:.5, wraith:.85, winged:.8};
+function skelOf(pathId, seq){
+  let k = 'robe';
+  try{ k = (lookOf(pathId, seq) || {}).k || 'robe'; }catch(e){}
+  return SKEL_BODY[k] || SKEL_FALLBACK;
+}
+/* 控制行之间 smoothstep 插值：返回值是"图宽/图高的比例" */
+function bandVal(pts, t){
+  if(t <= pts[0][0]) return pts[0][1];
+  for(let i = 0; i < pts.length - 1; i++){
+    const a = pts[i], b = pts[i + 1];
+    if(t <= b[0]){
+      let u = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+      u = u * u * (3 - 2 * u);
+      return a[1] + (b[1] - a[1]) * u;
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+/* 由动作与移动解出这一帧的骨骼变形；返回 null 表示这一帧不需要分带 */
+function skelWarp(u, t, mvv, walkPh, PV){
+  if(OPTS && OPTS.lite) return null;
+  const moving = mvv > 0.02;
+  const acting = !!PV;
+  const hit = (u.hitT || 0) > 0;
+  if(!moving && !acting && !hit) return null;
+  const sk = skelOf(u.pathId, u.seq);
+  if(!u._skk){ try{ u._skk = (lookOf(u.pathId, u.seq) || {}).k || 'robe'; }catch(e){ u._skk = 'robe'; } }
+  const f = (SKEL_FLEX[u._skk] != null) ? SKEL_FLEX[u._skk] : 1;
+  const amp = PV ? Math.max(0, PV.amp) : 0;      // 挥出量
+  const wind = PV ? Math.max(0, PV.wind) : 0;    // 蓄力量
+  const step = moving ? Math.sin(walkPh) : 0;
+  const bobc = moving ? Math.abs(Math.cos(walkPh)) : 0;
+  const hitK = hit ? Math.min(1, (u.hitT || 0) / 0.18) : 0;
+  /* 上身：蓄力后撤、挥出前压；受击则整体后倒 */
+  const lean = (amp * 0.098 - wind * 0.052 - hitK * 0.036) * f;
+  const hipX = (amp * 0.040 - wind * 0.022 - hitK * 0.017) * f;
+  /* 下肢：迈步交替摆腿，幅度比原来那点位移明显得多 */
+  const kneeX = step * 0.044 * f;
+  const footX = step * 0.068 * f;
+  /* 垂直：踏步起伏 + 挥出下沉 + 受击下沉 */
+  const vTop = (-bobc * 0.022 - amp * 0.015 - hitK * 0.012) * f;
+  const vChest = (-bobc * 0.013 - amp * 0.007) * f;
+  /* 宽度：挥出瞬间横向略胀，踏步落地时略压 */
+  const squash = 1 + amp * 0.022 + bobc * 0.010;
+  return {
+    sk: sk,
+    xPts: [[0, lean * 0.86], [sk.head, lean], [sk.chest, lean * 0.74], [sk.hip, hipX], [sk.knee, kneeX], [1, footX]],
+    yPts: [[0, vTop], [sk.chest, vChest], [sk.hip, vChest * 0.46], [1, 0]],
+    wPts: [[0, squash], [sk.hip, 1.004], [1, 1 - bobc * 0.014]]
+  };
+}
+/* 按带绘制：源图按高度切 12 段，目标按骨骼解出的位置铺回去 */
+function skelPaint(ctx, img, bx0, by0, iw, ih, P){
+  const N = 12;
+  const SW = img.width, SH = img.height;
+  for(let i = 0; i < N; i++){
+    const t0 = i / N, t1 = (i + 1) / N;
+    const dx = (bandVal(P.xPts, t0) + bandVal(P.xPts, t1)) * 0.5 * iw;
+    const dy = (bandVal(P.yPts, t0) + bandVal(P.yPts, t1)) * 0.5 * ih;
+    const ww = (bandVal(P.wPts, t0) + bandVal(P.wPts, t1)) * 0.5;
+    ctx.drawImage(img,
+      0, SH * t0, SW, SH * (t1 - t0) + 0.7,
+      bx0 - iw * (ww - 1) * 0.5 + dx, by0 + ih * t0 + dy,
+      iw * ww, ih * (t1 - t0) + 1.1);
+  }
+}
+
 function drawUnitNew(ctx, u, t){
   /* v1.48：立绘整体放大 6%，中景人物原来偏小、撑不住画面 */
   const s = u.st.size * 2.32 * (u.sizeMul || 1) * seqScale(u.seq);
@@ -4710,6 +4806,21 @@ function drawUnitNew(ctx, u, t){
 
   ctx.save();
   ctx.translate(u.x, u.y);
+  /* v1.58 出生：从高处加速砸下，落地交给白光与尘环收尾 */
+  if(u.spawnT > 0.34 && !u.dead){
+    const sp = Math.min(1, (u.spawnT - 0.34) / 0.21);
+    const p = 1 - sp;
+    ctx.translate(0, -(1 - p * p) * s * 0.34);
+  }
+  /* v1.58 倒地：绕脚底为轴倒下，同时下沉、淡出 */
+  if(u.dead && u.deadT > 0){
+    const kf = 1 - Math.max(0, u.deadT) / 0.75;
+    const ef = 1 - Math.pow(1 - kf, 2);            // 前段倒得快，后段收住
+    const fade = Math.min(1, Math.max(0, u.deadT) / 0.22);
+    ctx.rotate((u.fallDir || 1) * ef * 1.45);      // 约 83°，接近躺平
+    ctx.translate(0, ef * s * 0.10);
+    ctx.globalAlpha = 0.90 * fade;
+  }
 
   // —— 地面层（不随呼吸起伏）——
   /* v1.47.10 环境地光：雾面太均匀，人像浮着。先在地上铺一圈己方色的柔光，
@@ -4832,13 +4943,18 @@ function drawUnitNew(ctx, u, t){
       filt = 'brightness(' + (1.10 + (stTier-3)*0.09).toFixed(2) + ') saturate(1.12)';
     }
     const glowA = (!u.stealth && !OPTS.lite) ? (0.10 + stTier*0.045) : 0;
+    /* v1.58：这一帧的骨骼变形（静止待机时为 null，仍走一次整图绘制） */
+    const warpP = skelWarp(u, t, mvv, walkPh, PV);
     const paint = function(){
       if(filt) ctx.filter = filt;
-      ctx.drawImage(sc, bx0, by0);
+      if(warpP) skelPaint(ctx, sc, bx0, by0, iw, ih, warpP);
+      else ctx.drawImage(sc, bx0, by0);
       if(filt) ctx.filter = 'none';
       if(glowA > 0){
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = glowA;
-        ctx.drawImage(sc, bx0, by0); ctx.restore();
+        if(warpP) skelPaint(ctx, sc, bx0, by0, iw, ih, warpP);
+        else ctx.drawImage(sc, bx0, by0);
+        ctx.restore();
       }
     };
     const hipY = by0 + ih*(PV ? (PV.axis || 0.60) : 0.60);   // 髋线：每个兵种自己的位置
@@ -4846,7 +4962,7 @@ function drawUnitNew(ctx, u, t){
        上身扭转封顶 0.5rad，再多就会把上下半身撕开；剩下的幅度交给整体前压 bodyTilt，
        这样是"整个人压上去、上身再拧一把"，而不是"上半身被人拽走了"。 */
     const trRaw = torsoRot + hitLean;
-    const split = !OPTS.lite && Math.abs(trRaw) > 0.015;
+    const split = !OPTS.lite && !warpP && Math.abs(trRaw) > 0.015;
     const tr = Math.max(-0.5, Math.min(0.5, trRaw)) + sway;
     const bodyTilt = trRaw * (PV ? (PV.tilt || 0.30) : 0.30);
     if(!split){
@@ -4946,7 +5062,7 @@ function drawUnitNew(ctx, u, t){
   // 序列徽记（v1.35：缩小成章，加内环与高序列鎏金，不再抢立绘的视线）
   const sprTopY = (spr && spr.width) ? (s*0.32 - s*1.66) : (-s*1.02);
   const bx = 0, by = sprTopY - s*0.12, br = Math.max(5.2, s*0.155);
-  if(!u.noBadge){
+  if(!u.noBadge && !u.dead){
   const goldB = u.seq <= 3;
   const ringC = goldB ? 'rgba(244,222,166,.96)' : A;
   const innerC = goldB ? 'rgba(244,222,166,.34)' : A.replace(/[\d.]+\)$/, '0.32)');
@@ -4976,7 +5092,7 @@ function drawUnitNew(ctx, u, t){
   drawStatusBadges(ctx, u, s, t, sprTopY - s*0.33 - s*0.32);
 
   // 血条（v1.35：斜切端 + 掉血残影 + 低血脉冲）
-  if(u.hp < u.maxHp*0.999 || u.shield>0){
+  if(!u.dead && (u.hp < u.maxHp*0.999 || u.shield>0)){
     const w = s*1.46, h = 4.6, hy = sprTopY - s*0.33, sk = Math.min(3.4, h*0.78);
     const ratio0 = Math.max(0, Math.min(1, u.hp/u.maxHp));
     const barPath = function(ww){
@@ -7254,6 +7370,11 @@ class Battle {
       return;
     }
     u.dead = true;
+    /* v1.58 倒地：不再瞬间消失，留 0.75 秒往背向敌方的方向倒下去 */
+    u.deadT = 0.75;
+    u.fallDir = (u.side === 'left' ? -1 : 1);
+    this.fx.push({t:'ring', x:u.x, y:u.y, r:5, r2:(u.st && u.st.size ? u.st.size*1.9 : 40),
+      life:.42, max:.42, color:'rgba(150,138,124,.34)'});
     // 死亡爆炸
     if(u.boomD){
       this.fx.push({t:'boom', x:u.x, y:u.y, r:u.boomR, life:.5, max:.5, color:u.color});
@@ -7568,7 +7689,10 @@ class Battle {
 
     // 单位
     for(const u of this.units){
-      if(u.dead) continue;
+      if(u.dead){
+        if(u.deadT > 0) u.deadT = Math.max(0, u.deadT - dt);
+        continue;
+      }
       u.life += dt;
       u._px0 = u.x; u._py0 = u.y;     // 本帧起始位置，末尾用来判断"在走没在走"
       if(u.act){ u.act.t += (u.stunT>0 ? dt*0.25 : dt); if(u.act.t >= u.act.d) u.act = null; }
@@ -7723,8 +7847,8 @@ class Battle {
     }
 
     // 清理
+    this.units = this.units.filter(u=>!u.dead || (u.deadT||0) > 0);
     if(this.units.length>260) this.units = this.units.filter(u=>!u.dead || Math.random()<0.5);
-    else this.units = this.units.filter(u=>!u.dead);
 
     // 特效
     for(const f of this.fx){ f.life -= dt; if(f.vy!==undefined) f.y += f.vy*dt; if(f.vx!==undefined){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=260*dt; } }
@@ -8381,7 +8505,7 @@ class Battle {
 
 
     skinUnitRings(ctx, this);
-    const arr = this.units.filter(u=>!u.dead).slice().sort((a,b)=>a.y-b.y);
+    const arr = this.units.filter(u=>!u.dead || (u.deadT||0) > 0).slice().sort((a,b)=>a.y-b.y);
     for(const u of arr) this.drawUnit(ctx, u);
 
     for(const p of this.projs){
@@ -11446,7 +11570,7 @@ function paintDock(){
     }
     if(!txtH) txtH = 40;
     const room = Math.round((card.clientHeight || 112) - padT - padB - txtH - 6);
-    const hCss = Math.max(26, Math.min(122, room));
+    const hCss = Math.max(26, Math.min(136, room));
     /* 画布宽度放到卡片内宽，而不是跟着高度走：
        立绘按高度爬满时，宽身位（大氅、长枪）就不会被画布宽度二次压小 */
     const wCss = Math.max(42, Math.min(Math.round((card.clientWidth || 96) - 10), Math.round(hCss * 1.7)));
@@ -16701,7 +16825,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.57.0';
+const APP_VER = '1.58.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
