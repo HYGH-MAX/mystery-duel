@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.60.0</title>
+<title>诡秘对抗赛 v1.61.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -7683,6 +7683,7 @@ class Battle {
       return;
     }
     this.camShake *= 0.88;
+    if(this.baseHit){ this.baseHit.left = Math.max(0, this.baseHit.left - dt); this.baseHit.right = Math.max(0, this.baseHit.right - dt); }
     this.tickEvent(dt);
     this.autoThink(dt);
     if(this.order && this.order.t>0){
@@ -7862,6 +7863,8 @@ class Battle {
             const dmg = u.atk*mult;
             const realDmg = (side==='left' && this.pm && this.pm.armor) ? dmg*(1 - this.pm.armor) : dmg;
             this.hp[side] = Math.max(0, this.hp[side]-realDmg);
+            if(!this.baseHit) this.baseHit = { left: 0, right: 0 };
+            this.baseHit[side] = 0.32;
             this.camShake = Math.max(this.camShake, crit?4:1.5);
             this.fx.push({t:'dmg', x:bx+rand(-14,14), y:GROUND-rand(40,90), vy:-34, life:.7, max:.7, text:(crit?'✦':'')+Math.round(dmg), color:'#ffb0a0', size: crit?16:12});
             if(u.chainN){} // 对基地不连锁
@@ -8563,9 +8566,40 @@ class Battle {
     for(const p of this.projs){
       const k = 1 - p.life/p.max;
       const x = lerp(p.x, p.tx, k), y = lerp(p.y, p.ty, k);
-      ctx.globalAlpha = Math.max(0, p.life/p.max);
+      const pa = Math.max(0, p.life/p.max);
+      /* v1.61 投射物：拖尾 + 光晕，飞出去的才像一发东西，不是一个点在跳 */
+      const dx = p.tx - p.x, dy = p.ty - p.y;
+      const L = Math.hypot(dx, dy) || 1;
+      const tl = Math.min(60, L * 0.08);
+      if(tl > 2){
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const tg = ctx.createLinearGradient(x - dx / L * tl, y - dy / L * tl, x, y);
+        tg.addColorStop(0, 'rgba(255,255,255,0)');
+        tg.addColorStop(1, p.color);
+        ctx.globalAlpha = pa * 0.55;
+        ctx.strokeStyle = tg;
+        ctx.lineWidth = p.crit ? 3 : 1.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - dx / L * tl, y - dy / L * tl); ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pg = ctx.createRadialGradient(x, y, 0, x, y, p.crit ? 14 : 9);
+      pg.addColorStop(0, p.color);
+      pg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = pa * 0.5;
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(x, y, p.crit ? 14 : 9, 0, 6.29); ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = pa;
+      ctx.fillStyle = '#fff8e8';
+      ctx.beginPath(); ctx.arc(x, y, p.crit ? 3.2 : 2.2, 0, 6.29); ctx.fill();
       ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(x, y, p.crit?5:3, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, p.crit ? 5 : 3, 0, 6.29); ctx.globalAlpha = pa * 0.6; ctx.fill();
       ctx.globalAlpha = 1;
     }
 
@@ -15435,7 +15469,11 @@ function scnDrawBase(ctx, b, side){
   const col = side === 'left' ? '#c9a86a' : '#c0504d';
   const glow = side === 'left' ? 'rgba(201,168,106,' : 'rgba(192,80,77,';
   const hp = Math.max(0, b.hp[side] / b.hpMax[side]);
-  const pulse = 0.62 + 0.38 * Math.abs(Math.sin(b.t * 1.4));
+  /* v1.61 基地伤态：塔的光随血量一起暗下去，被打时过曝，残血出裂纹与烟 */
+  const dmgK = 1 - hp;
+  const hk = Math.min(1, ((b.baseHit && b.baseHit[side]) || 0) / 0.32);
+  const lowK = dmgK < 0.34 ? 0 : Math.min(1, (dmgK - 0.34) / 0.30);
+  const pulse = (0.62 + 0.38 * Math.abs(Math.sin(b.t * 1.4))) * (1 - dmgK * 0.45) + hk * 0.5;
   const topY = GROUND - 186;
   const cfg = b.cfg || {};
   const pid = (side === 'left' ? cfg.pathId : cfg.enemyPath) || cfg.pathId || 'diviner';
@@ -15509,9 +15547,66 @@ function scnDrawBase(ctx, b, side){
     ctx.filter = 'none';
     ctx.restore();
 
+    /* v1.61 受击过曝：塔被打中时整座塔亮一下（与兵的受击闪同一套语言） */
+    if(hk > 0.01 && !(OPTS && OPTS.lite)){
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = hk * 0.55;
+      ctx.filter = 'brightness(2.6) saturate(.35) blur(1px)';
+      ctx.drawImage(bim, x - bw * .5, GROUND - bh + 6, bw, bh);
+      ctx.filter = 'none';
+      ctx.restore();
+      /* 塔脚一圈冲击环，往外地面上散开 */
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const rr = 30 + (1 - hk) * 70;
+      ctx.strokeStyle = side === 'left' ? 'rgba(255,214,160,' + (0.35 * hk).toFixed(3) + ')' : 'rgba(255,150,130,' + (0.35 * hk).toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, GROUND + 3, rr, rr * 0.26, 0, 0, 6.29); ctx.stroke();
+      ctx.restore();
+    }
+    /* v1.61 低血量：塔身裂纹（确定性）+ 塔脚冒烟 */
+    if(lowK > 0){
+      ctx.save();
+      ctx.globalAlpha = 0.55 * lowK;
+      ctx.strokeStyle = 'rgba(8,6,12,1)';
+      ctx.lineWidth = 1.6;
+      for(let c = 0; c < 5; c++){
+        const sd = (side === 'left' ? 17 : 53) + c * 13;
+        let cx = x + (scnHash(sd) - .5) * bw * 0.6;
+        let cy = GROUND - 20 - scnHash(sd + 1) * bh * 0.45;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        for(let seg = 0; seg < 4; seg++){
+          cx += (scnHash(sd + 2 + seg) - .5) * 16;
+          cy += 10 + scnHash(sd + 6 + seg) * 14;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      if(!(OPTS && OPTS.lite)){
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        for(let w = 0; w < 3; w++){
+          const ph = (b.t * 0.22 + w * 0.37 + (side === 'right' ? 0.2 : 0)) % 1;
+          const wx = x + (scnHash(w * 31 + (side === 'left' ? 3 : 9)) - .5) * bw * 0.4;
+          const wy = GROUND - 30 - ph * 150;
+          const wa = (1 - ph) * 0.22 * lowK;
+          const wg = ctx.createRadialGradient(wx, wy, 1, wx, wy, 26 + ph * 26);
+          wg.addColorStop(0, 'rgba(30,26,36,' + wa.toFixed(3) + ')');
+          wg.addColorStop(1, 'rgba(30,26,36,0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath(); ctx.ellipse(wx, wy, 26 + ph * 26, 18 + ph * 18, 0, 0, 6.29); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     /* 塔顶尖芒：十字星 + 旋转长芒，基地才有"神性光源"的存在感 */
     const fy = GROUND - bh + 34;
-    const sp = .55 + .45 * Math.abs(Math.sin(b.t * 1.9 + (side === 'right' ? 1.2 : 0)));
+    let sp = .55 + .45 * Math.abs(Math.sin(b.t * 1.9 + (side === 'right' ? 1.2 : 0)));
+    if(lowK > 0) sp *= (0.45 + 0.55 * Math.abs(Math.sin(b.t * 7.3 + Math.sin(b.t * 3.1) * 2)));
+    sp = Math.min(1.2, sp + hk * 0.6);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const fg = ctx.createRadialGradient(x, fy, 0, x, fy, 52);
@@ -17155,7 +17250,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.60.0';
+const APP_VER = '1.61.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
