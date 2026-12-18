@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.52.0</title>
+<title>诡秘对抗赛 v1.53.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3263,7 +3263,7 @@ body.lite #skinveil i{animation:none !important}
   #app:before,#app:after{display:none}
   .h4-fig img,.h4-stage:after,.h4c:after,.h4-go,.btn:after{animation:none!important;transition:none!important}
 }
-/* ================= v1.52.0 结算演出 ================= */
+/* ================= v1.53.0 结算演出 ================= */
 .res h2{animation:resTitle .58s cubic-bezier(.2,.7,.2,1) both}
 @keyframes resTitle{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 
@@ -3300,6 +3300,79 @@ body.lite #skinveil i{animation:none !important}
 .res .contrib .cr{margin-bottom:4px}
 .res .ach-get{margin-top:8px}
 .res .acts{margin-top:12px}
+
+/* ===== v1.53 视觉收口 ===== */
+/* 过场：黑场 + 章节名描金推入 */
+#curtain{position:fixed;inset:0;z-index:960;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(120% 92% at 50% 46%,#0c0918 0%,#06050c 58%,#000 100%);
+  opacity:0;pointer-events:none;transition:opacity .66s cubic-bezier(.3,.7,.3,1)}
+#curtain.on{opacity:1;pointer-events:auto}
+#curtain .ct{position:relative;text-align:center;transform:translateY(9px) scale(.985);
+  transition:transform 1.15s cubic-bezier(.19,.9,.22,1)}
+#curtain.on .ct{transform:none}
+#curtain .ct .k{position:absolute;left:50%;bottom:calc(100% + 19px);transform:translateX(-50%);
+  font-style:normal;font-weight:500;font-size:11px;letter-spacing:.62em;text-indent:.62em;
+  color:#a78a55;white-space:nowrap;text-shadow:0 0 18px rgba(200,150,70,.35)}
+#curtain .ct .l{position:absolute;left:50%;top:calc(100% + 23px);transform:translateX(-50%);
+  width:340px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(203,165,92,0),#cba55c 22%,#ffeec2 50%,#cba55c 78%,rgba(203,165,92,0));
+  box-shadow:0 0 14px rgba(240,200,140,.85),0 0 40px rgba(200,150,70,.45)}
+#curtain .ct span{display:block;font-family:var(--ui-serif);font-size:36px;font-weight:600;
+  letter-spacing:.24em;text-indent:.24em;color:#f4e3ba;line-height:1.3;
+  text-shadow:0 0 30px rgba(240,200,120,.55),0 0 74px rgba(200,150,70,.26),0 1px 0 #000}
+
+/* 卡牌悬停：给一点透视，抬起来时有纵深 */
+.h4-cards{perspective:900px}
+.h4c{transform-style:preserve-3d;transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .18s,background .18s}
+.h4c:hover{transform:translateY(-6px) rotateX(2.6deg) scale(1.012)}
+
+/* 组件统一：面板顶沿一道极细高光，暗底卡片不再"平贴" */
+.h4c,.ucard,.slot,.pcard,.modal>::first-child{box-shadow:inset 0 1px 0 rgba(255,255,255,.055)}
+.modal{box-shadow:0 30px 90px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06)}
+
+@media (prefers-reduced-motion: reduce){
+  #curtain{transition:opacity .2s}
+  #curtain .ct,#curtain .ct i{transition:none}
+  .h4c:hover{transform:none}
+}
+
+
+/* 金币跳字：涨跌各一个方向，数字在动 */
+@keyframes gNumUp{0%{transform:none}32%{transform:translateY(-3.5px);color:#fff6da}100%{transform:none}}
+@keyframes gNumDn{0%{transform:none}32%{transform:translateY(2.5px);color:#ffb0a4}100%{transform:none}}
+#goldL.gain>span:last-child,#goldR.gain>span:last-child{animation:gNumUp .44s cubic-bezier(.2,.8,.2,1)}
+#goldL.lose>span:last-child,#goldR.lose>span:last-child{animation:gNumDn .44s cubic-bezier(.2,.8,.2,1)}
+#goldL.gain i,#goldR.gain i{box-shadow:0 0 16px rgba(240,215,154,.95)}
+/* 底栏卡：买得起/买不起之间平滑点亮，不再硬跳 */
+.ucard{transition:opacity .22s ease,filter .22s ease,border-color .18s,transform .18s,background .18s}
+.ucard:hover{transform:translateY(-3px)}
+.ucard.locked:hover{transform:none}
+@media (prefers-reduced-motion: reduce){
+  #goldL.gain>span:last-child,#goldR.gain>span:last-child,#goldL.lose>span:last-child,#goldR.lose>span:last-child{animation:none}
+  .ucard:hover{transform:none}
+}
+
+
+/* 终局横幅：结束的一瞬间先给一记，再弹结算 */
+#bban{position:fixed;inset:0;z-index:930;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .16s ease}
+#bban.on{opacity:1}
+#bban .flash{position:absolute;inset:0;opacity:0}
+#bban.on.win .flash{animation:bbFlash .52s ease-out}
+#bban.on.lose .flash{animation:bbFlashL .52s ease-out}
+@keyframes bbFlash{0%{opacity:.55;background:radial-gradient(58% 46% at 50% 50%,rgba(255,236,196,.95),rgba(255,190,90,.28) 46%,transparent 72%)}100%{opacity:0}}
+@keyframes bbFlashL{0%{opacity:.5;background:radial-gradient(58% 46% at 50% 50%,rgba(255,120,110,.7),rgba(140,30,30,.24) 48%,transparent 72%)}100%{opacity:0}}
+#bban b{position:relative;font-family:var(--ui-serif);font-weight:600;font-size:72px;
+  letter-spacing:.40em;text-indent:.40em;line-height:1;opacity:0;transform:scale(1.14);
+  transition:opacity .22s ease,transform .5s cubic-bezier(.16,1.05,.3,1)}
+#bban.on b{opacity:1;transform:none}
+#bban.win b{color:#ffeec6;text-shadow:0 0 34px rgba(255,205,120,.92),0 0 96px rgba(240,170,60,.55),0 2px 0 rgba(0,0,0,.5)}
+#bban.lose b{color:#eab0a8;text-shadow:0 0 30px rgba(210,80,70,.85),0 0 90px rgba(120,30,30,.5),0 2px 0 rgba(0,0,0,.5)}
+@media (prefers-reduced-motion: reduce){
+  #bban b{transition:opacity .15s;transform:none}
+  #bban.on.win .flash,#bban.on.lose .flash{animation:none}
+}
+
 </style></head>
 <body>
 <div class="bg"></div>
@@ -3309,6 +3382,8 @@ body.lite #skinveil i{animation:none !important}
 <div class="sigil"></div>
 <div class="sigil b"></div>
 <div id="app"></div>
+<div id="curtain"><div class="ct"><i class="k"></i><span></span><i class="l"></i></div></div>
+<div id="bban"><i class="flash"></i><b></b></div>
 <div id="battle"></div>
 <div class="mask" id="mask"></div>
 <div id="toast"></div>
@@ -7673,6 +7748,7 @@ class Battle {
     this.over = true;
     this.win = win;
     if(this.netRole === 'host') netSend({ t:'end', win:!!win });
+    try{ battleBanner(!!win); }catch(e){}
     setTimeout(()=>{ if(window.onBattleEnd) window.onBattleEnd(win, this); }, 900);
   }
 
@@ -8476,6 +8552,48 @@ function go(v, silent){
 /* =======================================================================
    视图渲染
    ======================================================================= */
+
+/* ===== v1.53：过场黑场 + 数字滚动 ===== */
+let _ctTimer = 0;
+function curtainShow(title, hold, kicker){
+  const el = document.getElementById('curtain');
+  if(!el) return;
+  const sp = el.querySelector('.ct span');
+  const kb = el.querySelector('.ct .k');
+  if(sp) sp.textContent = title || '';
+  if(kb) kb.textContent = kicker || '';
+  el.style.transition = 'none';
+  el.classList.add('on');
+  void el.offsetWidth;
+  el.style.transition = '';
+  clearTimeout(_ctTimer);
+  _ctTimer = setTimeout(function(){ el.classList.remove('on'); }, hold || 820);
+}
+let _goldShown = null;
+function tickGold(){
+  const nodes = document.querySelectorAll('[data-gold]');
+  if(!nodes.length) return;
+  let now = null;
+  try{ const sv = curSave(); now = sv ? (sv.gold|0) : null; }catch(e){}
+  if(now == null) return;
+  const from = (_goldShown == null) ? now : _goldShown;
+  _goldShown = now;
+  if(from === now) { for(const n of nodes) n.textContent = '◈ ' + fmt(now); return; }
+  let calm = false;
+  try{ calm = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  if(calm){ for(const n of nodes) n.textContent = '◈ ' + fmt(now); return; }
+  const t0 = performance.now(), dur = 640, d = now - from;
+  for(const n of nodes) n.textContent = '◈ ' + fmt(from);
+  function step(){
+    const k = Math.min(1, (performance.now() - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    const v = Math.round(from + d * e);
+    for(const n of nodes) n.textContent = '◈ ' + fmt(v);
+    if(k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 function render(){
   if(state.view==='battle') return;
   try{ document.body.dataset.skin = (curSave() && curSave().skin) || 'grey'; }catch(e){}
@@ -8497,6 +8615,7 @@ function render(){
     case 'growth': app.innerHTML = growthHtml(); break;
     default: app.innerHTML = menuHtml(); paintMenuBg();
   }
+  try{ tickGold(); }catch(e){}
 }
 
 /* =======================================================================
@@ -9381,7 +9500,7 @@ function hubHtml(){
         </div>
       </div>
       <div class="h4-num">
-        <span class="g">◈ ${fmt(s.gold)}</span>
+        <span class="g" data-gold>◈ ${fmt(s.gold)}</span>
         <span>${rk.title}</span>
         <span>★ ${starTot}/30</span>
         <span>${s.wins||0} 胜 ${s.losses||0} 负</span>
@@ -10274,6 +10393,15 @@ function startBattle(cfg, replay){
   const bEl = $('#battle');
   bEl.classList.add('on');
   bEl.innerHTML = battleHtml(cfg);
+  if(!replay){
+    try{
+      const mk = cfg && cfg.mode;
+      const kk = mk==='story' ? '剧 情 战 役' : mk==='train' ? ''
+        : (mk==='endless' ? '无 尽 试 炼' : (mk==='daily' ? '每 日 挑 战'
+        : (mk==='rank' || mk==='pvp' ? '人 机 对 抗' : '对 局')));
+      curtainShow(cfg && cfg.title ? cfg.title : '', 660, kk);
+    }catch(e){}
+  }
   state.tutStep = 0;
   closeModal();
   const b = new Battle(cfg);
@@ -10650,6 +10778,39 @@ function dockFitBox(path, seq){
   _DOCK_FIT.set(key, box);
   return box;
 }
+
+
+/* ===== v1.53：终局横幅 ===== */
+let _bbTimer = 0;
+function battleBanner(win){
+  const el = document.getElementById('bban');
+  if(!el) return;
+  const b = el.querySelector('b');
+  if(b) b.textContent = win ? '胜  利' : '败  北';
+  el.className = 'b ' + (win ? 'win' : 'lose');
+  void el.offsetWidth;
+  el.classList.add('on');
+  clearTimeout(_bbTimer);
+  _bbTimer = setTimeout(function(){ el.classList.remove('on'); }, 640);
+}
+/* ===== v1.53：战斗金币跳字 ===== */
+function setGoldNum(el, v){
+  if(!el) return;
+  const span = el.lastElementChild;
+  if(!span) return;
+  const nv = Math.floor(v) || 0;
+  if(span.textContent === String(nv)) return;
+  const was = parseInt(span.textContent, 10);
+  span.textContent = nv;
+  if(isNaN(was) || was === nv) return;
+  let calm = false;
+  try{ calm = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  if(calm) return;
+  el.classList.remove('gain','lose');
+  void el.offsetWidth;
+  el.classList.add(nv > was ? 'gain' : 'lose');
+}
+
 function paintDock(){
   const cards = document.querySelectorAll('#ucards .ucard');
   const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
@@ -10802,8 +10963,8 @@ function updateHud(b){
   if(ghl) ghl.style.width = pl+'%';
   if(ghr) ghr.style.width = pr+'%';
   const gl = $('#goldL'), gr = $('#goldR');
-  if(gl) gl.lastElementChild.textContent = Math.floor(b.gold[my]);
-  if(gr) gr.lastElementChild.textContent = Math.floor(b.gold[op]);
+  setGoldNum(gl, b.gold[my]);
+  setGoldNum(gr, b.gold[op]);
   const wsM = $('#wsMe'), wsE = $('#wsEn');
   if(wsM && wsE && b.units){
     let mine = my==='left' ? LEFT_BASE : RIGHT_BASE;
@@ -15889,7 +16050,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.52.0';
+const APP_VER = '1.53.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
