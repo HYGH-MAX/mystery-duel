@@ -9,3 +9,5 @@ release/
 chk_*.js
 dist*/
 
+_rel/
+

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.54.0</title>
+<title>诡秘对抗赛 v1.55.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3263,7 +3263,7 @@ body.lite #skinveil i{animation:none !important}
   #app:before,#app:after{display:none}
   .h4-fig img,.h4-stage:after,.h4c:after,.h4-go,.btn:after{animation:none!important;transition:none!important}
 }
-/* ================= v1.54.0 结算演出 ================= */
+/* ================= v1.55.0 结算演出 ================= */
 .res h2{animation:resTitle .58s cubic-bezier(.2,.7,.2,1) both}
 @keyframes resTitle{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 
@@ -3373,6 +3373,52 @@ body.lite #skinveil i{animation:none !important}
   #bban.on.win .flash,#bban.on.lose .flash{animation:none}
 }
 
+
+/* ---------- v1.55 战道纵列：按钮不再横挤在底栏，改到左侧竖排，
+   每条对应战场上的通道，鼠标停上去整条战道点亮 ---------- */
+.lane-box{
+  left:10px!important; bottom:auto!important; top:116px!important;
+  flex-direction:column!important; align-items:flex-start!important; gap:4px!important;
+}
+.lane-box .grp{
+  writing-mode:horizontal-tb!important; text-orientation:mixed!important;
+  padding-bottom:2px!important; font-size:8.5px!important; letter-spacing:.30em!important; opacity:.72!important;
+}
+.lanes{flex-direction:column!important; gap:5px!important}
+.lane{
+  width:80px!important; height:26px!important; border-radius:2px!important;
+  flex-direction:row!important; align-items:center!important; justify-content:flex-start!important;
+  padding:0 7px!important; gap:5px!important; box-sizing:border-box!important;
+}
+.lane b{font-size:9.5px!important; letter-spacing:0!important; color:#a99c84!important; white-space:nowrap!important}
+.lane i{width:12px!important; height:2px!important; margin:0!important; flex:0 0 auto!important}
+.lane s{display:none!important}
+.lane:after{
+  content:''; position:absolute; right:-9px; top:50%; width:7px; height:1px; margin-top:-.5px;
+  background:linear-gradient(90deg,rgba(214,178,110,.58),rgba(214,178,110,0));
+}
+.lane{position:relative!important}
+.lane .lc{
+  margin-left:auto!important; padding-left:2px!important; font-size:7.5px!important; letter-spacing:0!important;
+  color:#7d7688!important; font-style:normal!important; font-variant-numeric:tabular-nums;
+}
+.lane.lc-adv .lc{color:#e2c48a!important}
+.lane.lc-behind .lc{color:#d08a72!important}
+
+/* ---------- v1.55 战场态势条：2600 宽的战场压成一条，
+   双方主堡、单位分布、当前视野一次看全 ---------- */
+.tac{
+  position:absolute; left:50%; margin-left:-200px; bottom:34px;
+  width:400px!important; height:24px!important; display:block; z-index:9; pointer-events:none;
+  border:1px solid rgba(201,168,106,.20); border-radius:2px;
+  background:rgba(6,5,12,.72); opacity:.86;
+  box-shadow:0 6px 18px -10px #000, inset 0 1px 0 rgba(255,240,210,.05);
+  transition:opacity .2s;
+}
+.tac-tip{
+  position:absolute; left:50%; transform:translateX(-50%); bottom:230px; z-index:8;
+  font-size:8.5px; letter-spacing:.26em; color:#6c6478; opacity:.55; pointer-events:none;
+}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -8032,6 +8078,29 @@ class Battle {
 
     /* v1.47.9 战道姿态铺在地上：左半场是玩家的道，右半场是对手的道 */
     try{ this.drawLaneStance(ctx); }catch(e){}
+    /* v1.55 战道悬停：鼠标停在哪条战道的按钮上，这条道就从左到右点亮 */
+    try{
+      const hli = this.hoverLane;
+      if(hli != null && hli >= 0 && hli < 5){
+        const hly = [368, 412, 456, 500, 544][hli];
+        const hg = ctx.createLinearGradient(0, 0, W, 0);
+        hg.addColorStop(0, 'rgba(214,178,110,0)');
+        hg.addColorStop(.16, 'rgba(214,178,110,.12)');
+        hg.addColorStop(.84, 'rgba(214,178,110,.12)');
+        hg.addColorStop(1, 'rgba(214,178,110,0)');
+        ctx.save();
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, hly - 17, W, 34);
+        ctx.strokeStyle = 'rgba(232,200,140,.32)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, hly - 17.5); ctx.lineTo(W, hly - 17.5);
+        ctx.moveTo(0, hly + 17.5); ctx.lineTo(W, hly + 17.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }catch(e){}
+
 
     skinUnitRings(ctx, this);
     const arr = this.units.filter(u=>!u.dead).slice().sort((a,b)=>a.y-b.y);
@@ -8085,6 +8154,7 @@ class Battle {
 
     // 摄影框（v1.33）：屏幕空间收边，把画面装裱成一幅画
     scnFrame(ctx, this, cw, ch, dpr);
+    try{ drawTactical(this, cam, visW); }catch(e){}
 
     // 全图模式的上下留边（v1.40.1）：2600×622 铺满宽度后上下必然有空白，
     // 用夜雾渐变压进画布里，别让地图边缘像被刀切过
@@ -10427,6 +10497,7 @@ function battleHtml(cfg){
       <b class="ws-me" id="wsMe" style="left:4.62%"></b>
       <b class="ws-en" id="wsEn" style="left:95.38%"></b>
     </div></div>
+    <canvas id="tac" class="tac" width="400" height="24"></canvas>
     <div class="camtools">
       <div class="ct" data-act="uiZoomOut" title="缩小（滚轮向下 / -）">−</div>
       <div class="ct" data-act="uiZoomIn" title="放大（滚轮向上 / +）">＋</div>
@@ -10437,7 +10508,7 @@ function battleHtml(cfg){
     <div class="lane-box">
       <span class="grp">战 道</span>
       <div class="lanes" id="lanes">
-        ${[0,1,2,3,4].map(function(i){ return `<div class="lane" data-act="laneStance" data-i="${i}" title="${STANCE_DESC[1]}"><b>战道 ${i+1}</b><i></i><s>均势</s></div>`; }).join('')}
+        ${[0,1,2,3,4].map(function(i){ return `<div class="lane" data-act="laneStance" data-i="${i}" title="${STANCE_DESC[1]}"><b>道 ${i+1}</b><i></i><s>均势</s><em class="lc"></em></div>`; }).join('')}
       </div>
     </div>
     <div class="orders" id="orders">
@@ -10666,6 +10737,19 @@ function renderLanes(b){
   });
 }
 window.onStanceChange = function(b){ renderLanes(b); };
+/* v1.55 战道按钮悬停 → 战场对应战道点亮（对应关系靠"点哪个亮哪条"建立） */
+document.addEventListener('mouseover', function(e){
+  const t = e.target;
+  if(!t || !t.closest || !state.battle) return;
+  const el = t.closest('#lanes .lane');
+  if(el) state.battle.hoverLane = (parseInt(el.dataset.i, 10) || 0);
+});
+document.addEventListener('mouseout', function(e){
+  const t = e.target;
+  if(!t || !t.closest || !state.battle) return;
+  const el = t.closest('#lanes .lane');
+  if(el) state.battle.hoverLane = null;
+});
 
 function bindCamera(b){
   const cv = $('#cv'); if(!cv) return;
@@ -10878,6 +10962,66 @@ function dockFitBox(path, seq){
 }
 
 
+
+/* ===== v1.55 战场态势条 ===== */
+let _tacN = 0;
+function drawTactical(b, cam, visW){
+  const el = document.getElementById('tac');
+  if(!el || !b) return;
+  if((_tacN++ % 3) !== 0) return;
+  const g = el.getContext('2d');
+  const w = el.width, h = el.height;
+  g.clearRect(0, 0, w, h);
+  /* 五条道的底槽 */
+  for(let i=0;i<5;i++){
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.026)' : 'rgba(0,0,0,.18)';
+    g.fillRect(0, 1.2 + i * 4.4, w, 4.4);
+  }
+  /* 双方主堡 */
+  g.fillStyle = 'rgba(230,200,138,.88)';
+  g.fillRect(1, 2, 3.5, h - 4);
+  g.fillStyle = 'rgba(216,112,92,.88)';
+  g.fillRect(w - 4.5, 2, 3.5, h - 4);
+  /* 单位：按道分 5 层，一眼看出哪条道人多 */
+  const us = b.units || [];
+  for(let i=0;i<us.length;i++){
+    const u = us[i];
+    if(u.dead || u.minion) continue;
+    const x = u.x / W * w;
+    const y = 2.2 + (u.lane|0) * 4.4;
+    g.fillStyle = u.side === 'left' ? 'rgba(224,206,160,.96)' : 'rgba(226,146,124,.96)';
+    g.fillRect(x - 2, y, 4, 3.4);
+  }
+  /* 战道按钮同步人数：我 · 敌 */
+  try{
+    const lanes = document.getElementById('lanes');
+    if(lanes){
+      const cl = [0,0,0,0,0], cr = [0,0,0,0,0];
+      for(let i=0;i<us.length;i++){
+        const u = us[i];
+        if(u.dead || u.minion) continue;
+        const li = u.lane|0; if(li<0||li>4) continue;
+        if(u.side === 'left') cl[li]++; else cr[li]++;
+      }
+      const els = lanes.querySelectorAll('.lane');
+      for(let i=0;i<els.length && i<5;i++){
+        const em = els[i].querySelector('.lc');
+        if(!em) continue;
+        const txt = cl[i] + '·' + cr[i];
+        if(em.textContent !== txt) em.textContent = txt;
+        els[i].classList.toggle('lc-adv', cl[i] > cr[i]);
+        els[i].classList.toggle('lc-behind', cr[i] > cl[i]);
+      }
+    }
+  }catch(e){}
+  /* 视野框 */
+  if(visW > 0 && visW < W){
+    const x0 = cam / W * w, x1 = (cam + visW) / W * w;
+    g.strokeStyle = 'rgba(255,246,226,.55)';
+    g.lineWidth = 1;
+    g.strokeRect(x0 + .5, .5, Math.max(2, x1 - x0 - 1), h - 1);
+  }
+}
 
 /* ===== v1.54 开场推镜：rAF 独立驱动，1.55 秒从远机位推到常视距 ===== */
 function introCamAnim(b){
@@ -16171,7 +16315,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.54.0';
+const APP_VER = '1.55.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
