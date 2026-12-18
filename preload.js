@@ -18,5 +18,7 @@ contextBridge.exposeInMainWorld('duel', {
   lanPoll: () => ipcRenderer.invoke('duel:lan-poll'),
   lanIp: () => ipcRenderer.invoke('duel:lan-ip'),
   setZoom: (z) => ipcRenderer.invoke('duel:set-zoom', Number(z) || 1),
+  toggleFullScreen: () => ipcRenderer.invoke('duel:toggle-fullscreen'),
+  fullScreenState: () => ipcRenderer.invoke('duel:fullscreen-state'),
   diagnostics: (payload) => ipcRenderer.invoke('duel:diagnostics', payload || {})
 });

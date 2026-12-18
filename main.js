@@ -801,6 +801,21 @@ function registerIpc() {
     } catch (err) { return false; }
   });
 
+  /* 全屏走原生窗口切换：网页 Fullscreen API 在打包后的 Electron 里常被静默拒绝，
+     直接调 win.setFullScreen 与 F11 同一条路径，按钮和快捷键行为一致。 */
+  ipcMain.handle('duel:toggle-fullscreen', async () => {
+    try {
+      if (win && !win.isDestroyed()) {
+        win.setFullScreen(!win.isFullScreen());
+        return win.isFullScreen();
+      }
+      return false;
+    } catch (err) { return false; }
+  });
+  ipcMain.handle('duel:fullscreen-state', async () => {
+    try { return !!(win && !win.isDestroyed() && win.isFullScreen()); } catch (err) { return false; }
+  });
+
   /* 一键诊断：把日志、存档、版本与系统信息并成一份 txt，落到下载目录 */
   ipcMain.handle('duel:diagnostics', async (_e, payload) => {
     try {
