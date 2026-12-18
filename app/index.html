@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.62.0</title>
+<title>诡秘对抗赛 v1.63.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -12646,7 +12646,7 @@ function scnGroundMat(ctx, b, t){
    ③ 道间沟槽：道与道之间压一条暗槽，五条道才分得开；
    ④ 条石纹理：横缝（暗 + 右缘水光）、竖向通缝、每块亮度差、磨痕、碎石、积水；
    ⑤ 两端渐隐，远排按雾压淡。纯绘制层，不参与碰撞与寻路。 */
-/* 战道重绘（v1.62）：整片路面只画一次到离屏画布，之后每帧贴一张图。
+/* 战道重绘（v1.62，v1.63 融合）：整片路面只画一次到离屏画布，之后每帧贴一张图。
    路要"读得出"靠四件事：道面是比地面亮一档的石板（错缝砌块，块块亮度不同），
    上下路缘是一块块路缘石、有受光顶面和暗缝，每条道是一级有厚度的台阶（前立面 + 落地影），
    道心有被踩亮的磨痕和脚印，路边每隔一段立一盏魂灯（左暖金、右赤红），中线是一道横跨五道的过桥石带。 */
@@ -12668,9 +12668,10 @@ function scnLanePaving(ctx, t, sc){
 }
 function scnLanePaint(ctx, fl, lite){
   const PLANE = [368, 412, 456, 500, 544];
-  const warm = fl === 'sand' ? [255,236,204] : fl === 'snow' ? [226,236,255] : fl === 'water' ? [206,226,250] : [240,216,168];
-  const cool = fl === 'sand' ? [255,226,192] : [238,186,180];
-  const ST = [212, 206, 194];              // 石板本色
+  const warm = fl === 'sand' ? [255,236,204] : fl === 'snow' ? [226,236,255] : fl === 'water' ? [206,226,250] : [232,200,150];
+  const cool = fl === 'sand' ? [255,226,192] : [226,172,168];
+  const ST = [168, 160, 172];              // 冷灰石：与地面的紫灰同一家族，不再是一块灰米色贴片
+  const AMB = [74, 62, 104];              // 场景环境色：道面最后罩一层，让路泡在同一片光里              // 石板本色
   const DK = [6, 5, 10];                   // 缝与暗面
   const x0 = 146, x1 = W - 146, span = x1 - x0;
   const FW = 250, f0 = FW / span;
@@ -12711,12 +12712,12 @@ function scnLanePaint(ctx, fl, lite){
     for(let g = 0; g < 4; g++){
       const gy = (PLANE[g] + PLANE[g + 1]) / 2;
       const k = (g + 0.5) / 4;
-      const gd = ctx.createLinearGradient(0, gy - 9, 0, gy + 9);
+      const gd = ctx.createLinearGradient(0, gy - 13, 0, gy + 13);
       gd.addColorStop(0, 'rgba(2,2,7,0)');
-      gd.addColorStop(.5, 'rgba(2,2,7,' + (0.55 * (0.6 + 0.4 * k)).toFixed(3) + ')');
+      gd.addColorStop(.5, 'rgba(2,2,7,' + (0.46 * (0.6 + 0.4 * k)).toFixed(3) + ')');
       gd.addColorStop(1, 'rgba(2,2,7,0)');
       ctx.fillStyle = gd;
-      ctx.fillRect(60, gy - 9, W - 120, 18);
+      ctx.fillRect(60, gy - 13, W - 120, 26);
       ctx.globalAlpha = (0.07 + 0.04 * k);
       ctx.fillStyle = 'rgba(190,214,246,1)';
       ctx.fillRect(60, gy - 0.6, W - 120, 1.2);
@@ -12734,13 +12735,13 @@ function scnLanePaint(ctx, fl, lite){
     const riser = 3 + k * 2.5;            // 台阶前立面高（近厚远薄）
 
     /* 1) 道面底板：整条道是一块比地面亮一档的石板，左半暖、右半冷 */
-    const mb = 0.40 * far;
+    const mb = 0.34 * far;               // 靠塔处的亮度；中线只剩六成，路的光来自两侧基地
     const g0 = ctx.createLinearGradient(x0, 0, x1, 0);
     g0.addColorStop(0, rgb(warm, 0));
-    g0.addColorStop(f0, rgb(warm, mb));
-    g0.addColorStop(.46, rgb(warm, mb));
-    g0.addColorStop(.54, rgb(cool, mb));
-    g0.addColorStop(1 - f0, rgb(cool, mb));
+    g0.addColorStop(f0, rgb(warm, mb * 1.3));
+    g0.addColorStop(.46, rgb(warm, mb * 0.6));
+    g0.addColorStop(.54, rgb(cool, mb * 0.6));
+    g0.addColorStop(1 - f0, rgb(cool, mb * 1.3));
     g0.addColorStop(1, rgb(cool, 0));
     ctx.fillStyle = g0;
     ctx.fillRect(x0, top, span, hh);
@@ -12757,11 +12758,11 @@ function scnLanePaint(ctx, fl, lite){
         const fa = fade(x + L * .5) * far;
         if(fa <= 0.004) continue;
         const hv = scnHash(i * 131 + r * 17 + Math.floor(x * 0.37) + 17);
-        ctx.fillStyle = rgb(ST, fa * (0.18 + hv * 0.30));
+        ctx.fillStyle = rgb(ST, fa * (0.14 + hv * 0.36));
         ctx.fillRect(x, yy + 0.7, L, rowH - 1.4);
         ctx.fillStyle = 'rgba(255,248,230,' + (fa * (0.14 + hv * 0.12)).toFixed(3) + ')';
         ctx.fillRect(x, yy + 0.7, L, 0.9);
-        ctx.fillStyle = rgb(DK, fa * 0.50);
+        ctx.fillStyle = rgb(DK, fa * 0.58);
         ctx.fillRect(x, yy + rowH - 1.3, L, 1.3);
         if(!lite){
           ctx.fillStyle = rgb(DK, fa * 0.50);
@@ -12787,9 +12788,9 @@ function scnLanePaint(ctx, fl, lite){
         const fa = fade(x + cw * .5) * far;
         if(fa <= 0.004) continue;
         const hv = scnHash(i * 61 + e * 11 + Math.floor(x * 0.53) + 3);
-        ctx.fillStyle = 'rgba(238,232,220,' + (fa * (0.62 + hv * 0.30)).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(226,220,214,' + (fa * (0.52 + hv * 0.30)).toFixed(3) + ')';
         ctx.fillRect(x, yy0, cw - 1.2, curbH);
-        ctx.fillStyle = 'rgba(255,250,238,' + (fa * 0.45).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255,250,238,' + (fa * 0.30).toFixed(3) + ')';
         ctx.fillRect(x, yy0, cw - 1.2, 0.9);
         ctx.fillStyle = rgb(DK, fa * 0.60);
         ctx.fillRect(x + cw - 1.2, yy0, 1.2, curbH);
@@ -12810,6 +12811,26 @@ function scnLanePaint(ctx, fl, lite){
     gs.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = gs;
     ctx.fillRect(x0, bot + riser, span, 8);
+
+    /* 4b) 环境罩色：整条道泡进场景的紫灰光里，与地面同一色温 */
+    ctx.fillStyle = band(AMB, 0.22 * far);
+    ctx.fillRect(x0, top, span, hh + riser);
+    /* 4c) 道脚碎石：台阶脚边散落的小石块，把笔直的边线打破 */
+    if(!lite){
+      for(let x = x0 + 23, n = 0; x < x1 - 20; x += 31 + scnHash(i * 19 + n) * 38, n++){
+        const fa = fade(x) * far;
+        if(fa <= 0.01) continue;
+        const rx = x + (scnHash(i * 23 + n) - 0.5) * 14;
+        const ry = bot + riser + 0.5 + scnHash(i * 29 + n) * 3.5;
+        const rr = 1.3 + scnHash(i * 31 + n) * 2.4;
+        ctx.globalAlpha = fa * (0.35 + scnHash(i * 37 + n) * 0.35);
+        ctx.fillStyle = 'rgba(150,142,156,1)';
+        ctx.beginPath(); ctx.ellipse(rx, ry, rr, rr * 0.6, 0, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(226,220,214,1)';
+        ctx.beginPath(); ctx.ellipse(rx - rr * 0.2, ry - rr * 0.25, rr * 0.5, rr * 0.28, 0, 0, 6.29); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
 
     /* 5) 道心磨痕：被无数双脚踩亮的一条带 + 脚印 */
     ctx.fillStyle = band([255, 246, 226], 0.08 * far);
@@ -17303,7 +17324,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.62.0';
+const APP_VER = '1.63.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
