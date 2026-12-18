@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.56.0</title>
+<title>诡秘对抗赛 v1.57.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3520,6 +3520,134 @@ body.lite #skinveil i{animation:none !important}
 .hub4>.h4-tabs{background:linear-gradient(180deg,rgba(6,6,14,.80),rgba(6,6,14,.34))!important}
 .hub4>.h4-tabs span{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.5)!important}
 .hub4>.h4-tabs span.on{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(240,215,154,.28)!important}
+
+/* ================= v1.57.0 页面骨架（成长 / 图鉴 / 帮助共用 8px 栅格） ================= */
+.gw{max-width:1120px;margin:0 auto;padding:40px 32px 48px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.gw-hd{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:24px;padding-bottom:16px;
+  border-bottom:1px solid rgba(201,168,106,.14)}
+.gw-hd h2{font-size:26px;color:#e8d3a0;letter-spacing:.18em;margin:0;font-family:var(--ui-serif);font-weight:400}
+.gw-hd p{font-size:12px;color:#8b8494;margin:0;letter-spacing:.02em}
+.gw-hd .btn{margin-right:8px}
+.gw-grid{display:grid;grid-template-columns:288px 1fr;gap:16px;align-items:stretch}
+.gw-lv{padding:24px;display:flex;flex-direction:column;border-radius:4px;
+  border:1px solid rgba(201,168,106,.16);
+  background:radial-gradient(130% 90% at 0% 0%,rgba(126,96,196,.16),transparent 62%),
+             linear-gradient(160deg,rgba(30,25,46,.94),rgba(12,11,20,.97));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 20px 40px -30px #000}
+.gw-lv .big{font-size:52px;line-height:1;color:#e8d3a0;font-weight:600;font-variant-numeric:tabular-nums}
+.gw-lv .lvtag{font-size:11.5px;color:#8b8494;letter-spacing:.24em;margin-top:8px}
+.gw-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);margin:16px 0 8px;overflow:hidden}
+.gw-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#7a5f9e,#c9a86a);
+  box-shadow:0 0 12px rgba(201,168,106,.4)}
+.gw-lv .kv{font-size:11.5px;color:#9a93a6;line-height:1.9;font-variant-numeric:tabular-nums}
+.gw-lv .kv b{color:#e8d3a0;font-size:15px;font-weight:400}
+.gw-lv .kv span{color:#6d6678;margin-left:8px}
+.gw-lv .sep{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);
+  font-size:11px;color:#8b8494;line-height:1.9}
+.gw-lv .sep b{font-weight:400}
+.gw-lv .sep b.g{color:#d9c07a}
+.gw-lv .sep b.r{color:#c98a7a}
+.gw-lv .sep b.c{color:#8fb3c9}
+.gw-lv .sep b.p{color:#a48ac9}
+.gw-rows{display:grid;gap:8px;align-content:start}
+.gw-row{display:grid;grid-template-columns:48px 1fr 120px 88px;gap:16px;align-items:center;
+  padding:16px;min-height:80px;border-radius:4px;
+  border:1px solid rgba(201,168,106,.13);
+  background:linear-gradient(150deg,rgba(24,21,36,.92),rgba(11,10,18,.95));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);transition:border-color .16s,background .16s}
+.gw-row:hover{border-color:rgba(201,168,106,.34);background:linear-gradient(150deg,rgba(30,26,44,.95),rgba(12,11,20,.96))}
+.gw-row .ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+.gw-row .nm{font-size:14px;color:#e2dbea}
+.gw-row .hint{font-size:11px;color:#6d6678;margin-left:8px;letter-spacing:0}
+.gw-row .dots{font-size:11.5px;color:#8b8494;letter-spacing:.12em;margin-top:6px}
+.gw-row .val{font-size:13px;color:#c9a86a;text-align:right;font-variant-numeric:tabular-nums}
+.gw-row .btn{width:88px}
+.gw-full{font-size:11.5px;color:#7fbd8f;text-align:center}
+.gw-note{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gw-note div{padding:16px;font-size:11px;line-height:1.9;color:#8b8494;border-radius:4px;
+  background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05)}
+.gw-note b{color:#c9a86a;font-weight:400;letter-spacing:.06em}
+@media (max-width:1100px){
+  .gw-grid{grid-template-columns:1fr}
+  .gw-note{grid-template-columns:1fr}
+}
+
+/* ================= v1.57.0 图鉴 / 通用页头：8px 栅格 + 卡片骨架 ================= */
+.head{padding:0 0 16px!important;margin-bottom:16px!important;border-bottom:1px solid rgba(201,168,106,.14)}
+.head h2{font-size:26px!important;letter-spacing:.18em!important;font-family:var(--ui-serif)!important;
+  font-weight:400!important;color:#e8d3a0!important;margin:0!important}
+.head p{font-size:12px!important;color:#8b8494!important;margin:8px 0 0!important;letter-spacing:.02em!important}
+.head .acts{gap:8px!important;align-items:center!important}
+.codex{width:min(1180px,94vw)!important;grid-template-columns:224px 1fr!important;gap:16px!important}
+.clist{gap:8px!important;padding-right:8px!important}
+.clist div{padding:8px 16px!important;border-radius:3px!important;border-left:2px solid transparent!important;
+  background:rgba(255,255,255,.02)!important;transition:background .14s,border-color .14s,color .14s!important}
+.clist div:hover{background:rgba(255,255,255,.05)!important}
+.clist div.on{background:rgba(201,168,106,.10)!important;border-left-color:rgba(201,168,106,.62)!important}
+.cbody{padding-right:4px!important}
+.crow{padding:12px 16px!important;gap:16px!important;align-items:center!important;
+  border:1px solid rgba(201,168,106,.10)!important;border-bottom:1px solid rgba(201,168,106,.10)!important;
+  border-radius:4px!important;margin-bottom:8px!important;
+  background:linear-gradient(150deg,rgba(22,20,33,.90),rgba(11,10,18,.94))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);transition:border-color .16s,background .16s!important}
+.crow:hover{border-color:rgba(201,168,106,.30)!important;
+  background:linear-gradient(150deg,rgba(28,24,42,.94),rgba(12,11,20,.95))!important}
+.crow .sq{flex:0 0 32px!important;height:32px!important}
+.crow .cn{font-size:13.5px!important;color:#e2dbea!important}
+.crow .cd2{font-size:11.5px!important;color:#8b8494!important;line-height:1.7!important}
+.crow .cs{font-size:12px!important;color:#7fbd8f!important;text-align:right!important;flex:0 0 auto!important}
+.screen.on{padding-top:40px}
+.screen:has(> .codex) > .head{width:min(1180px,94vw);margin:0 auto 16px}
+.cprev{margin-top:0!important}
+.crow .cs{padding-right:8px}
+
+/* ================= v1.57 图鉴终稿：五列栅格，缩略图等高居中 ================= */
+.screen.on .codex .crow{display:grid!important;
+  grid-template-columns:56px 32px 92px minmax(0,1fr) 20px!important;
+  align-items:center!important;gap:12px!important;padding:10px 14px!important;min-height:92px!important}
+.screen.on .codex .crow .cprev{width:56px!important;height:76px!important;margin:0!important;
+  flex:none!important;align-self:center!important;border-radius:3px!important}
+.screen.on .codex .crow .sq{width:32px!important;height:32px!important;flex:none!important}
+.screen.on .codex .crow .cn{flex:none!important;display:flex!important;align-items:center!important;
+  gap:6px!important;white-space:nowrap!important;font-size:13.5px!important}
+.screen.on .codex .crow .cd2{min-width:0!important;font-size:11.5px!important;line-height:1.72!important}
+.screen.on .codex .crow .cs{justify-self:end!important;padding:0!important;font-size:13px!important}
+.screen.on .codex .cbody{display:flex!important;flex-direction:column!important;gap:8px!important}
+.screen.on .codex .cbody > .crow{margin-bottom:0!important}
+
+/* 图鉴滚动条与全局一致（默认青条太跳） */
+.screen.on .codex .cbody::-webkit-scrollbar,.screen.on .codex .clist::-webkit-scrollbar{width:6px}
+.screen.on .codex .cbody::-webkit-scrollbar-thumb,.screen.on .codex .clist::-webkit-scrollbar-thumb{
+  background:rgba(201,168,106,.22);border-radius:3px}
+.screen.on .codex .cbody::-webkit-scrollbar-thumb:hover,.screen.on .codex .clist::-webkit-scrollbar-thumb:hover{
+  background:rgba(201,168,106,.4)}
+.screen.on .codex .cbody::-webkit-scrollbar-track,.screen.on .codex .clist::-webkit-scrollbar-track{background:transparent}
+
+/* ================= v1.57 设置弹窗：四组网格，一行变一格 ================= */
+.modal:has(.setwrap){width:min(920px,94vw);padding:26px 26px 20px}
+.setwrap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.setwrap .set-grp{grid-column:1/-1;font-size:10.5px;letter-spacing:.22em;color:#8a8298;
+  margin:10px 0 2px;padding-bottom:5px;border-bottom:1px solid rgba(201,168,106,.16)}
+.setwrap .set-row{margin:0!important;padding:10px 12px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;
+  grid-template-areas:"lab act1 act2" "fill act1 act2"!important;
+  column-gap:8px!important;row-gap:3px!important;align-items:center!important;
+  background:rgba(255,255,255,.022);border:1px solid rgba(201,168,106,.09);
+  border-bottom:1px solid rgba(201,168,106,.09)!important;border-radius:4px;
+  transition:background .16s,border-color .16s}
+.setwrap .set-row>label, .setwrap .set-row>label+*{min-width:0}
+.setwrap .set-row>label{grid-area:lab!important}
+.setwrap .set-row>.fill{grid-area:fill!important;min-width:0!important;flex:none!important}
+.setwrap .set-row>button:nth-of-type(1){grid-area:act1!important;flex:none!important}
+.setwrap .set-row>button:nth-of-type(2){grid-area:act2!important;flex:none!important;margin-left:0!important}
+.setwrap .set-row:has(> button + button){grid-template-areas:"lab act1 act2" "fill act1 act2"!important}
+.setwrap .set-row:hover{background:rgba(255,255,255,.038);border-color:rgba(201,168,106,.22)!important}
+.setwrap .set-row label{flex:0 0 auto!important;font-size:11.5px!important;color:#cfc6da!important;
+  letter-spacing:.04em!important;white-space:nowrap}
+.setwrap .set-row .fill span{font-size:10.5px!important;color:#736c81!important;line-height:1.5}
+.setwrap .set-row .val{flex:0 0 34px;color:#c9a86a}
+.setwrap .set-row:has(select),.setwrap .set-row:has(.fill[style*="flex"]),
+.setwrap .set-row:has(> button + button){grid-column:1/-1}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -6355,28 +6483,77 @@ function lerp(a,b,t){ return a+(b-a)*t; }
 function rand(a,b){ return a+Math.random()*(b-a); }
 function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 
-/* 简易音效 */
+/* 简易音效（v1.57：总线 + 压缩 + 程序化混响 + 左右声像） */
 const SFX = (()=>{
-  let ctx=null, on=true, master=0.75;
-  function ac(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ctx; }
-  function tone(freq,dur,type,vol,slide){
-    if(!on) return; const c=ac(); if(!c) return;
+  let ctx=null, on=true, master=0.75, bus=null, wet=null;
+  function ac(){
+    if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(ctx && !bus){ try{ build(ctx); }catch(e){ bus=null; } }
+    return ctx;
+  }
+  /* 程序化脉冲响应：一个小厅的早期反射 + 指数尾巴，不用外部音频文件 */
+  function makeIR(c, dur, decay){
+    const n = Math.max(1, Math.floor(c.sampleRate*dur));
+    const b = c.createBuffer(2, n, c.sampleRate);
+    const early = Math.floor(c.sampleRate*0.008);
+    for(let ch=0; ch<2; ch++){
+      const d = b.getChannelData(ch);
+      for(let i=0;i<n;i++){
+        const t = i/n;
+        d[i] = (Math.random()*2-1) * Math.pow(1-t, decay) * (i < early ? 0.32 : 1);
+      }
+    }
+    return b;
+  }
+  function build(c){
+    bus = c.createGain(); bus.gain.value = 1;
+    const comp = c.createDynamicsCompressor();
+    try{
+      comp.threshold.value = -16; comp.knee.value = 20; comp.ratio.value = 3.2;
+      comp.attack.value = 0.004; comp.release.value = 0.22;
+    }catch(e){}
+    const dry = c.createGain(); dry.gain.value = 0.92;
+    let conv = null;
+    try{ conv = c.createConvolver(); conv.buffer = makeIR(c, 1.7, 2.4); }catch(e){ conv = null; }
+    bus.connect(comp); comp.connect(dry); dry.connect(c.destination);
+    if(conv){
+      wet = c.createGain(); wet.gain.value = 0.18;
+      comp.connect(conv); conv.connect(wet); wet.connect(c.destination);
+    }
+  }
+  function panOf(v){
+    if(v == null) return 0;
+    if(Math.abs(v) <= 1) return v;
+    return Math.max(-1, Math.min(1, (v / 2600) * 2 - 1));
+  }
+  function tone(freq,dur,type,vol,slide,at){
+    if(!on) return; const c=ac(); if(!c||!bus) return;
+    const t0 = c.currentTime;
     const o=c.createOscillator(), g=c.createGain();
     o.type=type||'sine'; o.frequency.value=freq;
-    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,slide), c.currentTime+dur);
-    g.gain.setValueAtTime((vol||0.05)*master, c.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+dur);
-    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,slide), t0+dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,(vol||0.05)*master), t0+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    let out = g;
+    if(c.createStereoPanner){
+      const p = c.createStereoPanner();
+      p.pan.value = panOf(at);
+      g.connect(p); out = p;
+    }
+    o.connect(g); out.connect(bus);
+    o.start(t0); o.stop(t0+dur+0.02);
   }
   return {
     toggle(){ on=!on; return on; },
     setVol(v){ master=Math.max(0,Math.min(1,v)); },
     getVol(){ return master; },
     isOn(){ return on; },
+    resume(){ const c=ac(); if(c && c.state==='suspended'){ try{ c.resume(); }catch(e){} } },
     click(){ tone(520,0.05,'triangle',0.035); },
-    spawn(){ tone(300,0.07,'sine',0.03,420); },
-    hit(){ tone(160,0.05,'square',0.02,110); },
-    boom(){ tone(90,0.25,'sawtooth',0.05,40); },
+    spawn(at){ tone(300,0.07,'sine',0.03,420,at); },
+    hit(at){ tone(160,0.05,'square',0.02,110,at); },
+    boom(at){ tone(90,0.25,'sawtooth',0.05,40,at); },
     win(){ tone(440,0.5,'triangle',0.05,880); setTimeout(()=>tone(660,0.6,'triangle',0.05,990),120); },
     lose(){ tone(220,0.7,'sine',0.05,90); }
   };
@@ -6600,7 +6777,7 @@ class Battle {
       if(this.cdLeft(this.mySide, this.cfg.pathId, seq) > 0) return false;
       netSend({ t:'build', seq:seq });
       this.cd[this.mySide][this.cfg.pathId+'_'+seq] = st0.cd;
-      SFX.spawn();
+      SFX.spawn(this.mySide==='left' ? LEFT_BASE : W-LEFT_BASE);
       return true;
     }
     /* v1.47.3 对局锁卡：人类席位只能出本阵容该格那一张，堵死借别途径塞第二个同序列 */
@@ -6624,7 +6801,7 @@ class Battle {
     this.gold[side] -= cost;
     this.cd[side][pathId+'_'+seq] = this.cdOf(side, pathId, seq);
     this.spawn(side, pathId, seq);
-    if(side==='left') SFX.spawn();
+    if(side==='left') SFX.spawn(LEFT_BASE);
     return true;
   }
 
@@ -7086,7 +7263,7 @@ class Battle {
           this.damage({side:u.side, trueD:0, ls:0}, t, u.boomD);
       }
       this.camShake = Math.max(this.camShake, 5);
-      SFX.boom();
+      SFX.boom(u.x);
     }
     // 击杀奖励
     let bounty = u.boss ? u.bounty : Math.round(u.st.cost*0.35 * ((this.cfg.buff && this.cfg.buff.bounty && killerSide==='left') ? this.cfg.buff.bounty : 1) * (this.cfg.bountyMul || 1));
@@ -7248,7 +7425,7 @@ class Battle {
         list.slice(0,u.pierce).forEach(t=>this.damage(u, t, dmg*0.55, {}));
       }
     }
-    SFX.hit();
+    SFX.hit((u && u.x != null) ? u.x : null);
   }
 
   /* ---------- 主动技能 ---------- */
@@ -8217,7 +8394,7 @@ class Battle {
     }
 
     /* v1.54 低空雾带：脚踝没进雾里，人物才像"站在场景中"而不是"贴在图上" */
-    if(!(OPTS && OPTS.lite)){
+    if(!(OPTS && OPTS.lite) && this._blLv !== 2){
       const fy0 = GROUND - 52, fh = 108;
       const dr = Math.sin(this.t*0.24) * 0.5 + 0.5;
       const fg = ctx.createLinearGradient(0, fy0, 0, fy0 + fh);
@@ -8344,6 +8521,19 @@ class Battle {
     ctx.fillStyle = midL; ctx.fillRect(0, 0, cw, ch);
     ctx.restore();
 
+    /* v1.57 泛光自适应：记录渲染间隔，连续掉帧就把泛光降级，恢复后再升回来。
+       低端机/后台切回前台时不会因为全量模糊把帧率拖死在 40 以下 */
+    {
+      const _nw = performance.now();
+      if(this._ftPrev == null) this._ftPrev = _nw;
+      const _fdt = _nw - this._ftPrev;
+      this._ftPrev = _nw;
+      if(_fdt > 1 && _fdt < 400){
+        this._lag = (this._lag || 0) + (_fdt > 26 ? 1 : (_fdt < 17 ? -1 : 0));
+        this._lag = Math.max(0, Math.min(90, this._lag));
+      }
+      this._blLv = this._lag > 45 ? 2 : (this._lag > 18 ? 1 : 0);
+    }
     // 泛光（v1.27）：把塔光、法术、亮部扩散成光晕，画面才有"发光"的质感
     if(!(OPTS && OPTS.lite)){
       const bw = Math.max(64, Math.round(cw / 4)), bh = Math.max(64, Math.round(ch / 4));
@@ -8353,7 +8543,7 @@ class Battle {
         this._blx = this._bl.getContext('2d');
       }
       // 泛光层隔帧重算（柔光本来就慢），把每帧的滤波成本砍一半
-      this._blTick = ((this._blTick || 0) + 1) % 2;
+      this._blTick = ((this._blTick || 0) + 1) % (this._blLv === 1 ? 3 : 2);
       if(!this._blFilled || this._blTick === 1){
         const bx = this._blx;
         bx.setTransform(1, 0, 0, 1, 0, 0);
@@ -10895,6 +11085,7 @@ function renderLanes(b){
 }
 window.onStanceChange = function(b){ renderLanes(b); };
 /* v1.55 战道按钮悬停 → 战场对应战道点亮（对应关系靠"点哪个亮哪条"建立） */
+document.addEventListener('pointerdown', function(){ try{ SFX.resume(); }catch(e){} }, {passive:true});
 document.addEventListener('mouseover', function(e){
   const t = e.target;
   if(!t || !t.closest || !state.battle) return;
@@ -12336,7 +12527,7 @@ function scnBraziers(ctx, t, sc, b){
   }
 }
 
-function SCN_BUILD(sc){
+function _SCN_BUILD_RAW(sc){
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -12716,6 +12907,30 @@ function SCN_BUILD(sc){
 /* ---------- 中景场景道具（v1.32） ----------
    概念稿里战场不是一块空地板：地平线上有断拱、残墙、雕像、火盆、旗杆。
    这里按场景种子确定性地摆两排剪影，给画面"地点感"和纵深。 */
+/* v1.57 场景底图 LRU：一张底图是 2600x622 的 canvas，重建一次几十毫秒；
+   按场景键保留最近三张，反复开局、切场景、回放都不用重画 */
+const SCN_LRU = {map:{}, keys:[], cap:3, hit:0, miss:0};
+function SCN_BUILD(sc){
+  const ck = (sc && sc.k) || 'default';
+  const hitC = SCN_LRU.map[ck];
+  if(hitC){
+    const i = SCN_LRU.keys.indexOf(ck);
+    if(i >= 0) SCN_LRU.keys.splice(i, 1);
+    SCN_LRU.keys.push(ck);
+    SCN_LRU.hit++;
+    return hitC;
+  }
+  SCN_LRU.miss++;
+  const c = _SCN_BUILD_RAW(sc);
+  SCN_LRU.map[ck] = c;
+  SCN_LRU.keys.push(ck);
+  while(SCN_LRU.keys.length > SCN_LRU.cap){
+    const ko = SCN_LRU.keys.shift();
+    delete SCN_LRU.map[ko];
+  }
+  return c;
+}
+
 function scnPropElem(x, px, baseY, h, t, near, sc){
   const body = near ? 'rgba(5,6,14,.86)' : 'rgba(9,11,24,.52)';
   const rim  = near ? 'rgba(196,208,236,.16)' : 'rgba(176,192,228,.09)';
@@ -15060,43 +15275,40 @@ function growthHtml(){
     const cur = metaPct(t, lv), nx = metaPct(t, Math.min(t.max, lv + 1));
     const full = lv >= t.max;
     const dots = '●'.repeat(lv) + '○'.repeat(t.max - lv);
-    return '<div class="panel" style="padding:12px 16px;display:grid;grid-template-columns:44px 1fr 128px 94px;gap:12px;align-items:center">'
-      + '<div style="font-size:20px;color:' + t.col + ';text-align:center">' + t.i + '</div>'
-      + '<div><div style="font-size:14px;color:#ded7e6">' + t.n
-      + '<span style="font-size:11px;color:#6d6678;margin-left:8px">' + t.hint + '</span></div>'
-      + '<div style="font-size:11.5px;color:#8b8494;margin-top:4px;letter-spacing:1px">' + dots
-      + '<span style="color:#6d6678;margin-left:8px">' + lv + ' / ' + t.max + '</span></div></div>'
-      + '<div style="font-size:13px;color:#c9a86a;text-align:right">' + cur + '%'
-      + (full ? '' : '<span style="color:#6d6678;margin:0 5px">→</span><span style="color:#8fb3c9">' + nx + '%</span>') + '</div>'
-      + (full
-          ? '<div style="font-size:11.5px;color:#7fbd8f;text-align:center">已 满</div>'
-          : '<button class="btn small" data-act="metaAdd" data-k="' + t.k + '"'
-            + (m.pts < 1 ? ' disabled' : '') + '>+1 点</button>')
+    return '<div class="gw-row">'
+      + '<div class="ic" style="color:' + t.col + ';background:' + hexA(t.col, .12) + ';border:1px solid ' + hexA(t.col, .26) + '">' + t.i + '</div>'
+      + '<div><div class="nm">' + t.n + '<span class="hint">' + t.hint + '</span></div>'
+      + '<div class="dots">' + dots + '<span class="hint" style="margin-left:10px">' + lv + ' / ' + t.max + '</span></div></div>'
+      + '<div class="val">' + cur + '%'
+      + (full ? '' : '<span style="color:#6d6678;margin:0 6px">→</span><span style="color:#8fb3c9">' + nx + '%</span>') + '</div>'
+      + (full ? '<div class="gw-full">已 满</div>'
+              : '<button class="btn small" data-act="metaAdd" data-k="' + t.k + '"' + (m.pts < 1 ? ' disabled' : '') + '>+1 点</button>')
       + '</div>';
   }).join('');
-  return '<section style="max-width:1060px;margin:0 auto;padding:24px 30px 46px;min-height:calc(100vh - 80px);display:flex;flex-direction:column;justify-content:center">'
-    + '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'
+  return '<section class="gw">'
+    + '<div class="gw-hd">'
     + '<button class="btn ghost small" data-act="toHub">返 回</button>'
-    + '<h2 style="font-size:23px;color:#e8d3a0;letter-spacing:3px;margin:0">非 凡 成 长</h2>'
-    + '<div style="font-size:12px;color:#8b8494">跨局永久 · 每局结算经验，升级得天赋点</div></div>'
-    + '<div style="display:grid;grid-template-columns:270px 1fr;gap:16px;margin-top:16px">'
-    + '<div class="panel" style="padding:18px 18px 16px">'
-    + '<div style="font-size:46px;line-height:1;color:#e8d3a0;font-weight:600">' + m.lv + '</div>'
-    + '<div style="font-size:11.5px;color:#8b8494;letter-spacing:3px;margin-top:4px">非 凡 等 级</div>'
-    + '<div style="height:8px;border-radius:5px;background:rgba(255,255,255,.07);margin:14px 0 8px;overflow:hidden">'
-    + '<i style="display:block;height:100%;width:' + pct.toFixed(1) + '%;background:linear-gradient(90deg,#7a5f9e,#c9a86a)"></i></div>'
-    + '<div style="font-size:11.5px;color:#9a93a6">' + fmt(m.exp) + ' / ' + fmt(need) + ' 经验<span style="color:#6d6678;margin-left:8px">还差 ' + fmt(Math.max(0, need - m.exp)) + '</span></div>'
-    + '<div style="font-size:11.5px;color:#9a93a6;margin-top:6px">可用天赋点 <b style="color:#e8d3a0;font-size:15px">' + m.pts + '</b><span style="color:#6d6678;margin-left:10px">已投入 ' + metaUsed(s) + ' / ' + (META_TAL.length * META_TAL[0].max) + '</span></div>'
-    + '<div style="font-size:11px;color:#8b8494;line-height:1.9;margin-top:14px;border-top:1px solid rgba(255,255,255,.07);padding-top:12px">'
-    + '当前加成<br>开场金币 <b style="color:#d9c07a">+' + b1 + '%</b> · 攻击 <b style="color:#c98a7a">+' + b2 + '%</b><br>'
-    + '基座生命 <b style="color:#8fb3c9">+' + b3 + '%</b> · 收入 <b style="color:#a48ac9">+' + b4 + '%</b></div>'
+    + '<h2>非 凡 成 长</h2>'
+    + '<p>跨局永久 · 每局结算经验，升级得天赋点</p>'
     + '</div>'
-    + '<div style="display:grid;gap:10px;align-content:start">' + rows + '</div>'
+    + '<div class="gw-grid">'
+    + '<div class="gw-lv">'
+    + '<b class="big">' + m.lv + '</b>'
+    + '<div class="lvtag">非 凡 等 级</div>'
+    + '<div class="gw-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>'
+    + '<div class="kv">' + fmt(m.exp) + ' / ' + fmt(need) + ' 经验<span>还差 ' + fmt(Math.max(0, need - m.exp)) + '</span></div>'
+    + '<div class="kv">可用天赋点 <b>' + m.pts + '</b><span>已投入 ' + metaUsed(s) + ' / ' + (META_TAL.length * META_TAL[0].max) + '</span></div>'
+    + '<div class="sep">当前加成<br>开场金币 <b class="g">+' + b1 + '%</b> · 攻击 <b class="r">+' + b2 + '%</b><br>'
+    + '基座生命 <b class="c">+' + b3 + '%</b> · 收入 <b class="p">+' + b4 + '%</b></div>'
     + '</div>'
-    + '<div class="mini-tip" style="margin-top:14px;line-height:1.9">'
-    + '经验：基础 10 + 击杀 × 1.2 + 胜利 28（失败 6）；无尽每过一波额外 +4；训练场不结算经验。<br>'
-    + '四条线各 ' + META_TAL[0].max + ' 级，合计 ' + (META_TAL.length * META_TAL[0].max) + ' 点上限；加点即时生效，下一局开场即按新数值结算。'
-    + '</div></section>';
+    + '<div class="gw-rows">' + rows + '</div>'
+    + '</div>'
+    + '<div class="gw-note">'
+    + '<div><b>经验来源</b><br>基础 10 · 击杀 ×1.2 · 胜利 28（失败 6）</div>'
+    + '<div><b>无尽加码</b><br>每过一波额外 +4；训练场不结算经验</div>'
+    + '<div><b>点数上限</b><br>四条线各 ' + META_TAL[0].max + ' 级，合计 ' + (META_TAL.length * META_TAL[0].max) + ' 点；加点即时生效</div>'
+    + '</div>'
+    + '</section>';
 }
 
 function baseCfg(){
@@ -16489,7 +16701,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.56.0';
+const APP_VER = '1.57.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -16725,6 +16937,8 @@ function openSettings(){
   const btlVol = Math.round(BGM.getBtlVol()*100), btlOn = BGM.isBtlOn();
   openModal(`<h2 style="font-size:22px">设 置</h2>
     <div class="sub">SETTINGS</div>
+    <div class="setwrap">
+    <div class="set-grp">音 频</div>
     <div class="set-row">
       <label>音效音量</label>
       <div class="fill"><input class="rng" type="range" min="0" max="100" step="1" value="${vol}" data-set="vol"></div>
@@ -16768,6 +16982,7 @@ function openSettings(){
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭后所有打击与提示音静音</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiSndSet" id="setSnd">${on?'开 启':'关 闭'}</button>
     </div>
+    <div class="set-grp">画 面</div>
     <div class="set-row">
       <label>全屏显示</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">推荐全屏体验战场与图鉴</span></div>
@@ -16793,6 +17008,7 @@ function openSettings(){
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">开启后推平一波停 10 秒自动进下一波；关闭则一直等你确认</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiAutoWave" id="setAutoWave">${OPTS.autoWave?'开 启':'关 闭'}</button>
     </div>
+    <div class="set-grp">操 作</div>
     <div class="set-row">
       <label>界面缩放</label>
       <div class="fill" style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
@@ -16829,6 +17045,7 @@ function openSettings(){
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">关闭震动与伤害数字、天气减半，老机器更稳</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiLiteSet" id="setLite">${OPTS.lite?'开 启':'关 闭'}</button>
     </div>
+    <div class="set-grp">系 统</div>
     <div class="set-row">
       <label>玩法说明</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">胜负条件、星级评价、段位规则</span></div>
@@ -16860,6 +17077,7 @@ function openSettings(){
       <label>版本更新</label>
       <div class="fill"><span style="font-size:11.5px;color:#6d6678">当前 v${APP_VER}，去 Release 页看看新版</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiCheckUpdate">检 查</button>
+    </div>
     </div>
     <input type="file" id="impFile" accept=".json,application/json" style="display:none">
     <input type="file" id="repFile" accept=".json,application/json" style="display:none">
