@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.55.0</title>
+<title>诡秘对抗赛 v1.56.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3263,7 +3263,7 @@ body.lite #skinveil i{animation:none !important}
   #app:before,#app:after{display:none}
   .h4-fig img,.h4-stage:after,.h4c:after,.h4-go,.btn:after{animation:none!important;transition:none!important}
 }
-/* ================= v1.55.0 结算演出 ================= */
+/* ================= v1.56.0 结算演出 ================= */
 .res h2{animation:resTitle .58s cubic-bezier(.2,.7,.2,1) both}
 @keyframes resTitle{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 
@@ -3419,6 +3419,107 @@ body.lite #skinveil i{animation:none !important}
   position:absolute; left:50%; transform:translateX(-50%); bottom:230px; z-index:8;
   font-size:8.5px; letter-spacing:.26em; color:#6c6478; opacity:.55; pointer-events:none;
 }
+
+/* ---------- v1.56 战况读数：顶栏净差 + 暂停面板五条道明细 ---------- */
+.gapchip{
+  display:inline-block; margin:0 0 0 8px; font-size:8.5px!important; letter-spacing:.10em; padding:0 5px; border-radius:2px;
+  font-weight:400; line-height:14px; white-space:nowrap;
+  border:1px solid rgba(201,168,106,.16); color:#8b8398; background:rgba(9,8,16,.55);
+  font-variant-numeric:tabular-nums; transition:color .18s,border-color .18s;
+}
+.gapchip.adv{color:#e2c48a!important; border-color:rgba(226,196,138,.38)!important}
+.gapchip.behind{color:#d08a72!important; border-color:rgba(208,138,114,.38)!important}
+.pc-lanes{margin:9px 0 3px; display:grid; gap:3px}
+.pcl{
+  display:grid; grid-template-columns:36px 1fr 66px 1fr; align-items:center; gap:7px;
+  font-size:10.5px; padding:5px 9px; background:rgba(255,255,255,.026);
+  border-left:2px solid rgba(255,255,255,.06); border-radius:2px;
+}
+.pcl .pn{color:#8b8398; letter-spacing:.10em; font-size:9.5px}
+.pcl .pc{text-align:center; font-variant-numeric:tabular-nums; color:#d8cdb4; font-size:11.5px; font-weight:600; letter-spacing:.02em}
+.pcl .pc em{font-style:normal; font-weight:400; opacity:.34; padding:0 3px}
+.pcl .ps{font-size:9px; letter-spacing:.12em; text-align:center; white-space:nowrap}
+.pcl .ps:nth-child(2){text-align:right}
+.pcl .ps:nth-child(4){text-align:left; opacity:.84}
+.pcl .ps.hold{color:#7fa8bd}
+.pcl .ps.push{color:#e0906a}
+.pcl .ps.even{color:#615a6c}
+.pcl.adv{border-left-color:rgba(226,196,138,.78); background:rgba(226,196,138,.045)}
+.pcl.behind{border-left-color:rgba(208,138,114,.78); background:rgba(208,138,114,.045)}
+
+/* ================= v1.56.0 大厅：背景视差层 / 幕布位移 / 面板材质 ================= */
+.h4-bg{position:absolute;inset:-3.4% -2.6%;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(92% 62% at 10% 98%,rgba(6,6,16,.94),rgba(6,6,16,0) 64%),
+    radial-gradient(66% 48% at 90% 6%,rgba(126,96,196,.15),rgba(126,96,196,0) 72%),
+    linear-gradient(180deg,rgba(4,4,11,.62) 0%,rgba(5,5,13,.30) 38%,rgba(6,6,15,.12) 56%,rgba(4,4,10,.92) 100%),
+    var(--h4bg,none);
+  background-size:100% 100%,100% 100%,100% 100%,cover;
+  background-position:0 0,0 0,0 0,center 36%;
+  background-repeat:no-repeat;
+  transform:translate3d(var(--mx,0px),var(--my,0px),0) scale(1.06);
+  transition:transform 1.1s cubic-bezier(.18,.72,.2,1);will-change:transform}
+.hub4>.h4-tabs{position:relative;z-index:6;background:linear-gradient(180deg,rgba(6,6,14,.66),rgba(6,6,14,.20));box-shadow:0 10px 22px rgba(0,0,0,.34)}
+.hub4>.h4-top{background:linear-gradient(180deg,rgba(5,5,12,.62),rgba(5,5,12,.10))}
+@keyframes hubShift{from{opacity:0;transform:translate3d(26px,0,0)}to{opacity:1;transform:none}}
+.hub4>.h4-top,.hub4>.h4-tabs,.hub4>.h4-stage,.hub4>.h4-facts,.hub4>.h4-deck{
+  animation:hubShift .52s cubic-bezier(.2,.72,.2,1) both}
+.hub4>.h4-tabs{animation-delay:.04s}
+.hub4>.h4-stage{animation-delay:.09s}
+.hub4>.h4-facts{animation-delay:.14s}
+.hub4>.h4-deck{animation-delay:.19s}
+.h4-facts{box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 -18px 44px rgba(0,0,0,.46)}
+.h4f{box-shadow:inset 0 1px 0 rgba(255,255,255,.026)}
+.h4f-grid{gap:1px}
+.h4-num{font-variant-numeric:tabular-nums}
+.h4-deck-h em{font-variant-numeric:tabular-nums}
+.pause-card{box-shadow:inset 0 1px 0 rgba(240,215,154,.10),0 30px 84px rgba(0,0,0,.74)}
+@media (prefers-reduced-motion: reduce){
+  .hub4>.h4-top,.hub4>.h4-tabs,.hub4>.h4-stage,.hub4>.h4-facts,.hub4>.h4-deck{animation:none!important}
+  .h4-bg{transition:none!important}
+}
+
+/* ---------- v1.56 战道胶囊：姿态色条 + 玻璃底 + 悬停外发光 ---------- */
+.lane-box{
+  top:150px!important;height:auto!important;bottom:auto!important;left:12px!important;gap:5px!important;
+  padding:8px 10px 10px!important;display:flex!important;
+  background:linear-gradient(180deg,rgba(10,9,18,.74),rgba(6,5,12,.88))!important;
+  border:1px solid rgba(201,168,106,.15)!important;border-radius:3px!important;
+  box-shadow:inset 0 1px 0 rgba(255,242,214,.04),0 14px 30px -18px #000!important;
+}
+.lane-box .grp{position:static!important;font-size:8px!important;letter-spacing:.30em!important;opacity:.70!important;padding-bottom:2px!important}
+.lanes{height:auto!important;flex:0 0 auto!important;justify-content:flex-start!important;gap:4px!important}
+.lane{
+  width:84px!important; height:28px!important; padding:0 8px 0 10px!important; border-radius:2px!important;
+  background:linear-gradient(180deg,rgba(24,21,36,.90),rgba(10,9,17,.94))!important;
+  border:1px solid rgba(201,168,106,.20)!important;
+  box-shadow:inset 0 1px 0 rgba(255,242,214,.06),0 5px 14px -8px #000!important;
+  transition:transform .16s,border-color .16s,box-shadow .16s,background .16s!important;
+}
+.lane:before{
+  content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px;
+  background:#6d6678; transition:background .18s;
+}
+.lane.st-hold:before{background:#7f9fb5!important}
+.lane.st-push:before{background:#c9705a!important}
+.lane:hover{
+  transform:translateX(2px);
+  border-color:rgba(226,196,138,.55)!important;
+  background:linear-gradient(180deg,rgba(34,29,52,.94),rgba(12,11,20,.96))!important;
+  box-shadow:inset 0 1px 0 rgba(255,242,214,.10),0 0 0 1px rgba(226,196,138,.16),0 8px 20px -10px #000!important;
+}
+.lane b{font-size:10px!important;color:#c0b296!important;min-width:34px!important}
+.lane:after{display:none!important}
+.lane i{width:14px!important;height:2px!important;border-radius:1px!important}
+.lane .lc{font-size:8.5px!important;opacity:.95!important;letter-spacing:.02em!important;
+  width:26px!important;text-align:right!important;margin-left:auto!important}
+.lane i{margin-left:7px!important;margin-right:7px!important}
+.hub4>.h4-tabs span{color:#a49bb2!important}
+.hub4>.h4-tabs span.on{color:#f8e4ae!important}
+.hub4>.h4-tabs span.more{color:#bcae92!important}
+.hub4>.h4-tabs{background:linear-gradient(180deg,rgba(6,6,14,.80),rgba(6,6,14,.34))!important}
+.hub4>.h4-tabs span{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.5)!important}
+.hub4>.h4-tabs span.on{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(240,215,154,.28)!important}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -8761,6 +8862,59 @@ function tickGold(){
   requestAnimationFrame(step);
 }
 
+/* v1.56 大厅：背景指针视差 + 档案数值滚动（每局只滚一次，避免切页签闪动） */
+let _hubPtrBound = false, _hubCounted = false;
+function hubFx(){
+  if(!_hubPtrBound){
+    _hubPtrBound = true;
+    window.addEventListener('pointermove', function(e){
+      const el = document.querySelector('.h4-bg');
+      if(!el) return;
+      const w = window.innerWidth || 1440, h = window.innerHeight || 900;
+      const dx = e.clientX / w - .5, dy = e.clientY / h - .5;
+      el.style.setProperty('--mx', (-dx * 18).toFixed(1) + 'px');
+      el.style.setProperty('--my', (-dy * 11).toFixed(1) + 'px');
+    }, {passive:true});
+  }
+  if(_hubCounted) return;
+  _hubCounted = true;
+  const nodes = document.querySelectorAll('.h4f b');
+  const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const pick = [];
+  for(let i=0;i<nodes.length;i++){
+    const el = nodes[i], tn = el.firstChild;
+    if(!tn || tn.nodeType !== 3) continue;
+    const raw = tn.nodeValue;
+    const m = /^(\s*)([\d,]+(?:\.\d+)?)/.exec(raw);
+    if(!m) continue;
+    const num = parseFloat(m[2].replace(/,/g, ''));
+    if(!isFinite(num) || num <= 0 || num > 1e7) continue;
+    const dec = (m[2].split('.')[1] || '').length;
+    pick.push({tn: tn, pre: m[1], tail: raw.slice(m[0].length), dec: dec, to: num, comma: m[2].indexOf(',') > 0});
+  }
+  if(!pick.length) return;
+  const DUR = 620;
+  function fmt(v, o){
+    let str = o.dec ? v.toFixed(o.dec) : String(Math.round(v));
+    if(o.comma){
+      const q = str.split('.');
+      q[0] = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      str = q.join('.');
+    }
+    return str;
+  }
+  function step(now){
+    const p = Math.min(1, ((now || Date.now()) - t0) / DUR);
+    const k = 1 - Math.pow(1 - p, 3);
+    for(let i=0;i<pick.length;i++){
+      const o = pick[i];
+      o.tn.nodeValue = o.pre + fmt(o.to * k, o) + o.tail;
+    }
+    if(p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 function render(){
   if(state.view==='battle') return;
   try{ document.body.dataset.skin = (curSave() && curSave().skin) || 'grey'; }catch(e){}
@@ -8773,7 +8927,7 @@ function render(){
     case 'menu': app.innerHTML = menuHtml(); paintMenuBg(); break;
     case 'saves': app.innerHTML = savesHtml(); break;
     case 'pathway': app.innerHTML = pathwayHtml(); paintPathSigils(); break;
-    case 'hub': app.innerHTML = hubHtml(); break;
+    case 'hub': app.innerHTML = hubHtml(); try{ hubFx(); }catch(e){} break;
     case 'story': app.innerHTML = storyHtml(); break;
     case 'rank': app.innerHTML = rankHtml(); break;
     case 'codex': app.innerHTML = codexHtml(); paintCodex(); preloadSprites([state.codexPath]); break;
@@ -9656,6 +9810,7 @@ function hubHtml(){
     ? SCN_STAGE[STG_KEYS[(ch.n - 1) % 10]].d : 'assets/bg/stage_tingen.webp';
 
   return `<section class="screen on hub-screen hub4">
+    <div class="h4-bg" style="--h4bg:url(${stageBg})"></div>
     <div class="h4-glow"></div>
 
     <header class="h4-top">
@@ -10453,6 +10608,7 @@ function battleHtml(cfg){
         <span class="tag-you">你</span>
         <span class="pname" style="color:${pl.color}">${pl.name}</span>
         <span class="hptxt" id="hptxL"></span>
+        <b class="gapchip" id="gapChip">持平</b>
       </div>
       <div class="hpbar"><div class="hpghost" id="hpGhostL"></div><div class="hpfill hi" id="hpL" style="width:100%"></div></div>
       <div class="goldline">
@@ -10527,6 +10683,7 @@ function battleHtml(cfg){
           <div><b id="pcKill">0</b><span>击杀</span></div>
           <div><b id="pcGold">0</b><span>金币</span></div>
         </div>
+        <div class="pc-lanes" id="pcLanes"></div>
         <div class="pc-acts">
           <button class="btn" data-act="uiResume">继 续 对 战</button>
           <button class="btn ghost" data-act="uiSettings">设 置</button>
@@ -11221,6 +11378,22 @@ function updateHud(b){
   const hl = $('#hpL'), hr = $('#hpR');
   if(hl) hl.style.width = pl+'%';
   if(hr) hr.style.width = pr+'%';
+  /* v1.56 净差：两条血条之外，再给一个"现在是领先还是被压"的读数 */
+  try{
+    const gc = $('#gapChip');
+    if(gc){
+      const d = pl - pr;
+      if(Math.abs(d) < 3.5){
+        if(gc.textContent !== '持平') gc.textContent = '持平';
+        if(gc.className !== 'gapchip') gc.className = 'gapchip';
+      } else {
+        const txt = (d > 0 ? '领先 ' : '落后 ') + Math.abs(d).toFixed(0) + '%';
+        if(gc.textContent !== txt) gc.textContent = txt;
+        const cls = 'gapchip ' + (d > 0 ? 'adv' : 'behind');
+        if(gc.className !== cls) gc.className = cls;
+      }
+    }
+  }catch(e){}
   const tl = $('#hptxL'), tr = $('#hptxR');
   if(tl) tl.textContent = Math.ceil(b.hp[my])+' / '+b.hpMax[my];
   if(tr) tr.textContent = Math.ceil(b.hp[op])+' / '+b.hpMax[op];
@@ -16284,6 +16457,7 @@ function onAct(ev){
     b.paused = !b.paused;
     const pm = $('#pauseMask');
     if(pm) pm.style.display = b.paused?'flex':'none';
+    if(b.paused) try{ renderPauseLanes(b); }catch(e){}
     const pb = $('#btnPause'); if(pb) pb.textContent = b.paused?'▶':'❚❚';
   }
   else if(act==='speed'){
@@ -16315,7 +16489,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.55.0';
+const APP_VER = '1.56.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -16361,6 +16535,7 @@ function uiPauseState(on){
   b.paused = !!on;
   const pm = $('#pauseMask');
   if(pm) pm.classList.toggle('on', b.paused);
+  if(b.paused) try{ renderPauseLanes(b); }catch(e){}
   const pb = $('#btnPause');
   if(pb){
     pb.innerHTML = b.paused ? '▶<em>继续</em>' : '❚❚<em>暂停</em>';
@@ -16373,8 +16548,42 @@ function uiPauseState(on){
     if(a) a.textContent = mm+':'+ss;
     if(k) k.textContent = b.kills.left;
     if(g) g.textContent = Math.floor(b.gold.left);
+    try{ renderPauseLanes(b); }catch(e){}
   }
 }
+
+/* v1.56 战况表：五条道各自的人数与姿态（我·敌 + 双方战道姿态） */
+function renderPauseLanes(b){
+  const pcl = document.getElementById('pcLanes');
+  if(!b) return;
+  const _t = Math.floor(b.t);
+  const _a=$('#pcTime'), _k=$('#pcKill'), _g=$('#pcGold');
+  if(_a) _a.textContent = String(Math.floor(_t/60)).padStart(2,'0') + ':' + String(_t%60).padStart(2,'0');
+  if(_k && b.kills) _k.textContent = b.kills.left;
+  if(_g && b.gold) _g.textContent = Math.floor(b.gold.left);
+  if(!pcl) return;
+  const cl=[0,0,0,0,0], cr=[0,0,0,0,0];
+  const us = b.units || [];
+  for(let i=0;i<us.length;i++){
+    const u = us[i];
+    if(u.dead || u.minion) continue;
+    const li = u.lane|0; if(li<0||li>4) continue;
+    if(u.side === 'left') cl[li]++; else cr[li]++;
+  }
+  let htm = '';
+  for(let i=0;i<5;i++){
+    const v = (b.stance && b.stance[i])|0;
+    const vr = (b.stanceR && b.stanceR[i])|0;
+    const cn = function(x){ return x===2?'push':(x===0?'hold':'even'); };
+    const ld = cl[i] > cr[i] ? 'adv' : (cl[i] < cr[i] ? 'behind' : '');
+    htm += '<div class="pcl ' + ld + '"><span class="pn">道 ' + (i+1) + '</span>' +
+           '<span class="ps ' + cn(v) + '">' + STANCE_NAME[v] + '</span>' +
+           '<span class="pc">' + cl[i] + '<em>·</em>' + cr[i] + '</span>' +
+           '<span class="ps ' + cn(vr) + '">' + STANCE_NAME[vr] + '</span></div>';
+  }
+  if(pcl.__h !== htm){ pcl.innerHTML = htm; pcl.__h = htm; }
+}
+window.renderPauseLanes = renderPauseLanes;
 
 function openKeymap(){
   const rows = KEY_ACTS.map(function(a){

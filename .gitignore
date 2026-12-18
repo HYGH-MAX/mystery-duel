@@ -11,3 +11,12 @@ dist*/
 
 _rel/
 
+
+# dev scratch
+_p*.py
+_peek*.py
+_chk*.js
+_chk*.py
+_mkzip*.py
+_mj*.py
+shots*.png
