@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.49.0</title>
+<title>诡秘对抗赛 v1.50.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3168,6 +3168,46 @@ body.lite #skinveil i{animation:none !important}
 /* v1.49.0 对局底栏卡牌加高：立绘给足高度，整个人站得下 */
 #ucards .ucard{height:150px!important}
 #ucards .ucard::after{height:52px}
+/* ===== v1.50.0 大厅第一页：剧情图收窄，新增档案·战力面板 ===== */
+.hub4>.h4-stage{flex:0 0 32%!important;height:32%!important;min-height:0!important}
+.h4-fig{right:6%;height:96%!important}
+.h4-info{bottom:auto!important;top:50%;transform:translateY(-50%);max-width:46%}
+.h4-info h1{font-size:clamp(26px,2.7vw,42px)!important;margin-bottom:9px}
+.h4-sub{margin-bottom:0!important}
+.h4-kicker{margin-bottom:11px}
+
+.h4-facts{position:relative;z-index:5;flex:1 1 auto;min-height:0;display:flex;
+  background:linear-gradient(180deg,#090812,#06050c);border-top:1px solid rgba(201,168,106,.22);
+  box-shadow:0 -18px 40px -20px rgba(0,0,0,.9)}
+.h4f-main{flex:1 1 auto;min-width:0;padding:13px 24px 12px 32px;display:flex;flex-direction:column}
+.h4f-h{display:flex;align-items:center;gap:11px;margin-bottom:9px;font-size:9.5px;letter-spacing:.2em;color:#8a8098}
+.h4f-h b{color:#c9a86a;font-weight:400;letter-spacing:.24em}
+.h4f-h i{flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,106,.34),rgba(201,168,106,0))}
+.h4f-h em{font-style:normal;color:#6d6579;letter-spacing:.14em}
+.h4f-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:1px;
+  background:rgba(255,255,255,.055);flex:1 1 auto;min-height:0}
+.h4f{background:#0b0a13;padding:7px 13px 8px;min-width:0;transition:background .16s;display:flex;flex-direction:column;justify-content:center}
+.h4f:hover{background:#0f0e1a}
+.h4f span{display:block;font-size:9px;letter-spacing:.18em;color:#7a7189;margin-bottom:4px}
+.h4f b{display:block;font-family:var(--ui-serif);font-size:16.5px;line-height:1.14;color:#ecdfc4;
+  font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h4f b i{font-style:normal;font-size:10.5px;color:#9a8f7a;margin-left:2px;letter-spacing:0}
+.h4f em{display:block;font-style:normal;font-size:9px;color:#6f6779;margin-top:3px;letter-spacing:.05em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.h4f-act{flex:0 0 366px;padding:13px 28px 12px 22px;border-left:1px solid rgba(201,168,106,.16);
+  display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}
+.h4f-act-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:10px;color:#b3a894;letter-spacing:.1em}
+.h4f-act-h em{font-style:normal;color:#7d7488;font-size:9px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h4f-act .h4-meta{margin:0!important;gap:15px;row-gap:4px}
+.h4f-act .h4-meta b{font-size:12.5px}
+.h4f-act .h4-act{gap:12px!important}
+.h4f-act .h4-go{padding:11px 23px!important;font-size:13.5px!important;letter-spacing:.18em!important}
+.h4f-act .h4-track{margin-top:0!important;gap:7px!important}
+.h4f-act .h4-track i{width:7px!important;height:7px!important}
+.h4f-tip{font-size:9.5px;line-height:1.5;color:#8d8499;letter-spacing:.03em;
+  background:rgba(255,255,255,.028);border-left:2px solid rgba(201,168,106,.4);padding:5px 9px}
+.h4f-tip b{color:#c9a86a;font-weight:400;margin-right:6px;letter-spacing:.1em}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -9199,6 +9239,8 @@ function hubHtml(){
   const tot = (s.wins||0) + (s.losses||0);
   const rate = tot ? Math.round((s.wins||0) / tot * 100) : 0;
   const starTot = totalStars(s);
+  const mbo = metaBonus(s);
+  const df = diffOf(curDiffId());
 
   let lads = '';
   for(let seq=9; seq>=0; seq--){
@@ -9277,19 +9319,43 @@ function hubHtml(){
         <div class="h4-kicker">故事模式 · 第 ${ch.n} 章 <i>${[0,1,2].map(k => `<span class="${k < chStar ? 'on' : ''}">★</span>`).join('')}</i></div>
         <h1>${ch.title}</h1>
         <p class="h4-sub">${ch.sub}</p>
+      </div>
+    </main>
+
+    <section class="h4-facts">
+      <div class="h4f-main">
+        <div class="h4f-h"><b>档 案 · 战 力</b><i></i><em>${seasonNow().name} · 章节推进 ${chP}%</em></div>
+        <div class="h4f-grid">
+          <div class="h4f"><span>段 位</span><b>${rk.title}</b><em>第 ${idx+1} 阶 / 10 阶</em></div>
+          <div class="h4f"><span>阵 营 · 途 径</span><b style="color:${p.color}">${p.name}</b><em>${p.group}</em></div>
+          <div class="h4f"><span>当 前 序 列</span><b>0 · ${p.seqs[9][0]}</b><em>已知 ${known.length} / 10 档</em></div>
+          <div class="h4f"><span>造 兵 速 度</span><b>${(11*mbo.inc).toFixed(1)}<i>/s</i></b><em>基础 11 · 冥想 ×${mbo.inc.toFixed(2)}</em></div>
+          <div class="h4f"><span>开 局 资 金</span><b>${Math.round(260*mbo.gold)}</b><em>基础 260 · 精神 ×${mbo.gold.toFixed(2)}</em></div>
+          <div class="h4f"><span>基 座 生 命</span><b>${fmt(Math.round(RANKS[idx].hp*mbo.hp))}</b><em>体魄 ×${mbo.hp.toFixed(2)}</em></div>
+          <div class="h4f"><span>兵 种 攻 击</span><b>×${mbo.atk.toFixed(2)}</b><em>力量加成</em></div>
+          <div class="h4f"><span>战 绩</span><b>${s.wins||0}W · ${s.losses||0}L</b><em>胜率 ${rate}% · ${tot} 场</em></div>
+          <div class="h4f"><span>兵 种 解 锁</span><b>${total} 名</b><em>${knownN} 条途径</em></div>
+          <div class="h4f"><span>成 就</span><b>${achN}<i>/${achAll}</i></b><em>${Math.round(achN/Math.max(1,achAll)*100)}% 收集</em></div>
+          <div class="h4f"><span>无 尽 试 炼</span><b>${best ? ('第 ' + best + ' 波') : '未 挑 战'}</b><em>最深纪录</em></div>
+          <div class="h4f"><span>难 度 奖 励</span><b style="color:${df.col}">${df.n}</b><em>结算 ×${df.rw}</em></div>
+        </div>
+      </div>
+      <aside class="h4f-act">
+        <div class="h4f-act-h"><span>第 ${ch.n} 章 · ${ch.title}</span><em>${df.d}</em></div>
         <div class="h4-meta">
           <span><i>敌方</i><b style="color:${chEnemy.color}">${chEnemy.name}</b></span>
           <span><i>基座</i><b>${fmt(ch.hp)}</b></span>
           <span><i>产出</i><b>${ch.income}/s</b></span>
           <span><i>奖励</i><b>${fmt(ch.reward)}</b></span>
         </div>
+        <div class="h4f-tip"><b>${(PERSONA[ch.enemy]||{}).tag||'敌对'}</b>${(PERSONA[ch.enemy]||{}).d||'这一战没有退路。'}</div>
         <div class="h4-act">
           <div class="diffchips">${DIFFS.map(function(dd){ const on = (curDiffId() === dd.id); return `<span class="diffchip${on?' on':''}" data-act="setDiff" data-id="${dd.id}" style="${on ? ('color:'+dd.col+';border-color:'+dd.col) : ''}" title="${dd.d}">${dd.n}</span>`; }).join('')}</div>
           <button class="h4-go" data-act="toStory"><span>进入战场</span><i>→</i></button>
         </div>
         <div class="h4-track">${[0,1,2,3,4,5,6,7,8,9].map(k => `<i class="${k < s.story ? 'done' : (k === s.story ? 'cur' : '')}"></i>`).join('')}<em>${s.story} / ${STORY.length}</em></div>
-      </div>
-    </main>
+      </aside>
+    </section>
 
     <div class="h4-deck" data-act="ladToggle">
       <div class="h4-deck-h"><span>当 前 阵 容</span><i></i><em>10 格 · 已解锁 ${known.length} · 点此收起</em></div>
@@ -15702,7 +15768,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.49.0';
+const APP_VER = '1.50.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
