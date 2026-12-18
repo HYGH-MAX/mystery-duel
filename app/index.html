@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.6</title>
+<title>诡秘对抗赛 v1.64.7</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -916,7 +916,11 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,168,106,.24) transparent}
 .ach-card .ac-n em{font-style:normal;font-size:9.5px;letter-spacing:.1em;color:#6d6678;border:1px solid rgba(255,255,255,.1);padding:1px 5px}
 .ach-card.lk .ac-n{color:#8b8494}
 .ach-card .ac-d{font-size:10.5px;color:#847d90;margin-top:4px;line-height:1.5}
-.ach-card .ac-s{margin-left:auto;color:#7fbd8f;font-size:13px}
+.ach-card .ac-s{margin-left:0;color:#7fbd8f;font-size:11px;white-space:nowrap}
+.ach-card .ac-rw{flex:0 0 auto;font-size:11px;color:#e8c97a;letter-spacing:.04em;white-space:nowrap}
+.ach-card.lk .ac-rw{color:#6d6678}
+.ach-card > div:nth-child(2){flex:1;min-width:0}
+.ach-rw-tip{color:#e8c97a}
 
 /* ---- 新兵种揭示 ---- */
 .reveal{position:relative;text-align:center;padding-top:2px}
@@ -6548,6 +6552,15 @@ function loadSaves(){
     if(typeof sl.seasonPts !== 'number') sl.seasonPts = 0;
     if(typeof sl.seasonId !== 'number') sl.seasonId = 0;
     try{ normMeta(sl); }catch(e){}
+    /* v1.64.7：成就奖励补发——旧档已达成但未领过金币的成就，启动时一次性补齐 */
+    if(!Array.isArray(sl.achClaimed)) sl.achClaimed = [];
+    (sl.ach || []).forEach(function(id){
+      if(sl.achClaimed.indexOf(id) < 0){
+        var aa = (typeof ACH_INDEX !== 'undefined' && ACH_INDEX[id]) || null;
+        if(aa){ sl.gold = (sl.gold || 0) + achReward(aa); }
+        sl.achClaimed.push(id);
+      }
+    });
     if(!sl.lineup || typeof sl.lineup !== 'object' || Array.isArray(sl.lineup)) sl.lineup = {};
     // v1.43：外观主题、阵容预设、每日挑战历史、无尽本地榜
     if(typeof sl.skin !== 'string' || !SKIN_BY_ID[sl.skin]) sl.skin = 'grey';
@@ -16907,7 +16920,7 @@ window.onBattleEnd = function(win, b){
           + '<span class="cu">' + fmt(Math.round(r.d)) + ' 伤 · ' + r.k + ' 杀</span></div>';
       }).join('') + '</div>';
     })()}
-    ${(newAch && newAch.length) ? '<div class="ach-get">成就达成 · '+newAch.map(function(a){return a.n;}).join(' · ')+'</div>' : ''}
+    ${(newAch && newAch.length) ? '<div class="ach-get">成就达成 · '+newAch.map(function(a){return a.n + '（+◈' + fmt(a.rw || achReward(a)) + '）';}).join(' · ')+'</div>' : ''}
     <div class="acts">
       <button class="btn ghost" data-act="toHub">返 回</button>
       <button class="btn ghost" data-act="retry">再 战</button>
@@ -17433,7 +17446,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.6';
+const APP_VER = '1.64.7';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -18457,6 +18470,23 @@ var ACH = [
 ];
 var ACH_INDEX = {};
 ACH.forEach(function(a){ ACH_INDEX[a.id] = a; });
+/* 成就金币奖励档位：普通 150 / 进阶 300 / 高阶 600 / 史诗 1200 / 传说 2500，未列默认 150 */
+var ACH_RW = {
+  /* 进阶 300 */
+  rank3:300, streak10:300, kill100:300, gold50k:300, paths6:300, win50:300, wins50:300,
+  boss10:300, daily7:300, season2:300, paths12:300, unlock60:300, end10:300, endless10:300,
+  combo16:300, daily30:300,
+  /* 高阶 600 */
+  rank0:600, streak25:600, kill1000:600, story10:600, star18:600, full3:600, win150:600,
+  end20:600, endless20:600, boss20:600, season3:600, gold200k:600, hard20:600, nm10:600,
+  perfect10:600, combo20:600, rankAll:600,
+  /* 史诗 1200 */
+  kill5k:1200, wins200:1200, endless30:1200, combo50:1200, star30:1200, paths22:1200,
+  unlock120:1200, rank0w:1200,
+  /* 传说 2500 */
+  gold1m:2500
+};
+function achReward(a){ return (a && ACH_RW[a.id]) || 150; }
 
 function achToast(a){
   var box = document.getElementById('achStack');
@@ -18464,7 +18494,8 @@ function achToast(a){
   var d = document.createElement('div');
   d.className = 'acht';
   d.innerHTML = '<div class="ai">' + a.i + '</div><div><div class="at">成 就 达 成</div>' +
-                '<div class="an">' + a.n + '</div><div class="ad">' + a.d + '</div></div>';
+                '<div class="an">' + a.n + '</div><div class="ad">' + a.d +
+                (a.rw ? '<span class="ach-rw-tip"> · 奖励 ◈ ' + fmt(a.rw) + ' 金币</span>' : '') + '</div></div>';
   box.appendChild(d);
   while(box.children.length > 3){ box.removeChild(box.firstChild); }
   setTimeout(function(){
@@ -18476,13 +18507,20 @@ function achToast(a){
 function checkAch(s, silent){
   if(!s) return [];
   if(!Array.isArray(s.ach)) s.ach = [];
+  if(!Array.isArray(s.achClaimed)) s.achClaimed = [];
   var got = [];
   for(var i = 0; i < ACH.length; i++){
     var a = ACH[i];
     if(s.ach.indexOf(a.id) >= 0) continue;
     var ok = false;
     try{ ok = !!a.t(s); }catch(e){ ok = false; }
-    if(ok){ s.ach.push(a.id); got.push(a); }
+    if(ok){
+      var rw = achReward(a);
+      s.gold = (s.gold || 0) + rw;
+      if(s.achClaimed.indexOf(a.id) < 0) s.achClaimed.push(a.id);
+      a.rw = rw;
+      s.ach.push(a.id); got.push(a);
+    }
   }
   if(got.length && !silent){
     try{ saveAll(state.slots); }catch(e){}
@@ -18501,11 +18539,13 @@ function achHtml(){
   var rate = total ? Math.round((s.wins || 0) / total * 100) : 0;
   var cards = ACH.map(function(a){
     var on = got.indexOf(a.id) >= 0;
+    var rw = achReward(a);
     return '<div class="ach-card ' + (on ? '' : 'lk') + '">' +
       '<div class="ac-i">' + a.i + '</div>' +
       '<div><div class="ac-n">' + a.n + (on ? '' : '<em>未达成</em>') + '</div>' +
       '<div class="ac-d">' + a.d + '</div></div>' +
-      '<div class="ac-s">' + (on ? '✓' : '') + '</div></div>';
+      '<div class="ac-rw">◈ ' + fmt(rw) + '</div>' +
+      '<div class="ac-s">' + (on ? '✓ 已领' : '') + '</div></div>';
   }).join('');
   return '<section class="screen on" style="justify-content:flex-start;padding-top:26px">' +
     '<div class="head" style="width:min(1120px,95vw)"><div><h2>成就 · 档案</h2>' +
@@ -18524,7 +18564,7 @@ function achHtml(){
         '<div class="kv2"><span>累计金币</span><b>' + fmt(s.goldEarned || 0) + '</b></div>' +
         '<div class="kv2"><span>故事星数</span><b class="stars">' + totalStars(s) + ' / 30</b></div>' +
         '<div class="kv2" style="border:0"><span>解锁兵种</span><b>' + knownCount(s) + '</b></div>' +
-        '<div class="mini-tip" style="margin-top:12px;line-height:1.7">成就达成时会在右上角弹出提示，并自动写入当前存档。</div>' +
+        '<div class="mini-tip" style="margin-top:12px;line-height:1.7">成就达成时自动发放对应金币奖励，并写入当前存档；旧档已达成的成就会在首次进入时一次性补齐。</div>' +
       '</div>' +
       '<div class="ach-grid">' + cards + '</div>' +
     '</div></section>';
@@ -19898,8 +19938,17 @@ function runSelfTest(){
         rankAll:true, perfectWin:true, story:10, stars:{0:3,1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3}});
       fake.known = fake.known || {};
       PATHS.forEach(function(p){ fake.known[p.id] = [0,1,2,3,4,5,6,7,8,9]; });
+      const gold0 = fake.gold || 0;
       const got = checkAch(fake, true);
+      const deltas = got.map(function(a){ return a.rw || achReward(a); });
+      const allRw = deltas.length > 0 && deltas.every(function(r){ return r >= 150; });
+      const goldMatch = fake.gold - gold0 === deltas.reduce(function(x,y){return x+y;},0);
+      const claimed = Array.isArray(fake.achClaimed) && got.every(function(a){ return fake.achClaimed.indexOf(a.id) >= 0; });
+      const got2 = checkAch(fake, true);
+      const noDup = got2.length === 0 && fake.gold - gold0 === deltas.reduce(function(x,y){return x+y;},0);
       ok('ach evaluate', Array.isArray(got), 'n=' + (got ? got.length : 0));
+      ok('ach reward', got.length === 0 || (allRw && goldMatch && claimed),
+        'n=' + got.length + ' gold+' + (fake.gold - gold0) + ' claimed=' + claimed + ' noDup=' + noDup);
     }catch(e){ ok('ach evaluate', false, e.message); }
 
     // 5) 背景曲目与本地音乐
