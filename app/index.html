@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.63.0</title>
+<title>诡秘对抗赛 v1.64.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -10279,7 +10279,7 @@ function hubHtml(){
           <span><i>敌方</i><b style="color:${chEnemy.color}">${chEnemy.name}</b></span>
           <span><i>基座</i><b>${fmt(ch.hp)}</b></span>
           <span><i>产出</i><b>${ch.income}/s</b></span>
-          <span><i>奖励</i><b>${fmt(ch.reward)}</b></span>
+          <span><i>奖励</i><b>${fmt(Math.round(ch.reward*df.rw))}${df.rw>1?('<small style="font-size:9px;color:'+df.col+';margin-left:3px">×'+df.rw+'</small>'):''}</b></span>
         </div>
         <div class="h4f-tip"><b>${(PERSONA[ch.enemy]||{}).tag||'敌对'}</b>${(PERSONA[ch.enemy]||{}).d||'这一战没有退路。'}</div>
         <div class="h4-act">
@@ -10383,6 +10383,7 @@ function sponsorHtml(){
 
 function storyHtml(){
   const s = curSave();
+  const df = diffOf(curDiffId());
   let rows='';
   STORY.forEach((st,i)=>{
     const unlocked = i <= s.story;
@@ -10398,11 +10399,11 @@ function storyHtml(){
       <div class="lvstars" title="三星条件：剩余基座 ≥ 55%，且用时 ≤ ${100 + i*10} 秒">${starRow(st3)}</div>
       <div class="tag" style="color:${p.color};border-color:${p.color}55">${p.name}</div>
       <div class="tag ${cleared?'ok':''}">${cleared?'已通过':(unlocked?'可挑战':'未解锁')}</div>
-      <div class="rw">${fmt(st.reward)}<small>金币</small></div>
+      <div class="rw">${fmt(Math.round(st.reward*df.rw))}<small>金币${df.rw>1?' · 难度 ×'+df.rw:''}</small></div>
     </div>`;
   });
   return `<section class="screen on" style="justify-content:flex-start;padding-top:30px">
-    <div class="head"><div><h2>故事模式</h2><p>胜利获得全额金币 · 失败获得该关奖励的 1/10 · 当前 ${totalStars(s)} / 30 星</p></div>
+    <div class="head"><div><h2>故事模式</h2><p>胜利获得全额金币 · 失败获得该关奖励的 1/10 · 当前难度 ${df.n} ×${df.rw} · 当前 ${totalStars(s)} / 30 星</p></div>
       <div class="acts"><button class="btn small ghost" data-act="toHub">返回</button></div></div>
     <div class="levels scroll" style="max-height:72vh;overflow-y:auto">${rows}</div>
   </section>`;
@@ -10410,6 +10411,7 @@ function storyHtml(){
 
 function rankHtml(){
   const s = curSave();
+  const df = diffOf(curDiffId());
   const idx = rankIndexOf(s);
   const r = RANKS[idx];
   const p = PATH_BY_ID[s.pathId];
@@ -10471,8 +10473,8 @@ function rankHtml(){
           基地生命：${fmt(r.hp)}
         </div>
         <div style="font-size:11.5px;color:#847d90;line-height:1.9;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.1)">
-          胜利奖励：<b style="color:#f0d79a;font-weight:400">${fmt(r.reward)}</b> 金币<br>
-          失败奖励：<b style="color:#d9a35b;font-weight:400">${fmt(Math.round(r.reward*0.1))}</b> 金币
+          胜利奖励：<b style="color:#f0d79a;font-weight:400">${fmt(Math.round(r.reward*df.rw))}</b> 金币${df.rw>1?('<small style="color:'+df.col+';font-size:9px"> · 难度 ×'+df.rw+'</small>'):''}<br>
+          失败奖励：<b style="color:#d9a35b;font-weight:400">${fmt(Math.round(r.reward*0.1*df.rw))}</b> 金币
         </div>
         <div style="font-size:11px;color:#6d6678;margin-top:10px">战绩 ${s.wins||0} 胜 ${s.losses||0} 负 · 胜率 ${rate}%</div>
       </div>
@@ -10941,8 +10943,8 @@ const AI_STYLE = {
 /* ===== v1.47 难度三档：只强化敌方、压低我方收入，结算奖励按档位放大 ===== */
 const DIFFS = [
   { id:'normal',    n:'普通', d:'标准对抗 · 奖励 ×1', hp:1,    inc:1,    gold:1,   ai:0,    pace:1,    rw:1,    col:'#9fb0c6' },
-  { id:'hard',      n:'苦难', d:'敌方基座 +25% · 敌方产金 +15% · 你的收入 −10% · 结算 ×1.35', hp:1.25, inc:1.15, gold:0.9, ai:0.06, pace:0.94, rw:1.35, col:'#d9a35b' },
-  { id:'nightmare', n:'噩梦', d:'敌方基座 +55% · 敌方产金 +35% · 你的收入 −20% · AI 更狠 · 结算 ×1.8', hp:1.55, inc:1.35, gold:0.8, ai:0.12, pace:0.88, rw:1.8, col:'#e0645f' }
+  { id:'hard',      n:'苦难', d:'敌方基座 +25% · 敌方产金 +15% · 你的收入 −10% · 结算 ×1.6', hp:1.25, inc:1.15, gold:0.9, ai:0.06, pace:0.94, rw:1.6, col:'#d9a35b' },
+  { id:'nightmare', n:'噩梦', d:'敌方基座 +55% · 敌方产金 +35% · 你的收入 −20% · AI 更狠 · 结算 ×2.3', hp:1.55, inc:1.35, gold:0.8, ai:0.12, pace:0.88, rw:2.3, col:'#e0645f' }
 ];
 const DIFF_BY = {}; DIFFS.forEach(function(d){ DIFF_BY[d.id] = d; });
 function diffOf(id){ return DIFF_BY[id] || DIFFS[0]; }
@@ -16587,7 +16589,7 @@ function startTrain(){
 window.onWaveHold = function(b){
   if(!b || b.over) return;
   const w = b.wave || 1;
-  const reward = Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28));
+  const reward = Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28) * diffOf(b.cfg.diff).rw);
   const off = (b.perkOffer || []).slice();
   const got = (b.perks || []).map(function(id){ return PERK_BY_ID[id]; }).filter(Boolean);
   const card = function(id){
@@ -16746,7 +16748,7 @@ window.onBattleEnd = function(win, b){
     }
     if(cfg.mode === 'daily' && !cfg.practice){
       if(!Array.isArray(s.dailyHist)) s.dailyHist = [];
-      s.dailyHist.push({ d: (cfg.daily && cfg.daily.key) || dayKey(), ok: win ? 1 : 0, rw: reward });
+      s.dailyHist.push({ d: (cfg.daily && cfg.daily.key) || dayKey(), ok: win ? 1 : 0, rw: _reward });
       if(s.dailyHist.length > 40) s.dailyHist = s.dailyHist.slice(-40);
     }
     saveAll(state.slots);
@@ -16766,6 +16768,7 @@ window.onBattleEnd = function(win, b){
     ? '<div class="statline"><span>非凡经验</span><b style="color:#b8a9e0">+' + metaGain.gain
       + (metaGain.up > 0 ? ' · 升 ' + metaGain.up + ' 级，天赋点 +' + metaGain.up : '') + '</b></div>'
     : '';
+  const _diffTag = (_rwMul > 1 && cfg.mode !== 'train' && cfg.mode !== 'replay') ? '（难度 ' + diffOf(cfg.diff).n + ' ×' + _rwMul + '）' : '';
   const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
   state.replay = (b && b.rec && b.rec.length > 5) ? { cfg: cfg, rec: b.rec } : null;
   openModal(`<div class="res"><h2 class="${win?'win':'lose'}">${cfg.mode==='endless' ? ('第 ' + (b.wave||1) + ' 波') : (win?'胜  利':'失  败')}</h2>
@@ -16778,7 +16781,7 @@ window.onBattleEnd = function(win, b){
     <div class="statline"><span>战斗效率</span><b>${(b.t>4 ? (b.dealt.left/b.t).toFixed(0)+' 伤害/秒' : '—')}</b></div>
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
     ${stars ? '<div class="statline"><span>关卡评价</span><b class="stars">'+[0,1,2].map(function(k){ return '<i class="'+(k<stars?'on':'')+'">★</i>'; }).join('')+' / 3</b></div>' : ''}
-    <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':(cfg.mode==='endless'?'（按波次结算）':(cfg.mode==='train'?'（训练场不结算）':'（失败：该关奖励的 1/10）')))}</span><b class="rew-v" data-to="${reward}">+0</b></div>
+    <div class="rew"><span>金币奖励${_diffTag}${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':(cfg.mode==='endless'?'（按波次结算）':(cfg.mode==='train'?'（训练场不结算）':'（失败：该关奖励的 1/10）')))}</span><b class="rew-v" data-to="${_reward}">+0</b></div>
     ${metaLine}
     ${tipMsg}
     ${(b.series && b.series.length>2) ? '<div class="chart"><canvas id="resChart" width="600" height="168"></canvas><div class="chart-lg"><i class="c1">我方战线</i><i class="c2">敌方战线</i><i class="c3">兵力差</i></div></div>' : ''}
@@ -17324,7 +17327,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.63.0';
+const APP_VER = '1.64.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -17721,7 +17724,7 @@ function openQuitConfirm(){
   const b = state.battle;
   const endless = !!(b && b.cfg.mode === 'endless' && !b.over);
   const w = b ? (b.wave || 1) : 1;
-  const gain = endless ? Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28)) : 0;
+  const gain = endless ? Math.round((b.cfg.reward || 260) * (0.5 + w * 0.28) * diffOf(b.cfg.diff).rw) : 0;
   openModal(`<h2 style="font-size:20px">${endless ? '结束无尽试炼' : '退出本局'}</h2>
     <div class="sub">${endless ? '按当前波次结算' : '本局进度不会保存'}</div>
     <div style="font-size:12.5px;color:#a99f8a;line-height:1.8;text-align:center">
