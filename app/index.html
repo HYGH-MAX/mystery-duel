@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.61.0</title>
+<title>诡秘对抗赛 v1.62.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -12646,36 +12646,65 @@ function scnGroundMat(ctx, b, t){
    ③ 道间沟槽：道与道之间压一条暗槽，五条道才分得开；
    ④ 条石纹理：横缝（暗 + 右缘水光）、竖向通缝、每块亮度差、磨痕、碎石、积水；
    ⑤ 两端渐隐，远排按雾压淡。纯绘制层，不参与碰撞与寻路。 */
+/* 战道重绘（v1.62）：整片路面只画一次到离屏画布，之后每帧贴一张图。
+   路要"读得出"靠四件事：道面是比地面亮一档的石板（错缝砌块，块块亮度不同），
+   上下路缘是一块块路缘石、有受光顶面和暗缝，每条道是一级有厚度的台阶（前立面 + 落地影），
+   道心有被踩亮的磨痕和脚印，路边每隔一段立一盏魂灯（左暖金、右赤红），中线是一道横跨五道的过桥石带。 */
+let scnLaneCache = null;
 function scnLanePaving(ctx, t, sc){
   const lite = !!(OPTS && OPTS.lite);
-  const PLANE = [368, 412, 456, 500, 544];
   const fl = (sc && sc.floor) || '';
-  const w  = fl === 'sand' ? '255,236,204' : fl === 'snow' ? '226,236,255'
-           : fl === 'water' ? '206,226,250' : '236,228,206';
-  const w2 = fl === 'sand' ? '255,226,192' : '244,210,202';
+  const key = fl + (lite ? '|L' : '|F') + '|' + W + 'x' + H;
+  if(!scnLaneCache || scnLaneCache.key !== key){
+    const cv = document.createElement('canvas');
+    const CS = lite ? 1 : 2;            // 2 倍分辨率预渲染：1.6× 平移视角下砖缝仍是锐的
+    cv.width = W * CS; cv.height = H * CS;
+    scnLaneCache = { key: key, cv: cv, cs: CS };
+    const c2 = cv.getContext('2d');
+    c2.scale(CS, CS);
+    scnLanePaint(c2, fl, lite);
+  }
+  ctx.drawImage(scnLaneCache.cv, 0, 0, W, H);
+}
+function scnLanePaint(ctx, fl, lite){
+  const PLANE = [368, 412, 456, 500, 544];
+  const warm = fl === 'sand' ? [255,236,204] : fl === 'snow' ? [226,236,255] : fl === 'water' ? [206,226,250] : [240,216,168];
+  const cool = fl === 'sand' ? [255,226,192] : [238,186,180];
+  const ST = [212, 206, 194];              // 石板本色
+  const DK = [6, 5, 10];                   // 缝与暗面
   const x0 = 146, x1 = W - 146, span = x1 - x0;
   const FW = 250, f0 = FW / span;
   const fade = function(x){
     if(x <= x0 || x >= x1) return 0;
     return Math.min(1, (x - x0) / FW, (x1 - x) / FW);
   };
+  const rgb = function(c, a){ return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (+a).toFixed(3) + ')'; };
+  /* 横向两端渐隐的纯色填充：给整条道用的"带子" */
+  const band = function(c, a){
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, rgb(c, 0));
+    g.addColorStop(f0, rgb(c, a));
+    g.addColorStop(1 - f0, rgb(c, a));
+    g.addColorStop(1, rgb(c, 0));
+    return g;
+  };
   ctx.save();
 
-  /* 整片战斗区：先垫一层可读的石面底色（横向两端略亮、正中略暗；纵向远暗近亮） */
+  /* 0) 整片战斗区：先垫一层石面底色（横向两端略亮、正中略暗；纵向远暗近亮） */
   {
     const yT = PLANE[0] - 20, yB = PLANE[4] + 44;
     const gq = ctx.createLinearGradient(0, 0, W, 0);
-    gq.addColorStop(0, 'rgba(196,190,184,.052)');
-    gq.addColorStop(.22, 'rgba(196,190,184,.030)');
-    gq.addColorStop(.5, 'rgba(196,190,184,.026)');
-    gq.addColorStop(.78, 'rgba(196,190,184,.030)');
-    gq.addColorStop(1, 'rgba(196,190,184,.052)');
+    gq.addColorStop(0, 'rgba(196,190,184,.075)');
+    gq.addColorStop(.22, 'rgba(196,190,184,.042)');
+    gq.addColorStop(.5, 'rgba(196,190,184,.036)');
+    gq.addColorStop(.78, 'rgba(196,190,184,.042)');
+    gq.addColorStop(1, 'rgba(196,190,184,.075)');
     ctx.fillStyle = gq;
     ctx.fillRect(0, yT, W, yB - yT);
     const gv = ctx.createLinearGradient(0, yT, 0, yB);
     gv.addColorStop(0, 'rgba(0,0,0,.30)');
     gv.addColorStop(.46, 'rgba(0,0,0,0)');
-    gv.addColorStop(1, 'rgba(255,248,236,.022)');
+    gv.addColorStop(1, 'rgba(255,248,236,.030)');
     ctx.fillStyle = gv;
     ctx.fillRect(0, yT, W, yB - yT);
     /* 道间沟槽：每两条道之间压一条暗槽，槽底一条细水光 */
@@ -12684,17 +12713,11 @@ function scnLanePaving(ctx, t, sc){
       const k = (g + 0.5) / 4;
       const gd = ctx.createLinearGradient(0, gy - 9, 0, gy + 9);
       gd.addColorStop(0, 'rgba(2,2,7,0)');
-      gd.addColorStop(.5, 'rgba(2,2,7,' + (0.34 * (0.6 + 0.4 * k)).toFixed(3) + ')');
+      gd.addColorStop(.5, 'rgba(2,2,7,' + (0.55 * (0.6 + 0.4 * k)).toFixed(3) + ')');
       gd.addColorStop(1, 'rgba(2,2,7,0)');
-      const gx = ctx.createLinearGradient(0, 0, W, 0);
-      gx.addColorStop(0, 'rgba(0,0,0,.4)');
-      gx.addColorStop(.06, 'rgba(0,0,0,1)');
-      gx.addColorStop(.94, 'rgba(0,0,0,1)');
-      gx.addColorStop(1, 'rgba(0,0,0,.4)');
       ctx.fillStyle = gd;
-      ctx.globalAlpha = 1;
       ctx.fillRect(60, gy - 9, W - 120, 18);
-      ctx.globalAlpha = (0.06 + 0.04 * k);
+      ctx.globalAlpha = (0.07 + 0.04 * k);
       ctx.fillStyle = 'rgba(190,214,246,1)';
       ctx.fillRect(60, gy - 0.6, W - 120, 1.2);
       ctx.globalAlpha = 1;
@@ -12707,158 +12730,111 @@ function scnLanePaving(ctx, t, sc){
     const far = 0.62 + 0.38 * k;          // 远排整体压淡（被雾吃掉）
     const h = 14 + k * 5;                 // 半高：远窄近宽
     const top = y - h, bot = y + h, hh = bot - top;
+    const curbH = 2.4 + k * 0.8;          // 路缘石厚
+    const riser = 3 + k * 2.5;            // 台阶前立面高（近厚远薄）
 
-    /* 1) 道面：条石面比沟槽亮，左半暖白（金塔）、右半淡赤（赤塔），两端渐隐 */
-    const mb = (0.115 * far).toFixed(3);
+    /* 1) 道面底板：整条道是一块比地面亮一档的石板，左半暖、右半冷 */
+    const mb = 0.40 * far;
     const g0 = ctx.createLinearGradient(x0, 0, x1, 0);
-    g0.addColorStop(0, 'rgba(' + w + ',0)');
-    g0.addColorStop(f0, 'rgba(' + w + ',' + mb + ')');
-    g0.addColorStop(.46, 'rgba(' + w + ',' + mb + ')');
-    g0.addColorStop(.54, 'rgba(' + w2 + ',' + mb + ')');
-    g0.addColorStop(1 - f0, 'rgba(' + w2 + ',' + mb + ')');
-    g0.addColorStop(1, 'rgba(' + w2 + ',0)');
+    g0.addColorStop(0, rgb(warm, 0));
+    g0.addColorStop(f0, rgb(warm, mb));
+    g0.addColorStop(.46, rgb(warm, mb));
+    g0.addColorStop(.54, rgb(cool, mb));
+    g0.addColorStop(1 - f0, rgb(cool, mb));
+    g0.addColorStop(1, rgb(cool, 0));
     ctx.fillStyle = g0;
     ctx.fillRect(x0, top, span, hh);
 
-    /* 2) 上下路缘：受光棱线（连续、两端渐隐）+ 棱下暗侧面 + 外侧落地影 */
-    const ge = ctx.createLinearGradient(x0, 0, x1, 0);
-    ge.addColorStop(0, 'rgba(255,246,226,0)');
-    ge.addColorStop(f0, 'rgba(255,246,226,' + (0.36 * far).toFixed(3) + ')');
-    ge.addColorStop(1 - f0, 'rgba(255,246,226,' + (0.36 * far).toFixed(3) + ')');
-    ge.addColorStop(1, 'rgba(255,246,226,0)');
-    ctx.fillStyle = ge;
-    ctx.fillRect(x0, top, span, 1.6);
-    const ge2 = ctx.createLinearGradient(x0, 0, x1, 0);
-    ge2.addColorStop(0, 'rgba(255,246,226,0)');
-    ge2.addColorStop(f0, 'rgba(255,246,226,' + (0.26 * far).toFixed(3) + ')');
-    ge2.addColorStop(1 - f0, 'rgba(255,246,226,' + (0.26 * far).toFixed(3) + ')');
-    ge2.addColorStop(1, 'rgba(255,246,226,0)');
-    ctx.fillStyle = ge2;
-    ctx.fillRect(x0, bot - 1.6, span, 1.6);
-    /* 棱下暗侧面：路缘是"台阶"，亮棱下面必须有一道暗，否则亮线像贴纸 */
-    const gd = ctx.createLinearGradient(x0, 0, x1, 0);
-    gd.addColorStop(0, 'rgba(2,2,7,0)');
-    gd.addColorStop(f0, 'rgba(2,2,7,' + (0.52 * far).toFixed(3) + ')');
-    gd.addColorStop(1 - f0, 'rgba(2,2,7,' + (0.52 * far).toFixed(3) + ')');
-    gd.addColorStop(1, 'rgba(2,2,7,0)');
-    ctx.fillStyle = gd;
-    ctx.fillRect(x0, top + 1.6, span, 2.2);
-    ctx.fillRect(x0, bot - 3.8, span, 2.2);
-    const gs = ctx.createLinearGradient(0, bot, 0, bot + 7);
-    gs.addColorStop(0, 'rgba(0,0,0,.24)');
-    gs.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gs;
-    ctx.fillRect(x0, bot, span, 7);
-
-    /* 3) 条石：横缝（暗 + 右缘水光）、每块亮度差、上棱受光 */
-    const segL = 30 + k * 16;              // 块长：横向条石，近大远小
-    const off = (i * 29) % segL;
-    const gb = ctx.createLinearGradient(0, top + 0.8, 0, bot - 0.8);
-    gb.addColorStop(0, 'rgba(' + w + ',1)');
-    gb.addColorStop(.52, 'rgba(' + w + ',.52)');
-    gb.addColorStop(1, 'rgba(' + w + ',.08)');
-    for(let x = x0 + off - segL; x < x1 + segL; x += segL){
-      const L = segL - 3.5;
-      const xa = x, xb = x + L;
-      const fa = fade((xa + xb) * .5) * far;
-      if(fa <= 0.004) continue;
-      const hv = scnHash(i * 131 + Math.floor(x * 0.37) + 17);
-      ctx.globalAlpha = fa * (0.30 + hv * 1.40) * 0.055;
-      ctx.fillStyle = gb;
-      ctx.fillRect(xa, top + 4.0, L, hh - 8.0);
-      ctx.globalAlpha = fa * (0.10 + k * 0.05) * (0.5 + hv * 0.9);
-      ctx.fillStyle = 'rgba(255,246,226,1)';
-      ctx.fillRect(xa + 1.4, top + 4.0, L, 1.0);
-      ctx.globalAlpha = fa * 0.14;
-      ctx.fillStyle = 'rgba(0,0,0,1)';
-      ctx.fillRect(xa, bot - 5.4, L, 1.6);
-      if(!lite){
-        ctx.globalAlpha = fa * 0.42;
-        ctx.fillStyle = 'rgba(2,2,7,1)';
-        ctx.fillRect(xa - 1.3, top + 4.0, 1.3, hh - 8.0);
-        ctx.globalAlpha = fa * (0.16 + k * 0.08);
-        ctx.fillStyle = 'rgba(170,200,240,1)';
-        ctx.fillRect(xa, top + 4.0, 1.9, hh - 8.0);
-        ctx.globalAlpha = fa * (0.26 + k * 0.12);
-        ctx.fillStyle = 'rgba(226,242,255,1)';
-        ctx.fillRect(xa + 0.5, top + 4.0, 0.85, hh - 8.0);
+    /* 2) 砌块：错缝两排，每块亮度不同，上棱受光、下沿压暗、竖缝是暗的 */
+    const rows = 2;
+    const rowH = (hh - curbH * 2) / rows;
+    const segL = 26 + k * 12;
+    for(let r = 0; r < rows; r++){
+      const yy = top + curbH + r * rowH;
+      const off = (i * 29 + r * Math.floor(segL * 0.5)) % segL;
+      for(let x = x0 + off - segL; x < x1 + segL; x += segL){
+        const L = segL - 1.6;
+        const fa = fade(x + L * .5) * far;
+        if(fa <= 0.004) continue;
+        const hv = scnHash(i * 131 + r * 17 + Math.floor(x * 0.37) + 17);
+        ctx.fillStyle = rgb(ST, fa * (0.18 + hv * 0.30));
+        ctx.fillRect(x, yy + 0.7, L, rowH - 1.4);
+        ctx.fillStyle = 'rgba(255,248,230,' + (fa * (0.14 + hv * 0.12)).toFixed(3) + ')';
+        ctx.fillRect(x, yy + 0.7, L, 0.9);
+        ctx.fillStyle = rgb(DK, fa * 0.50);
+        ctx.fillRect(x, yy + rowH - 1.3, L, 1.3);
+        if(!lite){
+          ctx.fillStyle = rgb(DK, fa * 0.50);
+          ctx.fillRect(x - 1.0, yy + 0.7, 1.1, rowH - 1.4);
+          ctx.fillStyle = 'rgba(170,200,240,' + (fa * 0.12).toFixed(3) + ')';
+          ctx.fillRect(x + 0.2, yy + 0.7, 0.8, rowH - 1.4);
+        }
       }
     }
-    ctx.globalAlpha = 1;
+    /* 两排之间的横缝 */
+    if(rows > 1){
+      const ym = top + curbH + rowH - 0.7;
+      ctx.fillStyle = band(DK, 0.70 * far);
+      ctx.fillRect(x0, ym, span, 1.6);
+    }
 
+    /* 3) 路缘石：上下各一排小方石，顶面受光、块间暗缝，是"路"的边线 */
+    const cw = 15 + k * 6;
+    for(let e = 0; e < 2; e++){
+      const yy0 = e ? bot - curbH : top;
+      const off = (i * 37 + e * 7) % cw;
+      for(let x = x0 + off - cw; x < x1 + cw; x += cw){
+        const fa = fade(x + cw * .5) * far;
+        if(fa <= 0.004) continue;
+        const hv = scnHash(i * 61 + e * 11 + Math.floor(x * 0.53) + 3);
+        ctx.fillStyle = 'rgba(238,232,220,' + (fa * (0.62 + hv * 0.30)).toFixed(3) + ')';
+        ctx.fillRect(x, yy0, cw - 1.2, curbH);
+        ctx.fillStyle = 'rgba(255,250,238,' + (fa * 0.45).toFixed(3) + ')';
+        ctx.fillRect(x, yy0, cw - 1.2, 0.9);
+        ctx.fillStyle = rgb(DK, fa * 0.60);
+        ctx.fillRect(x + cw - 1.2, yy0, 1.2, curbH);
+      }
+      /* 路缘石下面的暗侧面：亮边线下面必须有一道暗，否则像贴纸 */
+      const yd = e ? yy0 - 1.8 : yy0 + curbH;
+      ctx.fillStyle = band(DK, 0.75 * far);
+      ctx.fillRect(x0, yd, span, 1.8);
+    }
+
+    /* 4) 台阶前立面 + 落地影：每条道是一级有厚度的台阶 */
+    ctx.fillStyle = band([10, 9, 15], 0.90 * far);
+    ctx.fillRect(x0, bot, span, riser);
+    ctx.fillStyle = band([0, 0, 0], 0.55 * far);
+    ctx.fillRect(x0, bot + riser - 1, span, 1);
+    const gs = ctx.createLinearGradient(0, bot + riser, 0, bot + riser + 8);
+    gs.addColorStop(0, 'rgba(0,0,0,' + (0.34 * far).toFixed(3) + ')');
+    gs.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gs;
+    ctx.fillRect(x0, bot + riser, span, 8);
+
+    /* 5) 道心磨痕：被无数双脚踩亮的一条带 + 脚印 */
+    ctx.fillStyle = band([255, 246, 226], 0.08 * far);
+    ctx.fillRect(x0, y - h * 0.24, span, h * 0.48);
     if(!lite){
-      /* 4) 纵向通缝：沿行进方向两条通长暗缝 + 缝底水光，"路"的方向感 */
-      for(let j = 0; j < 2; j++){
-        const yy = y + (j ? h * 0.46 : -h * 0.46);
-        const md = (0.22 * far).toFixed(3);
-        const gd2 = ctx.createLinearGradient(x0, 0, x1, 0);
-        gd2.addColorStop(0, 'rgba(2,2,7,0)');
-        gd2.addColorStop(f0, 'rgba(2,2,7,' + md + ')');
-        gd2.addColorStop(.5, 'rgba(2,2,7,' + md + ')');
-        gd2.addColorStop(1 - f0, 'rgba(2,2,7,' + md + ')');
-        gd2.addColorStop(1, 'rgba(2,2,7,0)');
-        ctx.fillStyle = gd2;
-        ctx.fillRect(x0, yy, span, 1.5);
-        const mw = (0.075 * far).toFixed(3);
-        const gw = ctx.createLinearGradient(x0, 0, x1, 0);
-        gw.addColorStop(0, 'rgba(190,214,246,0)');
-        gw.addColorStop(f0, 'rgba(190,214,246,' + mw + ')');
-        gw.addColorStop(.5, 'rgba(190,214,246,' + mw + ')');
-        gw.addColorStop(1 - f0, 'rgba(190,214,246,' + mw + ')');
-        gw.addColorStop(1, 'rgba(190,214,246,0)');
-        ctx.fillStyle = gw;
-        ctx.fillRect(x0, yy + 1.5, span, 1.1);
-      }
-      /* 5) 裂纹与碎石 */
-      for(let j = 0; j < 3; j++){
-        const sd = i * 97 + j * 31 + 7;
-        const cx = x0 + 40 + scnHash(sd) * (span - 80);
-        const fa = fade(cx) * (0.30 * far);
+      ctx.fillStyle = rgb(DK, 1);
+      for(let x = x0 + 40, n = 0; x < x1 - 40; x += 13 + scnHash(i * 7 + n) * 9, n++){
+        const fa = fade(x) * far * 0.16;
         if(fa <= 0.004) continue;
-        const dir = scnHash(sd + 1) > 0.5 ? 1 : -1;
-        ctx.globalAlpha = fa;
-        ctx.strokeStyle = 'rgba(3,3,9,1)';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(cx, top + 2.6);
-        ctx.lineTo(cx + dir * (5 + scnHash(sd + 2) * 7), y - 1);
-        ctx.lineTo(cx + dir * (2 + scnHash(sd + 3) * 9), bot - 2.6);
-        ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(255,250,236,1)';
-      for(let j = 0; j < 7; j++){
-        const sd = i * 53 + j * 17 + 401;
-        const cx = x0 + 20 + scnHash(sd) * (span - 40);
-        const fa = fade(cx) * (0.18 * far);
-        if(fa <= 0.004) continue;
+        const fy = y + (n % 2 ? 3.2 : -3.2) + (scnHash(i * 13 + n) - 0.5) * 2;
         ctx.globalAlpha = fa;
         ctx.beginPath();
-        ctx.arc(cx, top + 2.6 + scnHash(sd + 1) * (hh - 5), 0.6 + scnHash(sd + 2) * 0.9, 0, 6.29);
-        ctx.fill();
-      }
-      /* 6) 石面颗粒：湿石上细碎的反光点 */
-      for(let j = 0; j < 56; j++){
-        const sd = i * 311 + j * 23 + 907;
-        const px = x0 + scnHash(sd) * span;
-        const pa = fade(px) * far;
-        if(pa <= 0.01) continue;
-        const hv2 = scnHash(sd + 1);
-        ctx.globalAlpha = pa * (0.04 + hv2 * 0.09);
-        ctx.fillStyle = hv2 > 0.42 ? 'rgba(214,230,255,1)' : 'rgba(255,246,224,1)';
-        ctx.beginPath();
-        ctx.arc(px, top + 3 + scnHash(sd + 2) * (hh - 6), 0.55 + scnHash(sd + 3) * 1.0, 0, 6.29);
+        ctx.ellipse(x, fy, 2.2 + k * 0.8, 1.1 + k * 0.4, 0, 0, 6.29);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
 
-    /* 7) 湿面反光：道心一层水膜 + 一两处积水 */
+    /* 6) 湿面反光：道心一层水膜 + 一两处积水 */
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const wg = ctx.createLinearGradient(x0, 0, x1, 0);
     wg.addColorStop(0, 'rgba(184,208,248,0)');
-    wg.addColorStop(.34, 'rgba(184,208,248,.012)');
-    wg.addColorStop(.64, 'rgba(184,208,248,.020)');
+    wg.addColorStop(.34, 'rgba(184,208,248,.014)');
+    wg.addColorStop(.64, 'rgba(184,208,248,.022)');
     wg.addColorStop(1, 'rgba(184,208,248,0)');
     ctx.fillStyle = wg;
     ctx.fillRect(x0, y - h * 0.34, span, h * 0.34);
@@ -12876,23 +12852,100 @@ function scnLanePaving(ctx, t, sc){
       ctx.beginPath(); ctx.ellipse(px, y + 2, pr, ph, 0, 0, 6.29); ctx.fill();
     }
     ctx.restore();
+
+    /* 7) 魂灯：上路缘每隔一段一盏，左半暖金、右半赤红，灯光洒在道面上 */
+    if(!lite){
+      const step = 236 + k * 34;
+      for(let x = x0 + 96 + i * 29; x < x1 - 60; x += step){
+        const fa = fade(x);
+        if(fa <= 0.02) continue;
+        if(Math.abs(x - W * 0.5) < 34) continue;       // 让开中线过桥带
+        const lc = x < W * 0.5 ? [255, 206, 130] : [255, 126, 112];
+        const ly = top - 7.5;
+        /* 灯光洒在道面 */
+        const lg = ctx.createRadialGradient(x, ly + 2, 1, x, ly + 2, 30);
+        lg.addColorStop(0, rgb(lc, 0.20 * fa));
+        lg.addColorStop(.45, rgb(lc, 0.07 * fa));
+        lg.addColorStop(1, rgb(lc, 0));
+        ctx.fillStyle = lg;
+        ctx.fillRect(x - 30, ly - 28, 60, 60);
+        /* 灯杆 */
+        ctx.fillStyle = 'rgba(12,10,16,' + (0.88 * fa).toFixed(3) + ')';
+        ctx.fillRect(x - 0.9, ly, 1.8, 7.5);
+        /* 灯珠 + 光晕 */
+        const rg = ctx.createRadialGradient(x, ly - 1, 0.5, x, ly - 1, 13);
+        rg.addColorStop(0, rgb(lc, 0.60 * fa));
+        rg.addColorStop(.35, rgb(lc, 0.20 * fa));
+        rg.addColorStop(1, rgb(lc, 0));
+        ctx.fillStyle = rg;
+        ctx.fillRect(x - 13, ly - 14, 26, 26);
+        ctx.fillStyle = rgb(lc, 0.95 * fa);
+        ctx.beginPath(); ctx.arc(x, ly - 1, 1.7 + k * 0.4, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(255,250,240,' + (0.9 * fa).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x, ly - 1, 0.8, 0, 6.29); ctx.fill();
+      }
+    }
+
+    /* 8) 随机裂纹与碎石 */
+    if(!lite){
+      for(let j = 0; j < 3; j++){
+        const sd = i * 97 + j * 31 + 7;
+        const cx = x0 + 40 + scnHash(sd) * (span - 80);
+        const fa = fade(cx) * (0.34 * far);
+        if(fa <= 0.004) continue;
+        const dir = scnHash(sd + 1) > 0.5 ? 1 : -1;
+        ctx.globalAlpha = fa;
+        ctx.strokeStyle = 'rgba(3,3,9,1)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(cx, top + curbH + 1);
+        ctx.lineTo(cx + dir * (5 + scnHash(sd + 2) * 7), y - 1);
+        ctx.lineTo(cx + dir * (2 + scnHash(sd + 3) * 9), bot - curbH - 1);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,250,236,1)';
+      for(let j = 0; j < 7; j++){
+        const sd = i * 53 + j * 17 + 401;
+        const cx = x0 + 20 + scnHash(sd) * (span - 40);
+        const fa = fade(cx) * (0.20 * far);
+        if(fa <= 0.004) continue;
+        ctx.globalAlpha = fa;
+        ctx.beginPath();
+        ctx.arc(cx, top + curbH + 2 + scnHash(sd + 1) * (hh - curbH * 2 - 4), 0.6 + scnHash(sd + 2) * 0.9, 0, 6.29);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
-  /* 8) 中缝：最后画，压在路面之上，读得出双方半场在哪分开 */
-  const hz = GROUND - 96;
-  const gz = ctx.createLinearGradient(0, 0, 0, H);
-  gz.addColorStop(0, 'rgba(2,2,7,0)');
-  gz.addColorStop(.3, 'rgba(2,2,7,.36)');
-  gz.addColorStop(1, 'rgba(2,2,7,.42)');
-  ctx.fillStyle = gz;
-  ctx.fillRect(W * 0.5 - 1, hz + 16, 2, H - hz - 22);
-  const gh = ctx.createLinearGradient(0, 0, 0, H);
-  gh.addColorStop(0, 'rgba(255,246,224,0)');
-  gh.addColorStop(.35, 'rgba(255,246,224,.07)');
-  gh.addColorStop(1, 'rgba(255,246,224,.025)');
-  ctx.fillStyle = gh;
-  ctx.fillRect(W * 0.5 - 2.4, hz + 16, 1, H - hz - 22);
-  ctx.fillRect(W * 0.5 + 1.4, hz + 16, 1, H - hz - 22);
+  /* 9) 中线：一道横跨五道的过桥石带 + 正中一道亮缝，读得出双方半场在哪分开 */
+  {
+    const yT = PLANE[0] - 20, yB = PLANE[4] + 44;
+    const bw = 22;
+    const gb = ctx.createLinearGradient(W * 0.5 - bw, 0, W * 0.5 + bw, 0);
+    gb.addColorStop(0, 'rgba(214,208,196,0)');
+    gb.addColorStop(.5, 'rgba(214,208,196,.22)');
+    gb.addColorStop(1, 'rgba(214,208,196,0)');
+    ctx.fillStyle = gb;
+    ctx.fillRect(W * 0.5 - bw, yT, bw * 2, yB - yT);
+    ctx.fillStyle = 'rgba(4,4,10,.55)';
+    ctx.fillRect(W * 0.5 - bw, yT, 1.4, yB - yT);
+    ctx.fillRect(W * 0.5 + bw - 1.4, yT, 1.4, yB - yT);
+    const hz = GROUND - 96;
+    const gz = ctx.createLinearGradient(0, 0, 0, H);
+    gz.addColorStop(0, 'rgba(2,2,7,0)');
+    gz.addColorStop(.3, 'rgba(2,2,7,.40)');
+    gz.addColorStop(1, 'rgba(2,2,7,.46)');
+    ctx.fillStyle = gz;
+    ctx.fillRect(W * 0.5 - 1, hz + 16, 2, H - hz - 22);
+    const gh = ctx.createLinearGradient(0, 0, 0, H);
+    gh.addColorStop(0, 'rgba(255,246,224,0)');
+    gh.addColorStop(.35, 'rgba(255,246,224,.12)');
+    gh.addColorStop(1, 'rgba(255,246,224,.05)');
+    ctx.fillStyle = gh;
+    ctx.fillRect(W * 0.5 - 2.6, hz + 16, 1.1, H - hz - 22);
+    ctx.fillRect(W * 0.5 + 1.5, hz + 16, 1.1, H - hz - 22);
+  }
   ctx.restore();
 }
 
@@ -17250,7 +17303,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.61.0';
+const APP_VER = '1.62.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
