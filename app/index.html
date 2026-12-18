@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.58.1</title>
+<title>诡秘对抗赛 v1.59.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3649,6 +3649,28 @@ body.lite #skinveil i{animation:none !important}
 .setwrap .set-row .val{flex:0 0 34px;color:#c9a86a}
 .setwrap .set-row:has(select),.setwrap .set-row:has(.fill[style*="flex"]),
 .setwrap .set-row:has(> button + button){grid-column:1/-1}
+
+/* ===== v1.59 UI 材质统一：全站一套描边 / 一套圆角 / 一套内高光 =====
+   以前卡、面板、按钮各写各的边框色与圆角，单看都还行，摆在一起像三个人做的。
+   这里只统一"边缘"三件事，尺寸与布局一律不动。 */
+:root{
+  --edge:rgba(201,168,106,.20);
+  --edge-2:rgba(201,168,106,.13);
+  --inset1:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.btn,.slot,.pcard,.mcard,.ucard,.buffc,.lv,.lad,.h4c,.h4f,.panel,.chip,.tag{
+  border-radius:1px!important;
+}
+.btn:not(:hover),.slot:not(:hover),.pcard:not(:hover),.mcard:not(:hover),
+.ucard:not(:hover),.buffc:not(:hover),.lv:not(:hover),.lad:not(:hover),
+.h4c:not(:hover),.h4f:not(:hover){
+  border-color:var(--edge)!important;
+}
+.slot,.pcard,.mcard,.h4c,.h4f,.panel{box-shadow:var(--inset1)!important}
+/* 数字统一等宽，读数不跳 */
+.hud,.stats,.h4f b,.slot .meta,.ucard .ug,.grow,.clock,.res-num,.cost-num{
+  font-variant-numeric:tabular-nums;
+}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -4773,7 +4795,10 @@ function skelPaint(ctx, img, bx0, by0, iw, ih, P){
 
 function drawUnitNew(ctx, u, t){
   /* v1.48：立绘整体放大 6%，中景人物原来偏小、撑不住画面 */
-  const s = u.st.size * 2.32 * (u.sizeMul || 1) * seqScale(u.seq);
+  /* v1.59 伪透视：五条战道不再是五张并排切片 —— 后排收 0.90、前排推到 1.04，
+     同一个人站在道 1 和道 5 上，身高差一眼看得出来。 */
+  const _dp = Math.max(0, Math.min(1, (u.y - 368) / 176));
+  const s = u.st.size * 2.32 * (u.sizeMul || 1) * seqScale(u.seq) * (0.90 + _dp * 0.14);
   const L = lookOf(u.pathId, u.seq);
   const C = u.color, A = L.a;
   const rimB = u.side==='left' ? '#f0d79a' : '#d85f58';
@@ -4847,8 +4872,16 @@ function drawUnitNew(ctx, u, t){
     ctx.beginPath(); ctx.ellipse(0, baseY + s*0.15, s*0.33, s*0.33, 0, 0, 6.29); ctx.fill();
     ctx.restore();
   }
-  ctx.fillStyle = 'rgba(0,0,0,.58)';
-  ctx.beginPath(); ctx.ellipse(0, baseY, s*0.44, s*0.14, 0, 0, 6.29); ctx.fill();
+  /* v1.59 投影跟着动作走：起跳收小变淡、倒地拉长压扁 */
+  {
+    const liftK = Math.min(1, hop / Math.max(1, s*0.075));
+    const fallK = (u.dead && u.deadT > 0) ? Math.min(1, 1 - u.deadT/0.50) : 0;
+    const shw = s*0.44 * (1 - liftK*0.26) * (1 + fallK*0.90);
+    const shh = s*0.14 * (1 - liftK*0.30) * (1 - fallK*0.22);
+    const sha = 0.58 * (1 - liftK*0.42) * (1 - fallK*0.28);
+    ctx.fillStyle = 'rgba(0,0,0,' + sha.toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(0, baseY, shw, shh, 0, 0, 6.29); ctx.fill();
+  }
   const sg2 = ctx.createRadialGradient(0, baseY, 1, 0, baseY, s*0.46);
   sg2.addColorStop(0,'rgba(0,0,0,.30)');
   sg2.addColorStop(1,'rgba(0,0,0,0)');
@@ -5046,6 +5079,23 @@ function drawUnitNew(ctx, u, t){
         }
         ctx.restore();
       }
+    }
+    /* v1.59 受击过曝：命中瞬间给立绘再叠一层加法光 + 胸口一团白爆，
+       "打到"和"碰到了"的差别，全在这 0.18 秒里 */
+    if(!OPTS.lite && u.hitT > 0){
+      const hk = Math.min(1, u.hitT / 0.18);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.62 * hk;
+      if(warpP) skelPaint(ctx, sc, bx0, by0, iw, ih, warpP);
+      else ctx.drawImage(sc, bx0, by0);
+      const fw2 = ctx.createRadialGradient(0, -s*0.56, 1, 0, -s*0.56, s*0.62);
+      fw2.addColorStop(0, 'rgba(255,252,240,' + (0.66*hk).toFixed(3) + ')');
+      fw2.addColorStop(.40, 'rgba(255,232,196,' + (0.13*hk).toFixed(3) + ')');
+      fw2.addColorStop(1, 'rgba(255,214,176,0)');
+      ctx.fillStyle = fw2;
+      ctx.beginPath(); ctx.arc(0, -s*0.56, s*0.84, 0, 6.29); ctx.fill();
+      ctx.restore();
     }
     if(!u.noWeapon) drawWeapon(ctx, u, s);
   } else {
@@ -13831,6 +13881,27 @@ function skinWeatherDraw(ctx, skin, t, w, h, lite, mode){
       ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 20 + s1*10);
     }
     ctx.stroke();
+    /* v1.59 落地溅射：雨砸在石板上要有一点回应，否则雨只是"飘着的线" */
+    {
+      const rq = lite ? 10 : 34;
+      const gy = h*0.849;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(196,236,255,.95)';
+      for(let i=0;i<rq;i++){
+        const h1 = _skHash(i+401), h2 = _skHash(i+577);
+        const per = 0.72 + h1*0.85;
+        const pp = ((t + h2*3.1) / per) % 1;
+        const x = ((h1*1.17 + 0.13) % 1) * w;
+        const y = gy + (h2-0.5) * h*0.16;
+        const rr2 = 2.4 + pp*(7 + h1*9);
+        ctx.globalAlpha = (1-pp) * (0.30 + h2*0.24);
+        ctx.beginPath(); ctx.ellipse(x, y, rr2, rr2*0.34, 0, 0, 6.283); ctx.stroke();
+        // 溅起的小水花：一根 3-5px 的短竖线
+        const hh = (1-pp) * (4 + h1*4);
+        ctx.beginPath(); ctx.moveTo(x, y-1); ctx.lineTo(x, y-1-hh); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     // 落雷
     const ph = t % 8.4;
     if(ph < 0.20){
@@ -16825,7 +16896,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.58.1';
+const APP_VER = '1.59.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
