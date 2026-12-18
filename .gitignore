@@ -7,3 +7,5 @@ Thumbs.db
 shots/
 release/
 chk_*.js
+dist*/
+

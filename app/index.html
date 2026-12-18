@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.53.0</title>
+<title>诡秘对抗赛 v1.54.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3263,7 +3263,7 @@ body.lite #skinveil i{animation:none !important}
   #app:before,#app:after{display:none}
   .h4-fig img,.h4-stage:after,.h4c:after,.h4-go,.btn:after{animation:none!important;transition:none!important}
 }
-/* ================= v1.53.0 结算演出 ================= */
+/* ================= v1.54.0 结算演出 ================= */
 .res h2{animation:resTitle .58s cubic-bezier(.2,.7,.2,1) both}
 @keyframes resTitle{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 
@@ -6290,7 +6290,12 @@ class Battle {
     this.introT = 1.15;
     this.camX = 0;
     this.camY = 0;
-    this.zoom = 1.6;      // 平移模式下的缩放（玩家可用滚轮自调 1.0 ~ 2.4）
+    this.zoom = 1.6;
+    /* v1.54 开场推镜：先给一个远起的机位，进场后推到常视距 */
+    this._introCam = !(typeof OPTS !== 'undefined' && OPTS && OPTS.lite);
+    this._zoomPark = 0;
+    this._introStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+    if(this._introCam){ this.zoom = 1.24; }      // 平移模式下的缩放（玩家可用滚轮自调 1.0 ~ 2.4）
     this.viewMode = 'slide'; // v1.47.6：开场直接进平移视角，画面更近；V 键随时切全图宽银幕
     this._slideCam = null;  // 进全图前记住平移模式的镜头，切回来时还原
     this._tw = null;        // v1.47.4 视角过渡动画 {t,dur,z0,z1,x0,x1,y0,y1}
@@ -6959,6 +6964,17 @@ class Battle {
         this.killBanner = { text: marks[st], sub: '连续击杀 ' + st, t: 1.8 };
         SFX.streak ? SFX.streak(st) : SFX.boom();
         this.camShake = Math.max(this.camShake, 3);
+        /* v1.54 连杀推镜：推近一点再退回，只推不摇 */
+        try{
+          const lite = (typeof OPTS !== 'undefined' && OPTS && OPTS.lite);
+          if(!lite && !this._tw && !this.freeCam && this.viewMode !== 'full' && !this._zoomPark){
+            this._zoomPark = this.zoom;
+            const b = this, park = this._zoomPark;
+            this.tweenView(Math.min(2.2, this.zoom + 0.13), this.camX, this.camY, 0.36, function(){
+              b.tweenView(park, b.camX, b.camY, 0.62, function(){ b._zoomPark = 0; });
+            });
+          }
+        }catch(e){}
       }
     }
     this.fx.push({t:'text', x:u.x, y:u.y-20, vy:-26, life:.8, max:.8, text:'+'+bounty, color:'#f0d79a', size:11});
@@ -7607,6 +7623,24 @@ class Battle {
     this.fx.push({t:'ring', x:u.x, y:u.y, r:10, r2:90, life:.8, max:.8, color:'#d9a35b'});
     this.killBanner = { text:'首 领 降 临', sub:u.st.name, t:2.2 };
     this.camShake = Math.max(this.camShake, 6);
+    /* v1.54 Boss 推出镜：先看它一眼，再交还跟随 */
+    try{
+      const lite = (typeof OPTS !== 'undefined' && OPTS && OPTS.lite);
+      if(!lite && !this.freeCam && this.viewMode !== 'full' && !this._zoomPark){
+        const cw0 = (typeof state !== 'undefined' && state.cw) || VW;
+        const ch0 = (typeof state !== 'undefined' && state.ch) || H;
+        const cover0 = Math.max(cw0 / W, ch0 / H);
+        const z1 = Math.max(this.zoom, 1.86);
+        const visW0 = cw0 / (cover0 * z1);
+        let tx = u.x - visW0 * (u.side === 'left' ? 0.34 : 0.66);
+        tx = Math.max(0, Math.min(W - visW0, tx));
+        const b = this;
+        this._zoomPark = this.zoom;
+        this.tweenView(z1, tx, this.camY, 0.85, function(){
+          b.tweenView(1.6, b.camX, b.groundCamY(1.6), 1.2, function(){ b._zoomPark = 0; });
+        });
+      }
+    }catch(e){}
     return u;
   }
 
@@ -7749,6 +7783,22 @@ class Battle {
     this.win = win;
     if(this.netRole === 'host') netSend({ t:'end', win:!!win });
     try{ battleBanner(!!win); }catch(e){}
+    /* v1.54 终局镜头：把画面推向被打崩的那座基座 */
+    try{
+      if(!(typeof OPTS !== 'undefined' && OPTS && OPTS.lite) && this.viewMode !== 'full'){
+        const cw0 = (typeof state !== 'undefined' && state.cw) || VW;
+        const ch0 = (typeof state !== 'undefined' && state.ch) || H;
+        const cover0 = Math.max(cw0 / W, ch0 / H);
+        const z1 = 1.92;
+        const visW0 = cw0 / (cover0 * z1), visH0 = ch0 / (cover0 * z1);
+        let tx = (win ? W*0.84 : W*0.16) - visW0/2;
+        tx = Math.max(0, Math.min(W - visW0, tx));
+        let ty = GROUND - visH0*0.86;
+        ty = Math.max(0, Math.min(Math.max(0, H - visH0), ty));
+        this.freeCam = false;
+        this.tweenView(z1, tx, ty, 0.78);
+      }
+    }catch(e){}
     setTimeout(()=>{ if(window.onBattleEnd) window.onBattleEnd(win, this); }, 900);
   }
 
@@ -7757,6 +7807,7 @@ class Battle {
     if(this.freeCam) return; // 手动操控期间不抢镜头
     const _cw = (typeof state !== 'undefined' && state.cw) || VW;
     const _ch = (typeof state !== 'undefined' && state.ch) || H;
+
     const _cover = Math.max(_cw / W, _ch / H);
     const visW = _cw / (_cover * (this.zoom || 1.6));
     const visH = _ch / (_cover * (this.zoom || 1.6));
@@ -7995,6 +8046,28 @@ class Battle {
       ctx.globalAlpha = 1;
     }
 
+    /* v1.54 低空雾带：脚踝没进雾里，人物才像"站在场景中"而不是"贴在图上" */
+    if(!(OPTS && OPTS.lite)){
+      const fy0 = GROUND - 52, fh = 108;
+      const dr = Math.sin(this.t*0.24) * 0.5 + 0.5;
+      const fg = ctx.createLinearGradient(0, fy0, 0, fy0 + fh);
+      fg.addColorStop(0, 'rgba(146,158,204,0)');
+      fg.addColorStop(.42, 'rgba(148,158,200,' + (0.021 + dr*0.013).toFixed(3) + ')');
+      fg.addColorStop(.72, 'rgba(146,156,196,' + (0.013 + (1-dr)*0.010).toFixed(3) + ')');
+      fg.addColorStop(1, 'rgba(140,150,196,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, fy0, W, fh);
+      const gx1 = ((this.t*16) % (W + 900)) - 450;
+      const g2 = ctx.createRadialGradient(gx1, GROUND - 10, 10, gx1, GROUND - 10, 430);
+      g2.addColorStop(0, 'rgba(158,168,206,.022)');
+      g2.addColorStop(1, 'rgba(160,170,210,0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(gx1 - 430, GROUND - 130, 860, 250);
+      ctx.restore();
+    }
+
     for(const f of this.fx) this.drawFx(ctx, f);
 
     // 接触点热度（v1.26）
@@ -8052,6 +8125,30 @@ class Battle {
     tint.addColorStop(1, gd[2]);
     ctx.fillStyle = tint;
     ctx.fillRect(0, 0, cw, ch);
+    /* v1.54 局势色温：领先时画面回暖，被压着打时整体转冷转沉。
+       不是滤镜堆叠，是把"战况"写进光里。 */
+    try{
+      const hl = (this.hp && this.hpMax) ? (this.hp.left/Math.max(1,this.hpMax.left)) : 0.5;
+      const hr = (this.hp && this.hpMax) ? (this.hp.right/Math.max(1,this.hpMax.right)) : 0.5;
+      const lead = Math.max(-1, Math.min(1, hl - hr));
+      if(Math.abs(lead) > 0.06){
+        const warm = lead > 0;
+        const amt = Math.min(0.16, Math.abs(lead) * 0.42);
+        const mg = ctx.createLinearGradient(0, 0, 0, ch);
+        if(warm){
+          mg.addColorStop(0, 'rgba(255,196,120,' + (amt*0.30).toFixed(3) + ')');
+          mg.addColorStop(.55, 'rgba(255,180,110,' + (amt*0.55).toFixed(3) + ')');
+          mg.addColorStop(1, 'rgba(255,150,80,' + (amt*0.85).toFixed(3) + ')');
+        }else{
+          mg.addColorStop(0, 'rgba(70,96,150,' + (amt*0.85).toFixed(3) + ')');
+          mg.addColorStop(.55, 'rgba(52,60,110,' + (amt*0.55).toFixed(3) + ')');
+          mg.addColorStop(1, 'rgba(28,24,44,' + (amt*0.95).toFixed(3) + ')');
+        }
+        ctx.globalCompositeOperation = warm ? 'overlay' : 'multiply';
+        ctx.fillStyle = mg;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+    }catch(e){}
     ctx.restore();
 
     /* v1.48 影调收束：顶上压冷暗、画面下沿压暖暗，中间留给交战区，
@@ -8091,18 +8188,18 @@ class Battle {
         bx.setTransform(1, 0, 0, 1, 0, 0);
         bx.globalCompositeOperation = 'source-over';
         bx.clearRect(0, 0, bw, bh);
+        /* v1.54 亮部提取：以前是整图压暗再模糊，暗部灰雾也被一起提亮，越叠越糊。
+           现在先提亮 + 拉对比，只让真正发光的部分参与泛光。 */
+        bx.filter = 'brightness(1.58) contrast(2.05) saturate(1.04)';
         bx.drawImage(ctx.canvas, 0, 0, cw, ch, 0, 0, bw, bh);
-        bx.globalCompositeOperation = 'multiply';
-        bx.fillStyle = 'rgba(120,120,120,1)';
-        bx.fillRect(0, 0, bw, bh);
-        bx.globalCompositeOperation = 'source-over';
+        bx.filter = 'none';
         this._blFilled = true;
       }
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.40;
-      ctx.filter = 'blur(10px)';
+      ctx.globalAlpha = 0.33;
+      ctx.filter = 'blur(12px)';
       ctx.drawImage(this._bl, 0, 0, cw, ch);
       ctx.filter = 'none';
       ctx.restore();
@@ -10405,6 +10502,7 @@ function startBattle(cfg, replay){
   state.tutStep = 0;
   closeModal();
   const b = new Battle(cfg);
+  if(!replay){ try{ introCamAnim(b); }catch(e){} }
   if(replay && Array.isArray(replay.rec)){
     b.replayMode = true;
     b.replayFrames = replay.rec;
@@ -10779,6 +10877,29 @@ function dockFitBox(path, seq){
   return box;
 }
 
+
+
+/* ===== v1.54 开场推镜：rAF 独立驱动，1.55 秒从远机位推到常视距 ===== */
+function introCamAnim(b){
+  if(!b || !b._introCam) return;
+  const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const Z0 = 1.24, Z1 = 1.6, DUR = 1550;
+  function step(){
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const k = Math.min(1, (now - t0) / DUR);
+    const e = 1 - Math.pow(1 - k, 3);
+    try{
+      b.zoom = Z0 + (Z1 - Z0) * e;
+      b.camY = b.groundCamY(b.zoom);
+      b.camClamp();
+      const vm = document.querySelector('.camtools [data-act="uiViewMode"]');
+      if(vm && b.viewMode === 'slide') vm.textContent = '平移 ' + b.zoom.toFixed(1) + '×';
+    }catch(err){}
+    if(k < 1) requestAnimationFrame(step);
+    else { b._introCam = false; }
+  }
+  requestAnimationFrame(step);
+}
 
 /* ===== v1.53：终局横幅 ===== */
 let _bbTimer = 0;
@@ -16050,7 +16171,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.53.0';
+const APP_VER = '1.54.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
