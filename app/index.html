@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.1</title>
+<title>诡秘对抗赛 v1.64.2</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -9354,6 +9354,13 @@ function render(){
     case 'growth': app.innerHTML = growthHtml(); break;
     default: app.innerHTML = menuHtml(); paintMenuBg();
   }
+  /* v1.64.2 非弹窗界面的操作行统一补一个设置入口，不必退回主页或进对局才能调设置 */
+  app.querySelectorAll('.acts').forEach(ac=>{
+    if(ac.querySelector('[data-act="uiSettings"]')) return;
+    const b = document.createElement('button');
+    b.className = 'btn small ghost'; b.dataset.act = 'uiSettings'; b.textContent = '设置';
+    ac.insertBefore(b, ac.firstChild);
+  });
   try{ tickGold(); }catch(e){}
 }
 
@@ -10246,6 +10253,7 @@ function hubHtml(){
         <span>${s.wins||0} 胜 ${s.losses||0} 负</span>
       </div>
       <div class="h4-tools">
+        <button data-act="uiSettings" title="设置">⚙ 设置</button>
         <button data-act="toSaves">存档</button>
         <button data-act="moreHub" class="hl">更多</button>
       </div>
@@ -17345,7 +17353,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.1';
+const APP_VER = '1.64.2';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
