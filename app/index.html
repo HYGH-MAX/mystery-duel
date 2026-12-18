@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.58.0</title>
+<title>诡秘对抗赛 v1.58.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -4814,11 +4814,11 @@ function drawUnitNew(ctx, u, t){
   }
   /* v1.58 倒地：绕脚底为轴倒下，同时下沉、淡出 */
   if(u.dead && u.deadT > 0){
-    const kf = 1 - Math.max(0, u.deadT) / 0.75;
+    const kf = 1 - Math.max(0, u.deadT) / 0.50;    // 0.5 秒倒平
     const ef = 1 - Math.pow(1 - kf, 2);            // 前段倒得快，后段收住
-    const fade = Math.min(1, Math.max(0, u.deadT) / 0.22);
+    const fade = Math.min(1, Math.max(0, u.deadT) / 0.14);  // 末 0.14 秒收尸
     ctx.rotate((u.fallDir || 1) * ef * 1.45);      // 约 83°，接近躺平
-    ctx.translate(0, ef * s * 0.10);
+    ctx.translate(0, ef * s * 0.10 - (1 - fade) * s * 0.05);
     ctx.globalAlpha = 0.90 * fade;
   }
 
@@ -7371,7 +7371,7 @@ class Battle {
     }
     u.dead = true;
     /* v1.58 倒地：不再瞬间消失，留 0.75 秒往背向敌方的方向倒下去 */
-    u.deadT = 0.75;
+    u.deadT = 0.50;
     u.fallDir = (u.side === 'left' ? -1 : 1);
     this.fx.push({t:'ring', x:u.x, y:u.y, r:5, r2:(u.st && u.st.size ? u.st.size*1.9 : 40),
       life:.42, max:.42, color:'rgba(150,138,124,.34)'});
@@ -16825,7 +16825,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.58.0';
+const APP_VER = '1.58.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
