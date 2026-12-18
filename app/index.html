@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.2</title>
+<title>诡秘对抗赛 v1.64.3</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -10529,23 +10529,32 @@ function paintCodex(){
   const cvs = document.querySelectorAll('#app canvas.cprev');
   for(const cv of cvs){
     const pid = cv.dataset.p, seq = +cv.dataset.s;
-    const _sp = unitSprite(pid, seq);
-    if(_sp === null){ sprPoke(); continue; }            // 解码中：留空等重画，别把替身画死
-    if(!_sp || !_sp.width){ continue; }                 // 加载失败：放弃这张，不进入死循环
+    /* v1.64.3：图鉴不再走 drawUnitNew 的战场取景（按猜测比例缩放，头/脚会被画布边裁掉），
+       改用与对局卡片一致的 alpha 包围盒：量出立绘可见人形范围，按比例完整铺进卡片，全身不裁。 */
+    const box = dockFitBox(pid, seq);
+    if(box === null){ sprPoke(); continue; }            // 解码中：留空等重画，别把替身画死
+    if(!box || !box.w || !box.h){ continue; }           // 加载失败：放弃这张，不进入死循环
     const st = unitStats(pid, seq);
-    const u = {pathId:pid, seq:seq, side:'left', x:0, y:0, st:st, color:PATH_BY_ID[pid].color,
-      bob:0, hp:1, maxHp:1, shield:0, stealth:false, noRing:true, noBadge:true,
-      burnT:0, poiT:0, stunT:0, fearT:0, curseT:0, slowT:0, auraA:0, auraS:0, auraD:0};
     const c = cv.getContext('2d');
     c.setTransform(1,0,0,1,0,0);
     c.clearRect(0,0,cv.width,cv.height);
-    const s = st.size;
-    const k = Math.min(cv.width/(s*1.74), cv.height/(s*1.78));
-    c.save();
-    c.translate(cv.width/2, cv.height/2 + 0.42*s*k);
-    c.scale(k,k);
-    drawUnitNew(c, u, 0.3);
-    c.restore();
+    /* 途径色柔光垫底：黑底上人形才立得起来 */
+    try{
+      const g = c.createRadialGradient(cv.width/2, cv.height*0.62, 1,
+        cv.width/2, cv.height*0.62, cv.height*0.52);
+      g.addColorStop(0, hexA(st.color, 0.20));
+      g.addColorStop(1, hexA(st.color, 0));
+      c.fillStyle = g; c.fillRect(0,0,cv.width,cv.height);
+    }catch(e){}
+    const padX = 6, padTop = 6, padBot = 6;
+    const availW = cv.width - padX*2, availH = cv.height - padTop - padBot;
+    let k = availH/box.h;                               // 先按高度撑满：同一排人物等高
+    if(box.w*k > availW) k = availW/box.w;             // 大氅/长枪这种特别宽的再按宽度收
+    const dw = box.w*k, dh = box.h*k;
+    const dx = (cv.width-dw)/2;
+    const dy = cv.height - padBot - dh;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(box.spr, box.x0, box.y0, box.w, box.h, dx, dy, dw, dh);
   }
 }
 
@@ -10567,7 +10576,7 @@ function codexHtml(){
     const st = unitStats(p.id, seq);
     const un = sv && sv.known && sv.known[p.id] && sv.known[p.id].indexOf(seq)>=0;
     rows += `<div class="crow">
-      <canvas class="cprev" width="132" height="156" data-p="${p.id}" data-s="${seq}"></canvas>
+      <canvas class="cprev" width="116" height="156" data-p="${p.id}" data-s="${seq}"></canvas>
       <div class="sq" style="color:${un?p.color:'#5b5466'};border-color:${un?p.color+'55':'#2a2733'}">${seq}</div>
       <div class="cn">${sq[0]}${un?'':'<span style="font-size:9px;color:#5f586d;margin-left:6px">未解锁</span>'}</div>
       <div class="cd2">${sq[3]}
@@ -17353,7 +17362,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.2';
+const APP_VER = '1.64.3';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
