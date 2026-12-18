@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.7</title>
+<title>诡秘对抗赛 v1.64.8</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -4881,21 +4881,22 @@ function drawUnitNew(ctx, u, t){
     ctx.beginPath(); ctx.ellipse(0, baseY + s*0.15, s*0.33, s*0.33, 0, 0, 6.29); ctx.fill();
     ctx.restore();
   }
-  /* v1.59 投影跟着动作走：起跳收小变淡、倒地拉长压扁 */
+  /* v1.59 投影跟着动作走：起跳收小变淡、倒地拉长压扁；
+     v1.64.8 接触芯影再加深一档、椭圆略宽，浅色砖面上也落得住 */
   {
     const liftK = Math.min(1, hop / Math.max(1, s*0.075));
     const fallK = (u.dead && u.deadT > 0) ? Math.min(1, 1 - u.deadT/0.50) : 0;
-    const shw = s*0.44 * (1 - liftK*0.26) * (1 + fallK*0.90);
-    const shh = s*0.14 * (1 - liftK*0.30) * (1 - fallK*0.22);
-    const sha = 0.58 * (1 - liftK*0.42) * (1 - fallK*0.28);
+    const shw = s*0.48 * (1 - liftK*0.26) * (1 + fallK*0.90);
+    const shh = s*0.15 * (1 - liftK*0.30) * (1 - fallK*0.22);
+    const sha = 0.64 * (1 - liftK*0.42) * (1 - fallK*0.28);
     ctx.fillStyle = 'rgba(0,0,0,' + sha.toFixed(3) + ')';
     ctx.beginPath(); ctx.ellipse(0, baseY, shw, shh, 0, 0, 6.29); ctx.fill();
   }
-  const sg2 = ctx.createRadialGradient(0, baseY, 1, 0, baseY, s*0.46);
-  sg2.addColorStop(0,'rgba(0,0,0,.30)');
+  const sg2 = ctx.createRadialGradient(0, baseY, 1, 0, baseY, s*0.48);
+  sg2.addColorStop(0,'rgba(0,0,0,.38)');
   sg2.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle = sg2;
-  ctx.beginPath(); ctx.ellipse(0, baseY, s*0.46, s*0.16, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, baseY, s*0.48, s*0.17, 0, 0, 6.29); ctx.fill();
   if(!u.noRing){
     const c1 = isL ? 'rgba(240,215,154,' : 'rgba(216,95,88,';
     ctx.fillStyle = c1 + '0.055)';
@@ -4981,8 +4982,14 @@ function drawUnitNew(ctx, u, t){
     }
     /* 序列越高越亮：只给序列 3 以上提亮（数量少，省滤色开销），低序列靠尺寸与光环自然弱化 */
     let filt = '';
-    if(!OPTS.lite && fxLvl() >= 1 && stTier >= 3){
-      filt = 'brightness(' + (1.10 + (stTier-3)*0.09).toFixed(2) + ') saturate(1.12)';
+    const depK = 1 - _dp;   // 1 = 最远排，0 = 最近排
+    if(!OPTS.lite && fxLvl() >= 1){
+      if(stTier >= 3){
+        filt = 'brightness(' + (1.10 + (stTier-3)*0.09).toFixed(2) + ') saturate(1.12)';
+      } else if(depK > 0.45){
+        /* v1.64.8 纵深雾化：远排褪色偏灰、压一档亮度，与近排拉开清晰度差 */
+        filt = 'saturate(' + (0.78 + _dp*0.20).toFixed(2) + ') brightness(' + (0.91 + _dp*0.07).toFixed(2) + ')';
+      }
     }
     const glowA = (!u.stealth && !OPTS.lite) ? (0.10 + stTier*0.045) : 0;
     /* v1.58：这一帧的骨骼变形（静止待机时为 null，仍走一次整图绘制） */
@@ -5104,6 +5111,15 @@ function drawUnitNew(ctx, u, t){
       fw2.addColorStop(1, 'rgba(255,214,176,0)');
       ctx.fillStyle = fw2;
       ctx.beginPath(); ctx.arc(0, -s*0.56, s*0.84, 0, 6.29); ctx.fill();
+      ctx.restore();
+    }
+    /* v1.64.8 纵深雾罩：远排立绘上盖一层冷灰薄雾，边缘柔化，像被战场大气隔开 */
+    if(!OPTS.lite && depK > 0.45 && !u.stealth && !u.dead){
+      const va = (depK - 0.45) * 0.18;
+      ctx.save();
+      ctx.globalAlpha = va;
+      ctx.fillStyle = 'rgba(190,202,226,1)';
+      ctx.beginPath(); ctx.ellipse(0, -s*0.42, iw*0.52, ih*0.50, 0, 0, 6.29); ctx.fill();
       ctx.restore();
     }
     if(!u.noWeapon) drawWeapon(ctx, u, s);
@@ -17446,7 +17462,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.7';
+const APP_VER = '1.64.8';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
