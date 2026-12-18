@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.51.0</title>
+<title>诡秘对抗赛 v1.52.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3263,6 +3263,43 @@ body.lite #skinveil i{animation:none !important}
   #app:before,#app:after{display:none}
   .h4-fig img,.h4-stage:after,.h4c:after,.h4-go,.btn:after{animation:none!important;transition:none!important}
 }
+/* ================= v1.52.0 结算演出 ================= */
+.res h2{animation:resTitle .58s cubic-bezier(.2,.7,.2,1) both}
+@keyframes resTitle{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+
+.res .statline{animation:resRow .42s cubic-bezier(.2,.7,.2,1) both}
+@keyframes resRow{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:none}}
+
+.res .rew{animation:resRew .6s .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes resRew{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.res .rew-v{font-variant-numeric:tabular-nums;color:#f2dda8;font-size:15.5px;letter-spacing:.02em;
+  text-shadow:0 0 18px rgba(240,215,154,.42)}
+
+.res .stars i{opacity:.16;display:inline-block;font-style:normal}
+.res .stars i.on{color:#ffe9b8;text-shadow:0 0 16px rgba(240,215,154,.7);
+  animation:starPop .52s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes starPop{
+  0%{opacity:.25;transform:scale(.55) rotate(-18deg)}
+  62%{opacity:1;transform:scale(1.18) rotate(3deg)}
+  100%{opacity:1;transform:none}}
+
+.res .chart{animation:resRow .55s .46s both}
+.res .contrib .cr{animation:resRow .45s both}
+.res .contrib .cb i{transform-origin:left center;animation:barIn .72s cubic-bezier(.2,.7,.2,1) both}
+@keyframes barIn{from{transform:scaleX(.02)}to{transform:scaleX(1)}}
+
+.res .ach-get{animation:resRew .5s .7s both}
+.res .acts{animation:resRow .5s .8s both}
+/* v1.52 结算：一屏内放得下，放不下就自己滚，别把按钮顶出画面 */
+.modal{max-height:calc(100vh - 44px);overflow-y:auto;overscroll-behavior:contain}
+.modal::-webkit-scrollbar{width:6px}
+.res .statline{padding:5px 0}
+.res .chart{margin:8px 0 4px}
+.res #resChart{height:132px!important;width:100%!important}
+.res .contrib{margin-top:10px;padding-top:8px}
+.res .contrib .cr{margin-bottom:4px}
+.res .ach-get{margin-top:8px}
+.res .acts{margin-top:12px}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -15297,7 +15334,7 @@ window.onBattleEnd = function(win, b){
     : '';
   const mins = Math.floor(b.t/60), secs = Math.floor(b.t%60);
   state.replay = (b && b.rec && b.rec.length > 5) ? { cfg: cfg, rec: b.rec } : null;
-  openModal(`<h2 class="${win?'win':'lose'}">${cfg.mode==='endless' ? ('第 ' + (b.wave||1) + ' 波') : (win?'胜  利':'失  败')}</h2>
+  openModal(`<div class="res"><h2 class="${win?'win':'lose'}">${cfg.mode==='endless' ? ('第 ' + (b.wave||1) + ' 波') : (win?'胜  利':'失  败')}</h2>
     <div class="sub">${cfg.title}</div>
     ${cfg.mode==='endless' ? '<div class="statline"><span>历史最高</span><b>' + ((s && s.endlessBest)||1) + ' 波</b></div>' : ''}
     <div class="statline"><span>战斗时长</span><b>${mins}:${String(secs).padStart(2,'0')}</b></div>
@@ -15306,8 +15343,8 @@ window.onBattleEnd = function(win, b){
     <div class="statline"><span>造兵</span><b>${(b.made&&b.made.left)||0} 名</b></div>
     <div class="statline"><span>战斗效率</span><b>${(b.t>4 ? (b.dealt.left/b.t).toFixed(0)+' 伤害/秒' : '—')}</b></div>
     <div class="statline"><span>剩余基地</span><b>${Math.ceil(b.hp.left)} / ${b.hpMax.left}</b></div>
-    ${stars ? '<div class="statline"><span>关卡评价</span><b class="stars">'+('★★★'.slice(0,stars))+' / 3</b></div>' : ''}
-    <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':(cfg.mode==='endless'?'（按波次结算）':(cfg.mode==='train'?'（训练场不结算）':'（失败：该关奖励的 1/10）')))}</span><b>+${fmt(reward)}</b></div>
+    ${stars ? '<div class="statline"><span>关卡评价</span><b class="stars">'+[0,1,2].map(function(k){ return '<i class="'+(k<stars?'on':'')+'">★</i>'; }).join('')+' / 3</b></div>' : ''}
+    <div class="rew"><span>金币奖励${win?'':(cfg.mode==='rank'?'（失败：该段位奖励的 1/10）':(cfg.mode==='endless'?'（按波次结算）':(cfg.mode==='train'?'（训练场不结算）':'（失败：该关奖励的 1/10）')))}</span><b class="rew-v" data-to="${reward}">+0</b></div>
     ${metaLine}
     ${tipMsg}
     ${(b.series && b.series.length>2) ? '<div class="chart"><canvas id="resChart" width="600" height="168"></canvas><div class="chart-lg"><i class="c1">我方战线</i><i class="c2">敌方战线</i><i class="c3">兵力差</i></div></div>' : ''}
@@ -15334,10 +15371,39 @@ window.onBattleEnd = function(win, b){
       <button class="btn ghost" data-act="retry">再 战</button>
       ${state.replay ? '<button class="btn ghost" data-act="saveReplay">存 回 放</button>' : ''}
       ${(win && cfg.mode==='story' && cfg.stage<9) ? '<button class="btn" data-act="uiNext">下 一 关</button>' : ''}
-    </div>`);
+    </div></div>`);
   state.resultCfg = cfg;
   drawResultChart(b);
+  try{ animResult(); }catch(e){}
 };
+
+/* v1.52 结算演出：逐条浮出 + 奖励滚动 + 星级点亮 + 贡献条生长 */
+function animResult(){
+  const box = document.querySelector('.res');
+  if(!box) return;
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box.querySelectorAll('.statline').forEach(function(el, i){
+    el.style.animationDelay = (70 + i * 55) + 'ms';
+  });
+  box.querySelectorAll('.contrib .cr').forEach(function(el, i){
+    el.style.animationDelay = (560 + i * 80) + 'ms';
+  });
+  box.querySelectorAll('.stars i.on').forEach(function(el, i){
+    el.style.animationDelay = (700 + i * 210) + 'ms';
+  });
+  box.querySelectorAll('[data-to]').forEach(function(el){
+    const to = +el.getAttribute('data-to') || 0;
+    const t0 = performance.now();
+    const dur = Math.min(1200, 460 + Math.log10(Math.max(10, to)) * 300);
+    function step(now){
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      el.textContent = '+' + fmt(Math.round(to * e));
+      if(k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
 
 /* 结算曲线：双战线位置 + 兵力差 */
 function drawResultChart(b){
@@ -15823,7 +15889,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.51.0';
+const APP_VER = '1.52.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
