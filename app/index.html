@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.4</title>
+<title>诡秘对抗赛 v1.64.5</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3568,6 +3568,11 @@ body.lite #skinveil i{animation:none !important}
 .gw-note div{padding:16px;font-size:11px;line-height:1.9;color:#8b8494;border-radius:4px;
   background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05)}
 .gw-note b{color:#c9a86a;font-weight:400;letter-spacing:.06em}
+.gw-badges{margin-top:16px}
+.gw-badges-h{font-size:13px;color:#e8d3a0;letter-spacing:.14em;margin-bottom:10px}
+.gw-badges-h span{font-size:11px;color:#8b8494;letter-spacing:0;margin-left:10px}
+.gw-row.lk{opacity:.55}
+.gw-row.lk .nm em{font-style:normal}
 @media (max-width:1100px){
   .gw-grid{grid-template-columns:1fr}
   .gw-note{grid-template-columns:1fr}
@@ -6913,6 +6918,7 @@ class Battle {
     const bf = this.cfg.buff;
     let v = st.cost;
     if(side==='left' && bf && bf.cost) v *= bf.cost;
+    if(side==='left' && this.metaB && this.metaB.cost) v *= this.metaB.cost;
     if(side==='left' && this.pm && this.pm.cost) v *= this.pm.cost;
     return Math.round(v);
   }
@@ -7066,6 +7072,7 @@ class Battle {
       if(bf.first){ u.firstM = (u.firstM||1)*bf.first; }
     }
     if(side==='left' && this.metaB && this.metaB.atk > 1){ u.atk = Math.round(u.atk * this.metaB.atk); }
+    if(side==='left' && this.metaB && this.metaB.spd > 1){ u.spd = u.spd * this.metaB.spd; }
     // v1.43 无尽 Roguelike 增益（仅我方）
     if(side==='left' && this.pm){
       const pm = this.pm;
@@ -7457,6 +7464,7 @@ class Battle {
     // 击杀奖励
     let bounty = u.boss ? u.bounty : Math.round(u.st.cost*0.35 * ((this.cfg.buff && this.cfg.buff.bounty && killerSide==='left') ? this.cfg.buff.bounty : 1) * (this.cfg.bountyMul || 1));
     if(killerSide === 'left' && this.pm && this.pm.bounty) bounty = Math.round(bounty * (1 + this.pm.bounty));
+    if(killerSide === 'left' && this.metaB && this.metaB.bounty) bounty = Math.round(bounty * this.metaB.bounty);
     this.gold[killerSide] = Math.min(9999, this.gold[killerSide] + bounty);
     if(killer && killer.loot) this.gold[killer.side] = Math.min(9999, this.gold[killer.side]+killer.loot);
     this.kills[killerSide]++;
@@ -10294,6 +10302,8 @@ function hubHtml(){
           <div class="h4f"><span>开 局 资 金</span><b>${Math.round(260*mbo.gold)}</b><em>基础 260 · 精神 ×${mbo.gold.toFixed(2)}</em></div>
           <div class="h4f"><span>基 座 生 命</span><b>${fmt(Math.round(RANKS[idx].hp*mbo.hp))}</b><em>体魄 ×${mbo.hp.toFixed(2)}</em></div>
           <div class="h4f"><span>兵 种 攻 击</span><b>×${mbo.atk.toFixed(2)}</b><em>力量加成</em></div>
+          <div class="h4f"><span>造 兵 造 价</span><b>−${Math.round((1-mbo.cost)*100)}%</b><em>精算与徽记折扣</em></div>
+          <div class="h4f"><span>击 杀 赏 金</span><b>×${mbo.bounty.toFixed(2)}</b><em>赏格加成</em></div>
           <div class="h4f"><span>战 绩</span><b>${s.wins||0}W · ${s.losses||0}L</b><em>胜率 ${rate}% · ${tot} 场</em></div>
           <div class="h4f"><span>兵 种 解 锁</span><b>${total} 名</b><em>${knownN} 条途径</em></div>
           <div class="h4f"><span>成 就</span><b>${achN}<i>/${achAll}</i></b><em>${Math.round(achN/Math.max(1,achAll)*100)}% 收集</em></div>
@@ -15859,15 +15869,29 @@ function scnDrawBase(ctx, b, side){
    ======================================================================= */
 
 /* =======================================================================
-   局外成长：非凡等级 + 四条天赋线（跨局永久生效）
+   局外成长：非凡等级 + 七条天赋线 + 生涯里程碑徽记（跨局永久生效）
    ======================================================================= */
 const META_TAL = [
   {k:'spi', n:'灵视', i:'◉', hint:'开场金币',     per:.08, max:5, col:'#d9c07a'},
   {k:'pow', n:'锋锐', i:'⚔', hint:'我方单位攻击', per:.04, max:5, col:'#c98a7a'},
   {k:'vit', n:'坚韧', i:'▣', hint:'我方基座生命', per:.06, max:5, col:'#8fb3c9'},
-  {k:'rit', n:'秘仪', i:'⟳', hint:'局内金币收入', per:.05, max:5, col:'#a48ac9'}
+  {k:'rit', n:'秘仪', i:'⟳', hint:'局内金币收入', per:.05, max:5, col:'#a48ac9'},
+  {k:'mvt', n:'疾行', i:'➤', hint:'我方单位移速', per:.02, max:5, col:'#8fc9a8'},
+  {k:'cst', n:'精算', i:'◇', hint:'造兵造价折扣', per:.02, max:5, col:'#c9a86a', disc:true},
+  {k:'bnt', n:'赏格', i:'†', hint:'击杀赏金',     per:.03, max:5, col:'#c97a8a'}
 ];
-function metaBlank(){ return {lv:1, exp:0, pts:0, tal:{spi:0,pow:0,vit:0,rit:0}}; }
+/* 里程碑徽记：按生涯统计自动点亮，不耗点、不可购买，常驻小额永久加成 */
+const BADGES = [
+  {id:'bf1', n:'初试锋芒', i:'✦', desc:'取胜 1 场',           atk:.02,        t:s=>(s.wins||0)>=1},
+  {id:'bv',  n:'久经沙场', i:'⛨', desc:'取胜 50 场',           hp:.05,         t:s=>(s.wins||0)>=50},
+  {id:'bh',  n:'猎杀老手', i:'†', desc:'累计击杀 1,000',        bounty:.05,     t:s=>(s.kills||0)>=1000},
+  {id:'bw',  n:'百战之躯', i:'⚔', desc:'取胜 150 场',         atk:.05,        t:s=>(s.wins||0)>=150},
+  {id:'bt',  n:'财源广进', i:'◈', desc:'累计金币 50,000',       gold:.05,       t:s=>(s.goldEarned||0)>=50000},
+  {id:'be',  n:'深潜者',   i:'∞', desc:'无尽试炼第 10 波',      inc:.04,        t:s=>(s.endlessBest||0)>=10},
+  {id:'bp',  n:'博采众长', i:'❂', desc:'接触 6 条途径',         cost:-.03,      t:s=>pathCount(s)>=6},
+  {id:'bo',  n:'全途通识', i:'✺', desc:'接触全部 22 条途径',    atk:.04, hp:.04, t:s=>pathCount(s)>=22}
+];
+function metaBlank(){ return {lv:1, exp:0, pts:0, tal:{spi:0,pow:0,vit:0,rit:0,mvt:0,cst:0,bnt:0}}; }
 function normMeta(s){
   if(!s) return metaBlank();
   if(!s.meta || typeof s.meta !== 'object') s.meta = metaBlank();
@@ -15875,7 +15899,7 @@ function normMeta(s){
   if(typeof m.lv !== 'number' || m.lv < 1) m.lv = 1;
   if(typeof m.exp !== 'number' || m.exp < 0) m.exp = 0;
   if(typeof m.pts !== 'number' || m.pts < 0) m.pts = 0;
-  if(!m.tal || typeof m.tal !== 'object') m.tal = {spi:0,pow:0,vit:0,rit:0};
+  if(!m.tal || typeof m.tal !== 'object') m.tal = {spi:0,pow:0,vit:0,rit:0,mvt:0,cst:0,bnt:0};
   for(const t of META_TAL){
     const v = m.tal[t.k];
     m.tal[t.k] = (typeof v === 'number' && v >= 0) ? Math.min(t.max, Math.floor(v)) : 0;
@@ -15889,14 +15913,39 @@ function metaUsed(s){
   for(const t of META_TAL) n += (m.tal[t.k] | 0);
   return n;
 }
+function badgeOn(s){
+  return BADGES.filter(function(b){ try{ return !!b.t(s); }catch(e){ return false; } });
+}
+function badgeBonus(s){
+  const out = {gold:1, atk:1, hp:1, inc:1, spd:1, cost:1, bounty:1};
+  for(const b of badgeOn(s)){
+    if(b.atk) out.atk *= 1 + b.atk;
+    if(b.hp) out.hp *= 1 + b.hp;
+    if(b.gold) out.gold *= 1 + b.gold;
+    if(b.inc) out.inc *= 1 + b.inc;
+    if(b.bounty) out.bounty *= 1 + b.bounty;
+    if(b.spd) out.spd *= 1 + b.spd;
+    if(b.cost) out.cost *= 1 + b.cost;
+  }
+  return out;
+}
 function metaBonus(s){
   const m = metaOf(s);
-  return {
-    gold: 1 + .08 * (m.tal.spi | 0),
-    atk:  1 + .04 * (m.tal.pow | 0),
-    hp:   1 + .06 * (m.tal.vit | 0),
-    inc:  1 + .05 * (m.tal.rit | 0)
+  const t = m.tal;
+  const B = {
+    gold: 1 + .08 * (t.spi | 0),
+    atk:  1 + .04 * (t.pow | 0),
+    hp:   1 + .06 * (t.vit | 0),
+    inc:  1 + .05 * (t.rit | 0),
+    spd:  1 + .02 * (t.mvt | 0),
+    cost: Math.max(.88, 1 - .02 * (t.cst | 0)),
+    bounty: 1 + .03 * (t.bnt | 0)
   };
+  /* 徽记加成叠在天赋之上；造价为乘性折扣，设下限保护 */
+  const bd = badgeBonus(s);
+  for(const k in bd){ if(typeof B[k] === 'number') B[k] *= bd[k]; }
+  B.cost = Math.max(.85, B.cost);
+  return B;
 }
 function metaGainExp(s, n){
   const m = metaOf(s);
@@ -15922,7 +15971,7 @@ function metaAdd(s, k){
   m.tal[k] = (m.tal[k] | 0) + 1;
   return 'ok';
 }
-function metaPct(t, v){ return Math.round(t.per * v * 100); }
+function metaPct(t, v){ return Math.round((t.disc ? -t.per : t.per) * v * 100); }
 function growthHtml(){
   const s = curSave();
   if(!s) return savesHtml();
@@ -15932,6 +15981,21 @@ function growthHtml(){
   const B = metaBonus(s);
   const b1 = Math.round((B.gold - 1) * 100), b2 = Math.round((B.atk - 1) * 100);
   const b3 = Math.round((B.hp - 1) * 100), b4 = Math.round((B.inc - 1) * 100);
+  const b5 = Math.round((B.spd - 1) * 100), b6 = Math.round((1 - B.cost) * 100);
+  const b7 = Math.round((B.bounty - 1) * 100);
+  const gotBadges = badgeOn(s);
+  const badgeIds = gotBadges.map(function(b){ return b.id; });
+  const badges = BADGES.map(function(b){
+    const on = badgeIds.indexOf(b.id) >= 0;
+    const col = on ? '#c9a86a' : '#5a5466';
+    return '<div class="gw-row ' + (on ? '' : 'lk') + '">'
+      + '<div class="ic" style="color:' + col + ';background:' + hexA(col, .12) + ';border:1px solid ' + hexA(col, .26) + '">' + b.i + '</div>'
+      + '<div><div class="nm">' + b.n + (on ? '' : '<em style="color:#6d6678;margin-left:8px;font-size:11px">未达成</em>') + '</div>'
+      + '<div class="dots">' + b.desc + '</div></div>'
+      + '<div class="val">' + (on ? '已点亮' : '未达成') + '</div>'
+      + '<div class="gw-full">' + (on ? '常驻生效' : '') + '</div>'
+      + '</div>';
+  }).join('');
   const rows = META_TAL.map(function(t){
     const lv = m.tal[t.k] | 0;
     const cur = metaPct(t, lv), nx = metaPct(t, Math.min(t.max, lv + 1));
@@ -15960,15 +16024,19 @@ function growthHtml(){
     + '<div class="gw-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>'
     + '<div class="kv">' + fmt(m.exp) + ' / ' + fmt(need) + ' 经验<span>还差 ' + fmt(Math.max(0, need - m.exp)) + '</span></div>'
     + '<div class="kv">可用天赋点 <b>' + m.pts + '</b><span>已投入 ' + metaUsed(s) + ' / ' + (META_TAL.length * META_TAL[0].max) + '</span></div>'
+    + '<div class="kv">已点亮徽记 <b>' + gotBadges.length + '</b><span>' + BADGES.length + ' 枚生涯徽记</span></div>'
     + '<div class="sep">当前加成<br>开场金币 <b class="g">+' + b1 + '%</b> · 攻击 <b class="r">+' + b2 + '%</b><br>'
-    + '基座生命 <b class="c">+' + b3 + '%</b> · 收入 <b class="p">+' + b4 + '%</b></div>'
+    + '基座生命 <b class="c">+' + b3 + '%</b> · 收入 <b class="p">+' + b4 + '%</b><br>'
+    + '移速 <b style="color:#8fc9a8">+' + b5 + '%</b> · 造价 <b class="g">−' + b6 + '%</b> · 赏金 <b class="r">+' + b7 + '%</b></div>'
     + '</div>'
     + '<div class="gw-rows">' + rows + '</div>'
     + '</div>'
+    + '<div class="gw-badges"><div class="gw-badges-h">生涯徽记 <span>达成条件自动点亮，加成常驻生效，不耗天赋点</span></div>'
+    + '<div class="gw-rows">' + badges + '</div></div>'
     + '<div class="gw-note">'
     + '<div><b>经验来源</b><br>基础 10 · 击杀 ×1.2 · 胜利 28（失败 6）</div>'
     + '<div><b>无尽加码</b><br>每过一波额外 +4；训练场不结算经验</div>'
-    + '<div><b>点数上限</b><br>四条线各 ' + META_TAL[0].max + ' 级，合计 ' + (META_TAL.length * META_TAL[0].max) + ' 点；加点即时生效</div>'
+    + '<div><b>点数上限</b><br>七条线各 ' + META_TAL[0].max + ' 级，合计 ' + (META_TAL.length * META_TAL[0].max) + ' 点；加点即时生效</div>'
     + '</div>'
     + '</section>';
 }
@@ -17365,7 +17433,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.4';
+const APP_VER = '1.64.5';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -19660,6 +19728,26 @@ function runSelfTest(){
          r1 + '/' + r2 + '/' + r3 + ' pow=' + ms2.meta.tal.pow);
       const ns = newSave('diviner');
       ok('meta save field', !!ns.meta && ns.meta.lv === 1 && ns.meta.pts === 0, JSON.stringify(ns.meta));
+      /* v1.64.5：新增疾行/精算/赏格三条天赋线 */
+      const ms3 = {meta: metaBlank()}; ms3.meta.pts = 3;
+      const a1 = metaAdd(ms3,'mvt'), a2 = metaAdd(ms3,'bnt'), a3 = metaAdd(ms3,'cst');
+      const b3 = metaBonus(ms3);
+      ok('meta new lines', a1==='ok' && a2==='ok' && a3==='ok'
+        && ms3.meta.tal.mvt===1 && ms3.meta.tal.bnt===1 && ms3.meta.tal.cst===1
+        && Math.abs(b3.spd-1.02)<1e-6 && Math.abs(b3.bounty-1.03)<1e-6 && Math.abs(b3.cost-0.98)<1e-6,
+        'spd='+b3.spd+' cost='+b3.cost+' bounty='+b3.bounty);
+      ok('meta legacy save', typeof metaBonus(ms2).spd === 'number' && typeof metaBonus(ms2).cost === 'number' && typeof metaBonus(ms2).bounty === 'number',
+        'legacy tal missing new keys, normalized');
+      /* v1.64.5：生涯徽记按统计点亮，加成并入 metaBonus */
+      const bs = {wins:1, kills:1000, goldEarned:50000, endlessBest:10,
+        known:{diviner:[9],seer:[9],mask:[9],dream:[9],foreshadow:[9],wheel:[9]}};
+      const bo = badgeOn(bs).map(function(b){ return b.id; });
+      const bb2 = metaBonus(bs);
+      ok('badge unlock', bo.indexOf('bf1')>=0 && bo.indexOf('bh')>=0 && bo.indexOf('bt')>=0 && bo.indexOf('be')>=0 && bo.indexOf('bp')>=0
+        && bo.indexOf('bv')<0 && bo.indexOf('bw')<0, bo.join(','));
+      ok('badge bonus applied',
+        Math.abs(bb2.atk-1.02)<1e-6 && Math.abs(bb2.bounty-1.05)<1e-6 && Math.abs(bb2.gold-1.05)<1e-6
+        && Math.abs(bb2.inc-1.04)<1e-6 && Math.abs(bb2.cost-0.97)<1e-6, JSON.stringify(bb2));
       const btl = new Battle({pathId:'diviner', playerPaths:['diviner'], enemyPath:'diviner',
         enemyTier:9, enemyIncome:8, baseHp:3200, reward:0, aiSmart:.6, aiPace:1,
         mode:'story', stage:0, title:'', metaB:{gold:1.3, atk:1.1, hp:1.2, inc:1.1}});
@@ -19871,7 +19959,7 @@ function runSelfTest(){
       const got = bl.slotPath(5), keep2 = bl.slotPath(4);
       const u = bl.spawn('left', bl.slotPath(5), 5);
       const costA = bl.costOf('left', got, 5);
-      const costExp = Math.round(unitStats('apprentice', 5).cost * ((cfg2.buff && cfg2.buff.cost) || 1));
+      const costExp = Math.round(unitStats('apprentice', 5).cost * ((cfg2.buff && cfg2.buff.cost) || 1) * ((cfg2.metaB && cfg2.metaB.cost) || 1));
       setSlotPath(fs, 'diviner', 6, 'monster', true);   // 未解锁途径不该生效
       const bad = slotPathIn(fs, 'diviner', 6) === 'diviner';
       // 只换一格：其它格保持本途径
