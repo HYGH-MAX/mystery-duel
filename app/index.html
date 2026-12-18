@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.48.0</title>
+<title>诡秘对抗赛 v1.48.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -2830,6 +2830,167 @@ body.lite #skinveil i{animation:none !important}
 /* 顶部操作提示压低调门，别在画面里喊话 */
 .camtip{opacity:.68!important}
 .camtip:hover{opacity:1!important}
+/* ---------- v1.48.1 大厅简化：一屏一件事 ---------- */
+.hub3 .hub3-wrap{width:min(1020px,92vw);display:flex;flex-direction:column;gap:12px;position:relative;z-index:2}
+.hub3-top{display:flex;align-items:center;gap:16px;padding:0 2px 10px;
+  border-bottom:1px solid rgba(201,168,106,.18)}
+.hub3-id{display:flex;align-items:center;gap:12px}
+.hub3-id .hub2-crest{width:56px;height:56px}
+.hub3-id .hub2-crest img{width:38px;height:38px}
+.hub3-id .hub2-name h2{font-size:24px}
+.hub3-id .hub2-name p{margin-top:1px;font-size:10px}
+.hub3-pills{display:flex;gap:7px;margin-left:auto}
+.hub3-pills span{font-size:10px;letter-spacing:.10em;color:#a99c86;padding:3px 10px;
+  border:1px solid rgba(201,168,106,.22);background:rgba(201,168,106,.05);white-space:nowrap}
+.hub3-pills span.p1{color:#f6e2ac;border-color:rgba(240,215,154,.44);
+  background:rgba(240,215,154,.10);font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.hub3-tools{display:flex;gap:6px}
+.hub3-ico{font:inherit;font-size:10.5px;letter-spacing:.14em;color:#b6a888;background:rgba(20,17,30,.8);
+  border:1px solid rgba(201,168,106,.26);padding:5px 11px;cursor:pointer;transition:.15s}
+.hub3-ico:hover{color:#f0d79a;border-color:rgba(240,215,154,.5);background:rgba(240,215,154,.10)}
+.hub3-ico.more{color:#f0d79a;border-color:rgba(240,215,154,.42)}
+
+.hub3-mid{display:flex;flex-direction:column;gap:11px}
+.hero3{position:relative;height:min(50vh,415px);min-height:292px;overflow:hidden;cursor:pointer;
+  border:1px solid rgba(201,168,106,.28);
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);
+  box-shadow:0 22px 50px -34px #000,inset 0 1px 0 rgba(255,236,196,.10);
+  animation:h2in .46s cubic-bezier(.2,.7,.3,1) both}
+.hero3-bg{position:absolute;inset:0;background-size:cover;background-position:center;
+  transform:scale(1.03);transition:transform .7s cubic-bezier(.2,.7,.3,1)}
+.hero3:hover .hero3-bg{transform:scale(1.08)}
+.hero3-veil{position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(6,6,12,.95) 0%,rgba(6,6,12,.74) 44%,rgba(6,6,12,.16) 80%,rgba(6,6,12,.46) 100%),
+             linear-gradient(180deg,rgba(6,6,12,.52),transparent 32%,rgba(6,6,12,.88))}
+.hero3-fig{position:absolute;right:5%;bottom:0;height:86%;display:flex;align-items:flex-end;pointer-events:none}
+.hero3-fig img{height:100%;object-fit:contain;filter:drop-shadow(0 0 26px rgba(0,0,0,.85))}
+.hero3-body{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  justify-content:flex-end;padding:26px 30px}
+.hero3-kicker{font-size:10px;letter-spacing:.22em;color:#c2b394;margin-bottom:9px}
+.hero3-kicker i{font-style:normal;margin-left:7px;letter-spacing:0}
+.hero3-kicker i span{color:rgba(229,192,123,.26)}
+.hero3-kicker i span.on{color:#e5c07b;text-shadow:0 0 10px rgba(229,192,123,.55)}
+.hero3-body h3{font-family:var(--ui-serif);font-size:33px;letter-spacing:.08em;margin:0 0 5px;
+  background:linear-gradient(180deg,#fff5dd,#efd79f 52%,#b98f4c);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.72))}
+.hero3-sub{font-size:11.5px;color:#9a90a6;letter-spacing:.06em;margin:0 0 12px}
+.hero3-meta{display:flex;gap:18px;margin-bottom:15px;flex-wrap:wrap}
+.hero3-meta span{font-size:10px;color:#7d7488;letter-spacing:.10em}
+.hero3-meta b{color:#e7dcc2;font-size:12px;margin-left:6px}
+.hero3-foot{display:flex;align-items:center;gap:14px}
+.hero3-go{margin-left:auto;font:inherit;font-family:var(--ui-serif);font-size:14px;letter-spacing:.16em;
+  color:#1b1508;background:linear-gradient(180deg,#f6e3b0,#d8b06a 62%,#a97f3c);
+  border:1px solid rgba(255,240,200,.6);padding:11px 26px;cursor:pointer;
+  box-shadow:0 0 26px -8px rgba(240,215,154,.6),inset 0 1px 0 rgba(255,255,255,.5);
+  transition:transform .14s,box-shadow .18s}
+.hero3-go:hover{transform:translateY(-1px);
+  box-shadow:0 0 34px -6px rgba(240,215,154,.82),inset 0 1px 0 rgba(255,255,255,.62)}
+
+.hub3-row{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.mini3{display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;
+  border:1px solid rgba(201,168,106,.22);
+  background:linear-gradient(158deg,rgba(33,28,50,.9),rgba(11,10,19,.95));
+  clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,0 100%);transition:.16s}
+.mini3:hover{border-color:rgba(240,215,154,.5);transform:translateY(-2px);box-shadow:0 14px 30px -22px #000}
+.mini3 b{font-family:var(--ui-serif);font-size:20px;color:#e5c07b;width:26px;text-align:center}
+.mini3 u{text-decoration:none;font-size:12.5px;letter-spacing:.10em;color:#ded5c4}
+.mini3 em{margin-left:auto;font-style:normal;font-size:10px;color:#8b8494;letter-spacing:.06em}
+
+.hub3-ladbar{border:1px solid rgba(201,168,106,.16);background:rgba(9,8,16,.62);cursor:pointer}
+.ladbar-t{display:flex;align-items:center;gap:10px;font-size:10.5px;letter-spacing:.16em;
+  color:#9c9078;padding:9px 14px}
+.ladbar-t i{margin-left:auto;font-style:normal;color:#e5c07b;letter-spacing:.10em;opacity:.72}
+.hub3-ladbar .ladder{display:none;padding:4px 10px 10px}
+.hub3-ladbar.open .ladder{display:block}
+.hub3-ladbar.open .ladbar-t{border-bottom:1px solid rgba(201,168,106,.14);cursor:default}
+
+.hub3-sheet{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:rgba(4,4,10,.74)}
+.hub3-sheet.on{display:flex}
+.sheet-in{width:min(760px,90vw);max-height:80vh;overflow:auto;padding:18px 20px 20px;
+  border:1px solid rgba(201,168,106,.34);
+  background:linear-gradient(158deg,rgba(32,27,48,.985),rgba(10,9,17,.99));
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);
+  box-shadow:0 40px 80px -40px #000}
+.sheet-h{display:flex;align-items:center;margin-bottom:12px}
+.sheet-h b{font-family:var(--ui-serif);font-size:13px;letter-spacing:.30em;color:#e7dcc2}
+.sheet-h button{margin-left:auto;font:inherit;font-size:10px;letter-spacing:.14em;color:#a99c86;
+  background:none;border:1px solid rgba(201,168,106,.3);padding:4px 12px;cursor:pointer}
+.sheet-h button:hover{color:#f0d79a;border-color:rgba(240,215,154,.5)}
+.sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+/* v1.48.1 覆盖旧 hub2 顶对齐与零水平内距 */
+.hub-screen.hub2.hub3{padding:0!important;justify-content:center!important;align-items:center!important;overflow:hidden!important}
+.hub-screen.hub2.hub3 .hub3-wrap{margin:auto;width:min(1080px,92vw)}
+.hub3 .hero3{height:min(56vh,462px)}
+.hub3 .hero3-body{justify-content:space-between;padding:28px 32px}
+.hub3 .hero3-head{max-width:62%}
+.hub3 .hero3-body h3{font-size:36px}
+.hub3 .hero3-bot{max-width:64%}
+.hub3 .mini3{padding:15px 18px}
+.hub3 .hub2-lad .lad-row{gap:7px}
+.hub3 .hub3-ladbar.open .lad-row{padding-bottom:2px}
+/* v1.48.1 自适应：高度吃满一屏且永不溢出 */
+.hub-screen.hub2.hub3 .hub3-wrap{height:calc(100vh - 22px);max-height:1010px;min-height:560px}
+.hub3-top,.hub3-ladbar{flex:0 0 auto}
+.hub3-mid{flex:1 1 auto;min-height:0}
+.hub3 .hero3{flex:1 1 auto;height:auto;min-height:268px}
+.hub3 .hero3-head{max-width:60%}
+.hub3 .lad{height:124px}
+.hub3 .lad img{width:66px;height:66px;top:6px}
+.hub3 .lad .ls{font-size:8px}
+.hub3 .lad .ln{font-size:11.5px}
+.hub3 .lad .lp{font-size:10px}
+.hub3 .ladder{width:100%;margin:0}
+.hub3 .lad-h{margin-bottom:5px;font-size:10px}
+.hub3 .hub3-ladbar.open{padding-bottom:4px}
+/* v1.48.1 绝对居中：不依赖 flex 行为，任何窗口尺寸都在正中 */
+.hub-screen.hub2.hub3{display:block!important;position:relative!important;padding:0!important;overflow:hidden!important}
+.hub-screen.hub2.hub3 .hub3-wrap{position:absolute!important;left:50%;top:50%;
+  transform:translate(-50%,-50%);width:min(1090px,92vw);margin:0!important;
+  height:auto!important;max-height:none!important;min-height:0!important}
+.hub3-mid{flex:0 0 auto!important;min-height:0!important}
+.hub3 .hero3{flex:0 0 auto!important;height:min(52vh,470px)!important;min-height:0!important}
+/* v1.48.1 大厅撑满视口（历史 .screen height:100% 在多层容器里失效） */
+.hub-screen.hub2.hub3{height:100vh!important;width:100vw!important;top:0!important;bottom:auto!important}
+/* v1.48.1 大厅脱离文档流：固定铺满视口，内容绝对居中 */
+.hub-screen.hub2.hub3{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:auto!important;height:auto!important;z-index:5!important}
+.hub-screen.hub2.hub3 .hub3-wrap{position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;width:min(1090px,92vw)!important;
+  max-height:calc(100vh - 16px)!important;overflow:visible}
+/* v1.48.1 主卡高度随屏自适应：矮屏不挤、宽屏吃饱 */
+.hub3 .hero3{height:clamp(320px,calc(100vh - 372px),520px)!important}
+/* 主卡细节：底部金线 + 内圈压边 + 章节大号水印 */
+.hub3 .hero3:after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(240,215,154,.55) 22%,rgba(240,215,154,.15) 70%,transparent);z-index:3;pointer-events:none}
+.hub3 .hero3{box-shadow:0 26px 56px -38px #000,inset 0 0 0 1px rgba(255,236,196,.05),inset 0 1px 0 rgba(255,236,196,.12)!important}
+.hub3 .hero3 .hero3-body:before{content:'';position:absolute;left:30px;bottom:78px;right:34%;top:30%;
+  background:radial-gradient(60% 70% at 0% 100%,rgba(126,96,196,.16),transparent 72%);pointer-events:none;z-index:-1}
+.hub3 .hero3{background:radial-gradient(120% 90% at 8% 100%,rgba(8,7,16,.92),rgba(8,7,16,.55) 44%,transparent 66%)}
+/* 顶部徽记呼吸光 */
+.hub3 .hub2-crest{position:relative}
+.hub3 .hub2-crest:after{content:'';position:absolute;inset:-7px;border-radius:50%;
+  background:radial-gradient(circle,rgba(240,215,154,.28),transparent 70%);z-index:-1;
+  animation:crestPulse 4.6s ease-in-out infinite}
+@keyframes crestPulse{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.95;transform:scale(1.06)}}
+/* 三小卡：图标描金 + 数值等宽 */
+.hub3 .mini3 b{text-shadow:0 0 14px rgba(229,192,123,.45)}
+.hub3 .mini3 em{font-variant-numeric:tabular-nums}
+.hub3 .hub3-pills span,.hub3 .hero3-meta b{font-variant-numeric:tabular-nums}
+/* v1.48.1 主卡吃满剩余高度：wrap 定高 + mid 弹性，永不溢出 */
+.hub-screen.hub2.hub3 .hub3-wrap{height:calc(100vh - 26px)!important;max-height:none!important;display:flex!important;flex-direction:column!important}
+.hub3-mid{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+.hub3 .hero3{flex:1 1 auto!important;height:auto!important;min-height:300px!important}
+/* v1.48.1 放宽台面：大厅主体更大气，序列卡同步放大 */
+.hub-screen.hub2.hub3 .hub3-wrap{width:min(1240px,94vw)!important}
+.hub3 .lad{height:132px}
+.hub3 .lad img{width:74px;height:74px;top:6px}
+.hub3 .hero3:before{content:'';position:absolute;left:0;right:0;top:0;height:1px;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,236,196,.5) 30%,rgba(255,236,196,.12) 80%,transparent)}
+/* v1.48.1 立绘收进卡内，避免贴边裁切 */
+.hub3 .hero3-fig{right:6%;height:82%}
+.hub3 .hero3-fig img{filter:drop-shadow(0 0 30px rgba(0,0,0,.9)) drop-shadow(0 0 60px rgba(126,96,196,.18))}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -8898,141 +9059,96 @@ function hubHtml(){
   const stageBg = (typeof SCN_STAGE !== 'undefined' && SCN_STAGE[STG_KEYS[(ch.n - 1) % 10]])
     ? SCN_STAGE[STG_KEYS[(ch.n - 1) % 10]].d : 'assets/bg/stage_tingen.webp';
 
-  return `<section class="screen on hub-screen hub2">
+  return `<section class="screen on hub-screen hub2 hub3">
     <div class="hub-mark" style="background-image:url('${SIGIL_IMG[s.pathId] || ''}')"></div>
     <div class="hub-glow"></div>
-    <div class="hub2-wrap">
+    <div class="hub3-wrap">
 
-      <div class="hub2-top">
-        <div class="hub2-id">
+      <header class="hub3-top">
+        <div class="hub3-id">
           <div class="hub2-crest"><img src="${SIGIL_IMG[s.pathId] || ''}" alt="${p.name}"></div>
           <div class="hub2-name">
             <h2 style="color:${p.color}">${p.name}</h2>
             <p>${p.group} · 序列 0「${p.seqs[9][0]}」</p>
-            <div class="h2chips">
-              <span class="c1">段位 ${rk.title}</span>
-              <span>星数 ${starTot}/30</span>
-              <span>战绩 ${s.wins||0}胜 ${s.losses||0}负</span>
+          </div>
+        </div>
+        <div class="hub3-pills">
+          <span class="p1">◈ ${fmt(s.gold)}</span>
+          <span>${rk.title}</span>
+          <span>★ ${starTot}/30</span>
+          <span>${s.wins||0} 胜 ${s.losses||0} 负</span>
+        </div>
+        <div class="hub3-tools">
+          <button class="hub3-ico" data-act="toSaves" title="切换存档">存档</button>
+          <button class="hub3-ico more" data-act="moreHub" title="更多功能">更多</button>
+        </div>
+      </header>
+
+      <main class="hub3-mid">
+        <div class="hero3" data-act="toStory">
+          <div class="hero3-bg" style="background-image:url('${stageBg}')"></div>
+          <div class="hero3-veil"></div>
+          <div class="hero3-fig"><img src="assets/units/${ch.enemy}_${ch.tier}.webp" alt="${chEnemy.name}" onerror="this.parentNode.style.display='none'"></div>
+          <div class="hero3-body">
+            <div class="hero3-head">
+            <div class="hero3-kicker">故事模式 · 第 ${ch.n} 章 <i>${[0,1,2].map(k => `<span class="${k < chStar ? 'on' : ''}">★</span>`).join('')}</i></div>
+            <h3>${ch.title}</h3>
+            <p class="hero3-sub">${ch.sub}</p>
+            </div>
+            <div class="hero3-bot">
+            <div class="hero3-meta">
+              <span>敌方 <b style="color:${chEnemy.color}">${chEnemy.name}</b></span>
+              <span>基座 <b>${fmt(ch.hp)}</b></span>
+              <span>产出 <b>${ch.income}/s</b></span>
+              <span>奖励 <b>${fmt(ch.reward)}</b></span>
+            </div>
+            <div class="hero3-foot">
+              <div class="diffchips">${DIFFS.map(function(dd){ const on = (curDiffId() === dd.id); return `<span class="diffchip${on?' on':''}" data-act="setDiff" data-id="${dd.id}" style="${on ? ('color:'+dd.col+';border-color:'+dd.col) : ''}" title="${dd.d}">${dd.n}</span>`; }).join('')}</div>
+              <button class="hero3-go" data-act="toStory">进入战场 →</button>
+            </div>
             </div>
           </div>
         </div>
-        <div class="hub2-acts">
-          <button class="btn small ghost" data-act="toSaves">切换存档</button>
-          <button class="btn small ghost" data-act="toCodex">图 鉴</button>
+
+        <div class="hub3-row">
+          <div class="mini3" data-act="toEndless">
+            <b>∞</b><u>无尽试炼</u><em>最佳 ${best || '—'} 波</em>
+          </div>
+          <div class="mini3" data-act="toRank">
+            <b>阶</b><u>人机对抗</u><em>序列 ${9 - idx} · ${rk.title}</em>
+          </div>
+          <div class="mini3" data-act="toDaily">
+            <b>日</b><u>每日挑战</u><em>${fmt(d.reward)} 金币</em>
+          </div>
+        </div>
+      </main>
+
+      <div class="hub3-ladbar open">
+        <div class="ladbar-t" data-act="ladToggle">当前阵容 · 10 格 · 已解锁 ${known.length}/10 <i>展开 / 收起</i></div>
+        <div class="ladder hub2-lad">
+          <div class="lad-h"><span>本 途 径 序 列</span><i></i><em>点击查看兵种详情</em></div>
+          <div class="lad-row">${lads}</div>
         </div>
       </div>
 
-      <div class="hub2-grid">
-
-        <aside class="hub2-left">
-          <div class="hub2-card goldc">
-            <div class="h2t">金 库</div>
-            <div class="gold-n">${fmt(s.gold)}<small>金币</small></div>
-            <div class="gold-s">解锁兵种、转跳途径都从这里扣</div>
-            <div class="gold-line"></div>
-            <div class="h2b-wrap">
-              ${bar('故事进度', s.story, 10, '#8f7ae0')}
-              ${bar('故事星数', starTot, 30, '#e5c07b')}
-            </div>
-            <div class="h2rows">
-              <div class="h2r"><span>非凡等级</span><b>Lv.${m.lv}</b></div>
-              <div class="h2r"><span>可用天赋点</span><b>${m.pts}</b></div>
-              <div class="h2r"><span>最长连胜</span><b>${s.best||0}</b></div>
-              <div class="h2r"><span>胜率</span><b>${rate}%</b></div>
-              <div class="h2r"><span>累计对局</span><b>${tot}</b></div>
-              <div class="h2r"><span>已解锁兵种</span><b>${known.length}<i>/10</i></b></div>
-              <div class="h2r"><span>赛季积分</span><b>${s.rankPts||0}</b></div>
-              <div class="h2r"><span>无尽最佳</span><b>${best||'—'}</b></div>
-            </div>
+      <div class="hub3-sheet" id="hubSheet">
+        <div class="sheet-in">
+          <div class="sheet-h"><b>更 多</b><button data-act="moreHub">关 闭</button></div>
+          <div class="sheet-grid">
+            ${row('toTrain','演','训练场', '无限金币 · 基座无敌', '试手感', '#7fa8bd')}
+            ${row('online','联','联机对战', '局域网双人对线', '开房', '#8f7ae0')}
+            ${row('toGrowth','升','非凡成长', '跨局永久增益', 'Lv.' + m.lv, '#c9a86a')}
+            ${row('toTroops','兵','兵种解锁', '全途径兵种', `${total} / ${knownN*10}`, '#7fbd8f')}
+            ${row('toCodex','典','途径图鉴', '22 条途径 × 10 序列', '22 途径', '#d9a35b')}
+            ${row('toBoard','榜','本地榜单', '无尽 · 段位 · 每日', (s.endlessTop && s.endlessTop.length ? 'TOP ' + s.endlessTop.length : '空'), '#c9a86a')}
+            ${row('toAch','成','成 就', '达成记录', `${achN} / ${achAll}`, '#c9a86a')}
+            ${row('skins','貌','外 观', '场景与天气主题', `${Object.keys(s.skins || {grey:1}).length}/4`, '#8f7ae0')}
+            ${row('transfer','转','转 跳', '相邻途径', fmt(cost) + ' 金币', '#c9a86a')}
+            ${row('lineup','阵','阵容编排', '换同序列的其他兵种', (lineupCount(s) ? lineupCount(s) + ' 格混编' : '自由混编'), '#7fa8bd')}
+            ${row('openPrologue','序','序 章', `${p.name}的来路`, '阅读', '#d9a35b')}
+            ${row('toSaves','档','切换存档', '多套进度', '打开', '#8b8494')}
           </div>
-
-          <div class="hub2-card hub2-menu">
-            <div class="h2t">档 案</div>
-            <div class="hm">
-              <div class="hmr" data-act="transfer">
-                <i>转</i><u><b>转 跳</b><em>相邻途径 ${fmt(cost)} 金币</em></u><span class="a">›</span>
-              </div>
-              <div class="hmr" data-act="lineup">
-                <i>阵</i><u><b>阵 容 编 排</b><em>${lineupCount(s) ? lineupCount(s) + ' 格混编' : '自由混编'}</em></u><span class="a">›</span>
-              </div>
-              <div class="hmr" data-act="skins">
-                <i>貌</i><u><b>外 观</b><em>${(SKIN_BY_ID[s.skin] || SKINS[0]).name} · ${Object.keys(s.skins || {grey:1}).length}/4 已拥有</em></u><span class="a">›</span>
-              </div>
-              <div class="hmr" data-act="toAch">
-                <i>成</i><u><b>成 就</b><em>${achN} / ${achAll}</em></u><span class="a">›</span>
-              </div>
-              <div class="hmr" data-act="toCodex">
-                <i>典</i><u><b>图 鉴</b><em>22 途径 × 10 序列</em></u><span class="a">›</span>
-              </div>
-              <div class="hmr" data-act="openPrologue">
-                <i>序</i><u><b>序 章</b><em>${p.name}的来路</em></u><span class="a">›</span>
-              </div>
-            </div>
-            <div class="mini-tip h2tip">转跳后解锁该途径序列 9，十格不缩水：没解锁的档位继续出原途径兵种。</div>
-          </div>
-
-        </aside>
-
-        <main class="hub2-mid">
-          <div class="hero" data-act="toStory">
-            <div class="hero-banner" style="background-image:url('${stageBg}')">
-              <span class="hb-tag">故事模式 · 第 ${ch.n} 章</span>
-              <span class="hero-stars">${[0,1,2].map(k => `<i class="${k < chStar ? 'on' : ''}">★</i>`).join('')}</span>
-            </div>
-            <div class="hero-figure"><img src="assets/units/${ch.enemy}_${ch.tier}.webp" alt="${chEnemy.name}" onerror="this.parentNode.style.display='none'"></div>
-            <div class="hero-num">${String(ch.n).padStart(2, '0')}</div>
-            <div class="hero-body">
-              <h3>${ch.title}</h3>
-              <div class="hero-sub">${ch.sub} &nbsp;·&nbsp; <em style="color:${chEnemy.color}">敌方  ${chEnemy.name}</em></div>
-              <p class="hero-desc">${ch.desc}</p>
-              <div class="hero-intel">
-                <div><i>敌 方</i><b style="color:${chEnemy.color}">${chEnemy.name}</b><em>${chEnemy.group || ''}</em></div>
-                <div><i>基 座</i><b>${fmt(ch.hp)}</b><em>敌方生命</em></div>
-                <div><i>产 出</i><b>${ch.income}/s</b><em>敌方金币</em></div>
-              </div>
-              <div class="hero-goal">
-                <span class="gl">三星条件</span>
-                <span>剩余基座 ≥ <b>55%</b></span>
-                <span>用时 ≤ <b>${100 + s.story * 10}</b> 秒</span>
-              </div>
-              <div class="hero-track">${STORY.map((x,i)=>`<i class="${i < s.story ? 'dn' : (i === s.story ? 'now' : '')}" title="${x.n}. ${x.title}"></i>`).join('')}</div>
-              <div class="diffchips">${DIFFS.map(function(dd){ const on = (curDiffId() === dd.id); return `<span class="diffchip${on?' on':''}" data-act="setDiff" data-id="${dd.id}" style="${on ? ('color:'+dd.col+';border-color:'+dd.col) : ''}" title="${dd.d}">${dd.n}</span>`; }).join('')}<span class="dhint">难度：只影响敌方强度与结算倍数</span></div>
-              <div class="hero-bar"><i style="width:${chP}%"></i><span>${s.story} / ${STORY.length}</span></div>
-              <div class="hero-foot">
-                <span class="rw">通关奖励 <b>${fmt(ch.reward)}</b> 金币</span>
-                <span class="go">进入战场 <i>→</i></span>
-              </div>
-            </div>
-          </div>
-          <div class="twin">
-            <div class="tcard" data-act="toEndless">
-              <div class="tc-h"><span class="tc-n">∞</span><span class="tc-t">无尽试炼</span><b class="tc-v">${best || '—'}<i>波</i></b></div>
-              <p>推平一波，敌方基座就重建一次；强度随波次上探。</p>
-              <div class="tc-f">历史最佳记录 · 现版本 10 秒自动进波</div>
-            </div>
-            <div class="tcard" data-act="toRank">
-              <div class="tc-h"><span class="tc-n">阶</span><span class="tc-t">人机对抗</span><b class="tc-v">序列 ${9 - idx}<i>${rk.title}</i></b></div>
-              <p>从序列 9 一路打到序列 0，对手会用与你相同的途径。</p>
-              <div class="tc-f">累计 ${s.rankPts||0} 点 · 十段位晋升</div>
-            </div>
-          </div>
-        </main>
-
-        <aside class="hub2-right">
-          ${row('toDaily','日','每日挑战', `${d.mod.n} · 序列 ${d.tier}`, fmt(d.reward) + ' 金币', '#c9a86a')}
-          ${row('toTrain','演','训练场', '无限金币 · 基座无敌，不结算', '试手感', '#7fa8bd')}
-          ${row('online','联','联机对战', '局域网双人对线，房主结算', '开房', '#8f7ae0')}
-          ${row('toGrowth','升','非凡成长', '跨局永久：开场金币、攻击、基座', 'Lv.' + m.lv, '#c9a86a')}
-          ${row('toTroops','兵','兵种解锁', `全途径已解锁 ${total} / ${knownN*10}`, `本途径 ${known.length}/10`, '#7fbd8f')}
-          ${row('toCodex','典','途径图鉴', '22 条途径 × 10 个序列立绘', '22 途径', '#d9a35b')}
-          ${row('toBoard','榜','本地榜单', '无尽波次 · 段位最佳 · 每日挑战', (s.endlessTop && s.endlessTop.length ? 'TOP ' + s.endlessTop.length : '空'), '#c9a86a')}
-        </aside>
-
-      </div>
-
-      <div class="ladder hub2-lad">
-        <div class="lad-h"><span>本 途 径 序 列</span><i></i><em>点击查看兵种详情 · 已解锁 ${known.length} / 10</em></div>
-        <div class="lad-row">${lads}</div>
+        </div>
       </div>
 
     </div>
@@ -15181,6 +15297,16 @@ function onAct(ev){
       SFX.click();
     }
   }
+  else if(act==='moreHub'){
+    const sh = document.getElementById('hubSheet');
+    if(sh){ sh.classList.toggle('on'); }
+    try{ SFX.click(); }catch(e){}
+  }
+  else if(act==='ladToggle'){
+    const lb = document.querySelector('.hub3-ladbar');
+    if(lb){ lb.classList.toggle('open'); }
+    try{ SFX.click(); }catch(e){}
+  }
   else if(act==='uiAuto'){
     const bb = state.battle;
     if(!bb) return;
@@ -15413,7 +15539,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.48.0';
+const APP_VER = '1.48.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
