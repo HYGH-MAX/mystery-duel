@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.0</title>
+<title>诡秘对抗赛 v1.64.1</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -7423,6 +7423,24 @@ class Battle {
     /* v1.58 倒地：不再瞬间消失，留 0.75 秒往背向敌方的方向倒下去 */
     u.deadT = 0.50;
     u.fallDir = (u.side === 'left' ? -1 : 1);
+    /* v1.64.1 门（学徒序列0）本体陨落：场上仍有分身时，随机一只分身转正为本体，
+       回满本体属性、解除分身标记与倒计时，其余分身改挂到转正单位名下。 */
+    if(u.pathId === 'apprentice' && u.seq === 0 && !u.minion){
+      const mv = this.units.filter(x => !x.dead && x.minion && x.ownerId === u.id);
+      if(mv.length){
+        const p = mv[Math.floor(Math.random() * mv.length)];
+        p.minion = false; p.ownerId = null;
+        p.life = 0; p.ttl = 0;
+        p.maxHp = u.maxHp; p.hp = u.maxHp;
+        p.atk = u.atk; p.spd = u.spd; p.range = u.range;
+        p.critC = u.critC; p.critM = u.critM;
+        p.shield = u.shield || 0;
+        p.summons = u.summons || 0; p.summonCd = 1.6;
+        for(const x of this.units){ if(x.minion && x.ownerId === u.id) x.ownerId = p.id; }
+        this.fx.push({t:'ring', x:p.x, y:p.y, r:6, r2:46, life:.6, max:.6, color:u.color});
+        this.fx.push({t:'text', x:p.x, y:p.y-30, vy:-18, life:1, max:1, text:'分身转正', color:u.color, size:12});
+      }
+    }
     this.fx.push({t:'ring', x:u.x, y:u.y, r:5, r2:(u.st && u.st.size ? u.st.size*1.9 : 40),
       life:.42, max:.42, color:'rgba(150,138,124,.34)'});
     // 死亡爆炸
@@ -17327,7 +17345,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.0';
+const APP_VER = '1.64.1';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -19262,6 +19280,22 @@ function runSelfTest(){
       ok('wave hold mask guard', on1 && on2 && b4.waveHold && b4.paused, 'on=' + on1 + ' back=' + on2 + ' hold=' + b4.waveHold);
       closeModal(true); state.battle = keepBattle; b4.stopWaveRun();
     }catch(e){ ok('wave hold mask guard', false, e.message); }
+
+    // 2c2) 门本体陨落：存活分身随机转正，回满本体属性，其余分身改挂到转正单位名下
+    try{
+      const cd = Object.assign(baseCfg(), {mode:'train', baseHp:99999, aiPace:99, title:'t'});
+      const bd = new Battle(cd);
+      const owner = bd.spawn('left','apprentice',0,false);
+      if(!owner) throw new Error('owner spawn failed');
+      const m1 = bd.spawn('left','apprentice',0,true); m1.ownerId = owner.id; m1.minion = true;
+      const m2 = bd.spawn('left','apprentice',0,true); m2.ownerId = owner.id; m2.minion = true;
+      const oMax = owner.maxHp, oAtk = Math.round(owner.atk);
+      bd.kill(owner, 'right', null);
+      const prom = bd.units.find(x=>!x.dead && x.minion===false && x.ownerId==null && x.pathId==='apprentice' && x.seq===0);
+      const relink = bd.units.find(x=>x.minion && x.ownerId === (prom ? prom.id : -1));
+      const okProm = !!prom && prom.hp===oMax && Math.round(prom.atk)===oAtk && !prom.ttl && !!relink;
+      ok('door clone promote', okProm, 'prom='+(!!prom)+' hp='+(prom?prom.hp:'-')+'/'+oMax+' atk='+(prom?Math.round(prom.atk):'-')+'/'+oAtk+' relink='+(!!relink));
+    }catch(e){ ok('door clone promote', false, e.message); }
 
     // 2d) 未解锁序列任何模式都不能上场（训练场除外）
     try{
