@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.64.8</title>
+<title>诡秘对抗赛 v1.64.9</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3680,6 +3680,15 @@ body.lite #skinveil i{animation:none !important}
 .hud,.stats,.h4f b,.slot .meta,.ucard .ug,.grow,.clock,.res-num,.cost-num{
   font-variant-numeric:tabular-nums;
 }
+
+/* ===== v1.64.9 大厅矮窗口纵向滚动：非最大化时内容可滚动，不再被压叠裁切 ===== */
+.hub4{overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin}
+.hub4>.h4-bg,.hub4>.h4-glow{position:fixed;inset:0}
+.hub4>.h4-stage{min-height:230px!important}
+.h4-facts{flex:1 1 auto;min-height:max-content}
+.h4f-grid{grid-auto-rows:auto}
+.h4f{min-height:74px}
+.h4f-act{min-height:max-content}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -17462,7 +17471,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.64.8';
+const APP_VER = '1.64.9';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
