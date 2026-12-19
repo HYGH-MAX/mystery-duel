@@ -25,6 +25,9 @@ jobs:
       - name: Type-free syntax check
         run: node --check main.js; node --check preload.js; node --check lan.js
 
+      - name: Render page static check
+        run: node tools/chk-html.js
+
       - name: Build portable exe
         run: npm run dist
         env:

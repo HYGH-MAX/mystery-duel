@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诡秘对抗赛 v1.65.1</title>
+<title>诡秘对抗赛 v1.66.0</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
 :root{
@@ -3700,6 +3700,17 @@ body.lite #skinveil i{animation:none !important}
 .gw::-webkit-scrollbar{width:9px}
 .gw::-webkit-scrollbar-thumb{background:rgba(201,168,106,.34);border-radius:9px}
 .gw::-webkit-scrollbar-track{background:transparent}
+
+/* ===== v1.66.0 窄窗口阵容：底栏卡片收窄，十格排得下；大厅阵容同步压缩 ===== */
+@media (max-width:1180px){
+  .ucards{gap:5px}
+  .ucard{flex:1 0 86px;min-width:86px;height:84px;padding:0 2px 4px}
+  .ucard .un{font-size:10.5px;height:26px;margin-top:3px}
+  .ucard .ug{font-size:10.5px;margin-top:2px}
+  .h4-cards{gap:3px;padding:0 16px 8px}
+  .h4c{height:138px;padding:0 2px 8px}
+  .h4c img{height:88px;margin-bottom:4px}
+}
 </style></head>
 <body>
 <div class="bg"></div>
@@ -17484,7 +17495,7 @@ $('#mask').addEventListener('click', ev=>{
 /* =====================================================================
    v1.6.0 · UI 层：设置 / 暂停 / 引导 / 顶栏动作
    ===================================================================== */
-const APP_VER = '1.65.1';
+const APP_VER = '1.66.0';
 /* 崩溃与异常日志：写进 %APPDATA%\mystery-duel\logs\renderer.log，出问题可直接取回 */
 function duelLog(kind, detail){
   try{
@@ -17662,7 +17673,7 @@ function openVolPanel(){
     </div>
     <div class="set-row">
       <label>背景音乐</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目（含战斗配乐与鼓组），开关同时控制大厅与战斗音乐</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
@@ -17744,7 +17755,7 @@ function openSettings(){
     </div>
     <div class="set-row">
       <label>背景音乐</label>
-      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目，含原创录音，可随时切换</span></div>
+      <div class="fill"><span style="font-size:11.5px;color:#6d6678">内置 11 首曲目（含战斗配乐与鼓组），开关同时控制大厅与战斗音乐</span></div>
       <button class="btn small ghost" style="flex:0 0 auto" data-act="uiBgmSet" id="setBgm">${bgmOn?'开 启':'关 闭'}</button>
     </div>
     <div class="set-row">
